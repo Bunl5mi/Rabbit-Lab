@@ -429,7 +429,17 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  });
  if(signal.aborted)throw new Error('已取消');
  if(document.fonts){
-  await timeout(document.fonts.ready,10000,'字体加载超时');
+  const readyTask=document.fonts.ready;
+  try{
+   await timeout(readyTask,10000,'字体加载超时');
+  }catch(error){
+   if(signal.aborted)throw new Error('已取消');
+   if(error.message!=='字体加载超时')throw error;
+   log('! 浏览器字体队列等待超过 10 秒，继续等待');
+   progress('正在等待浏览器完成字体排版…');
+   await timeout(readyTask,20000,'浏览器字体排版超时，请稍后重试');
+  }
+  if(signal.aborted)throw new Error('已取消');
   log('✓ 浏览器字体加载队列已完成');
  }
  await frame();

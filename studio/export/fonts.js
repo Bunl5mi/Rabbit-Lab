@@ -15,6 +15,24 @@ function limit(promise,ms,message){
  let timer;
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));
 }
+async function waitForFontTask(task,first,extra,label,progress,log,signal){
+ check(signal);
+ const marker='RabbitFontWaitTimeout';
+ try{
+  return await limit(task,first,marker);
+ }catch(error){
+  check(signal);
+  if(error.message!==marker)throw error;
+  log('! '+label+'等待较久，继续等待原加载任务');
+  progress(label+'较慢，正在继续等待…');
+  try{
+   const result=await limit(task,extra,label+'超时');
+   check(signal);
+   log('✓ '+label+'延长等待后成功');
+   return result;
+  }catch(next){check(signal);throw next;}
+ }
+}
 function normalizeWeight(value){
  return String(value||'400').toLowerCase().trim().replace(/\bnormal\b/g,'400').replace(/\bbold\b/g,'700').replace(/\s+/g,' ');
 }
@@ -114,7 +132,7 @@ function quoted(value){return JSON.stringify(String(value));}
 function faceMatch(rule,face){
  return familyKey(rule.family)===familyKey(face.family)&&normalizeWeight(rule.weight)===normalizeWeight(face.weight)&&rule.style===String(face.style||'normal');
 }
-async function chooseRules(groups,rules,log,signal){
+async function chooseRules(groups,rules,log,signal,progress){
  const chosen=new Set();
  const points=new Set();
  for(const group of groups){
@@ -125,8 +143,15 @@ async function chooseRules(groups,rules,log,signal){
   for(const c of codes)points.add(c);
   const query=group.style+' '+group.weight+' 20px '+quoted(group.family);
   let faces;
-  try{faces=await limit(document.fonts.load(query,text),20000,'字体加载超时');}
-  catch(error){throw new Error('字重 '+group.weight+' 加载失败：'+error.message);}
+  progress('正在准备字重 '+group.weight+'…');
+  try{
+   const task=document.fonts.load(query,text);
+   faces=await waitForFontTask(task,20000,20000,'字重 '+group.weight+' 加载',progress,log,signal);
+  }catch(error){
+   check(signal);
+   log('× 字重 '+group.weight+'：'+error.message);
+   throw new Error('字重 '+group.weight+' 加载失败：'+error.message);
+  }
   check(signal);
   if(!faces.length){
    const relevant=rules.some(r=>familyKey(r.family)===familyKey(group.family)&&rangeMatches(r.range,codes));
@@ -210,6 +235,26 @@ async function fetchFont(url,signal,remaining){
   throw error;
  }finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
 }
+async function fetchFontWithRetry(url,signal,remaining,index,total,progress,log){
+ for(let attempt=1;attempt<=2;attempt++){
+  check(signal);
+  try{
+   const file=await fetchFont(url,signal,remaining);
+   check(signal);
+   if(attempt>1)log('✓ 字体文件 '+index+' 自动重试成功');
+   return file;
+  }catch(error){
+   check(signal);
+   const message=String(error.message||'');
+   const retryable=message.includes('超时')||message.includes('网络或跨域限制')||/HTTP (408|425|429|500|502|503|504)\b/.test(message);
+   if(attempt===2||!retryable)throw error;
+   log('! 字体文件 '+index+' / '+total+'：'+message+'，准备自动重试');
+   progress('字体加载较慢，正在重试 '+index+' / '+total+'…');
+   await wait(1200);check(signal);
+  }
+ }
+ throw new Error('字体文件读取失败');
+}
 export async function prepareExportFonts({root,key,log,progress,signal}){
  const font=getFont(key);
  log('--- 导出字体准备 ---');
@@ -222,7 +267,12 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
  ensureFont(key);check(signal);
  progress('正在读取 '+font.label+' 的字体声明…');
  let rules=fontRules(font);
- for(let i=0;!rules.length&&i<24;i++){
+ for(let i=0;!rules.length&&i<48;i++){
+  if(i===24){
+   log('! 字体声明加载较慢，正在再次检查');
+   progress('字体声明加载较慢，正在继续等待…');
+   ensureFont(key);
+  }
   await wait(250);check(signal);rules=fontRules(font);
  }
  if(!rules.length)throw new Error(font.label+' 的字体声明不可读取，请等待字体加载后重试');
@@ -234,7 +284,7 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
  }
  log('页面使用字重：'+[...new Set(groups.map(g=>g.weight))].join('、'));
  progress('正在匹配实际使用的字体与字重…');
- const selected=await chooseRules(groups,rules,log,signal);
+ const selected=await chooseRules(groups,rules,log,signal,progress);
  if(!selected.length){log('· 当前字符未命中自定义字体分片，使用系统回退字体');return '';}
  const urls=[...new Set(selected.map(rule=>rule.url))];
  log('需嵌入字体文件：'+urls.length+' 个');
@@ -244,11 +294,12 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
   check(signal);
   progress('正在准备字体 '+(i+1)+' / '+urls.length+'…');
   try{
-   const file=await fetchFont(urls[i],signal,MAX_BYTES-used);
+   const file=await fetchFontWithRetry(urls[i],signal,MAX_BYTES-used,i+1,urls.length,progress,log);
    used+=file.size;files.set(urls[i],file);
    if(file.cached)hits++;
    if(urls.length<=12)log('✓ 字体文件 '+(i+1)+'：'+file.type+' · '+MB(file.size)+(file.cached?' · 缓存':''));
   }catch(error){
+   check(signal);
    log('已完成字体体积：'+MB(used));
    log('× 第 '+(i+1)+' / '+urls.length+' 个字体文件：'+error.message);
    throw new Error(font.label+' 嵌入失败：'+error.message);
