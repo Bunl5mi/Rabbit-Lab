@@ -45,7 +45,12 @@ svg{display:block;width:20px;height:20px;flex-shrink:0}
 #quick-theme button{min-width:39px;width:39px;padding-inline:0}
 #quick-theme button svg{width:19px;height:19px;stroke-width:1.45}
 #workspace-quick button[aria-pressed=true]{color:#393338;font-weight:550}
-#workspace-quick button[aria-pressed=true]:after{content:'';position:absolute;left:50%;bottom:5px;width:4px;height:4px;border-radius:50%;transform:translateX(-50%);background:var(--dot);pointer-events:none}
+#template-modes button[aria-pressed=true]:after,#quick-colors button[aria-pressed=true]:after{content:'';position:absolute;left:50%;bottom:5px;width:4px;height:4px;border-radius:50%;transform:translateX(-50%);background:var(--dot);pointer-events:none}
+#quick-theme button[aria-pressed=false]{color:#948e94}
+#quick-theme button[aria-pressed=true]{color:#111}
+#quick-theme button[data-dark=false][aria-pressed=true] svg circle{fill:currentColor}
+#quick-theme button[data-dark=true][aria-pressed=true] svg path{fill:currentColor}
+#quick-theme button svg circle,#quick-theme button svg path{transition:fill .15s ease,color .15s ease}
 #workspace-quick button:active:not(:disabled){opacity:.55}
 #studio.rich-active #workspace-quick{display:none}
 @media(max-width:390px){#workspace-quick{gap:8px}#quick-colors{gap:2px}#quick-colors button{min-width:36px;font-size:12px}#quick-theme button{min-width:36px;width:36px}#quick-theme button svg{width:18px;height:18px}}
@@ -73,12 +78,11 @@ svg{display:block;width:20px;height:20px;flex-shrink:0}
 @media(max-width:350px){.zoom-bar{padding-inline:9px}.zoom-controls{gap:1px}.zoom-controls button{min-width:31px}#zoom-value{min-width:48px}#history-bottom #history-actions{gap:0}#history-bottom #history-actions button{width:32px;min-width:32px}}
 #edit-guide svg{width:18px;height:18px}
 #edit-guide[aria-pressed=true]{color:var(--accent)}
-#dock{padding:3px 14px calc(5px + var(--safe));justify-content:space-around;background:var(--surface)}
-#dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:1;min-height:59px;padding-bottom:5px;color:#746f75;font-size:11px;font-weight:400;letter-spacing:.7px;position:relative;transition:color .16s}
+#dock{padding:3px clamp(24px,8vw,65px) calc(5px + var(--safe));justify-content:center;gap:clamp(4px,2.5vw,20px);background:var(--surface)}
+#dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1 1 0;max-width:150px;min-height:61px;padding-bottom:5px;color:#746f75;font-size:11px;font-weight:400;letter-spacing:.8px;position:relative;transition:color .16s}
 #dock button svg{width:22px;height:22px;stroke-width:1.4}
 #dock button[data-panel=components] svg,#dock button[data-panel=typography] svg,#dock button[data-panel=page] svg{width:23px;height:23px;fill:currentColor;stroke:none}
 #dock button[data-panel=typography] svg{width:24px;height:24px}
-#dock button[data-panel=appearance] svg{width:21px;height:23px}
 #dock button.active{color:var(--ink);font-weight:550}
 #dock button.active svg{color:var(--ink);stroke-width:1.6}
 #dock button.active:after{content:'';position:absolute;bottom:1px;left:50%;width:4px;height:4px;border-radius:50%;background:var(--dot);transform:translateX(-50%)}

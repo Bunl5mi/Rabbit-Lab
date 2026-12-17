@@ -1,5 +1,12 @@
 export function createImageViewer(view,image,resetButton){
  let scale=1,base=1,pinch=null,lastTap=null,start=null,lastZoom=0;
+ const zoomValue=resetButton.querySelector('.re-zoom-value')||resetButton;
+ const space=image.parentElement;
+ function imageTop(){
+  if(!image.isConnected||!view.clientHeight)return 0;
+  const rect=image.getBoundingClientRect();
+  return Math.max(0,rect.top-view.getBoundingClientRect().top+view.scrollTop);
+ }
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
  const distance=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
  function point(x,y){
@@ -7,8 +14,10 @@ export function createImageViewer(view,image,resetButton){
   return {x:x-rect.left,y:y-rect.top};
  }
  function update(){
-  image.style.width=(base*scale).toFixed(2)+'px';
-  resetButton.textContent=Math.round(scale*100)+'%';
+  const width=base*scale;
+  image.style.width=width.toFixed(2)+'px';
+  if(space?.classList.contains('re-image-space'))space.style.width=width.toFixed(2)+'px';
+  zoomValue.textContent=Math.round(scale*100)+'%';
   resetButton.setAttribute('aria-label','恢复图片显示比例，当前 '+Math.round(scale*100)+'%');
  }
  function reset(){
@@ -21,8 +30,8 @@ export function createImageViewer(view,image,resetButton){
   const ratio=next/scale;
   const p=point(x,y);
   const left=(view.scrollLeft+p.x)*ratio-p.x;
-  const top=(view.scrollTop+p.y)*ratio-p.y;
-  scale=next;update();view.scrollLeft=left;view.scrollTop=top;
+  const top=(view.scrollTop+p.y-imageTop())*ratio-p.y;
+  scale=next;update();view.scrollLeft=left;view.scrollTop=top+imageTop();
  }
  function toggle(x,y){
   lastZoom=Date.now();
@@ -32,7 +41,7 @@ export function createImageViewer(view,image,resetButton){
   if(e.touches.length===2){
    const [a,b]=e.touches;
    const p=point((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
-   pinch={distance:Math.max(1,distance(a,b)),scale,x:(view.scrollLeft+p.x)/scale,y:(view.scrollTop+p.y)/scale};
+   pinch={distance:Math.max(1,distance(a,b)),scale,x:(view.scrollLeft+p.x)/scale,y:(view.scrollTop+p.y-imageTop())/scale};
    start=null;lastTap=null;
    if(e.cancelable)e.preventDefault();
   }else if(e.touches.length===1){
@@ -46,7 +55,7 @@ export function createImageViewer(view,image,resetButton){
    const p=point((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
    scale=clamp(pinch.scale*distance(a,b)/pinch.distance,1,5);
    update();
-   view.scrollLeft=pinch.x*scale-p.x;view.scrollTop=pinch.y*scale-p.y;
+   view.scrollLeft=pinch.x*scale-p.x;view.scrollTop=pinch.y*scale-p.y+imageTop();
   }else if(start&&e.touches.length===1){
    const t=e.touches[0];
    if(Math.hypot(t.clientX-start.x,t.clientY-start.y)>8)start.moved=true;

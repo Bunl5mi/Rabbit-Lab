@@ -67,7 +67,7 @@ export function render(root,d){
  const languageTitle=String(d.languageTitle||'').trim()||from+' - '+to;
  const combination=editable(el('h2','tr-languages',languageTitle),'languages','编辑语言组合标题','languageTitle');
  const card=el('section','tr-card');
- const bottom=editable(el('div','tr-bottom'),'appearance','切换外观');
+ const bottom=el('div','tr-bottom');
  const img=bottomImage(d);bottom.append(img);
  card.append(makeBlock(d,'source',from),el('div','tr-divider'),makeBlock(d,'result',to),bottom);
  shell.append(closeRow,title,combination,card);scroll.append(shell);page.append(scroll);

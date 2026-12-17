@@ -54,11 +54,11 @@ export default {
  normalize(data){const movie=data.format==='movie';return {format:movie?'movie':'book',...clean(data,movie),other:clean(data.other,!movie)};},
  templateIcon:'book',description:'书评 · 影评',
  modes:{key:'format',items:[['book','书评'],['movie','影评']],select:swap},
- panelGroups:{info:'components',cover:'components',score:'components',user:'components',date:'components',stars:'components',footer:'components'},
+ panelGroups:{info:'components',cover:'components',score:'components',user:'components',date:'components',stars:'components',footer:'components',appearance:'components'},
  panels:{
   components:toolbox(d=>[
    [d.format==='movie'?'影视作品':'书籍作品',[
-    [d.format==='movie'?'电影背景':'书籍封面','picture','cover'],['作品资料','info','info'],['豆瓣评分','star','score'],['专注写作','write','focusBody']
+    [d.format==='movie'?'电影背景':'书籍封面','picture','cover'],['作品资料','info','info'],['豆瓣评分','star','score'],['主题配色','appearance','appearance']
    ]],
    ['个人评价',[
     ['用户资料','profile','user'],['日期状态','clock','date'],['个人星级','star','stars'],['标记文字','footer','footer']

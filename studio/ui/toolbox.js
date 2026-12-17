@@ -3,7 +3,6 @@ import {icon} from '../icons.js';
 export const studioTools=[
  ['components','内容','contents'],
  ['typography','排版','type'],
- ['appearance','外观','appearance'],
  ['page','画布','canvas']
 ];
 

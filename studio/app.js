@@ -282,7 +282,16 @@ async function openImageExport(){
   if(immersive)hidePreviewTools();
   await new Promise(resolve=>requestAnimationFrame(resolve));
   if(owner!==state||rich.active||rich.composing)return;
-  openExport({paper,template,data:state.data,toast,onClose:()=>{if(immersive)revealExit();}});
+  openExport({paper,template,data:state.data,toast,onClose:()=>{
+   if(immersive)revealExit();
+   requestAnimationFrame(()=>{
+    if(owner!==state||document.getElementById('lab-export-dialog')||rich.active||panel)return;
+    const target=$(immersive?'preview-export':'export-image');
+    if(target?.isConnected&&!target.disabled&&window.matchMedia('(pointer:fine)').matches){
+     try{target.focus({preventScroll:true});}catch{}
+    }
+   });
+  }});
  }catch(error){
   console.error(error);toast('导出功能加载失败，请刷新后重试');
   if(immersive)revealExit();
