@@ -63,7 +63,7 @@ function renderActions(host,d){
 
 export function render(root,d){
  const page=el('article','lab-tweet'+(d.dark?' dark':''));
- page.style.minHeight=d.height+'px';
+ page.style.minHeight=d.autoHeight===true?'0':d.height+'px';
  page.style.fontFamily=ensureFont(d.font);
  renderNavigation(page,d);
  const host=el('div','tw-content');page.append(host);

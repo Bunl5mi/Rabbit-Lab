@@ -1,5 +1,6 @@
 import {render,tick} from './preview.js';
 import {fontOptions} from '../../studio/core/fonts.js';
+import {createPagePanel} from '../../studio/ui/page.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label)=>({key,label,type:'toggle'});
 const link=(label,to)=>({type:'link',label,to});
@@ -28,7 +29,7 @@ export default {
    ['对齐',[{type:'chips',key:'align',label:'段落对齐',options:[['left','左对齐'],['center','居中'],['right','右对齐'],['justify','两端']]},{type:'chips',key:'indent',label:'首行缩进',options:[[false,'不缩进'],[true,'两字符']]}]]
   ]},
   appearance:{title:'外观',fields:[toggle('dark','深色模式')]},
-  page:{title:'页面',fields:[toggle('autoHeight','根据内容自动缩短页面'),{...range('height','页面最小高度 · px',320,1600,10),visibleWhen:{autoHeight:false}},{type:'hint',label:'正文较长时页面自动延伸，保留完整内容。'}]},
+  page:createPagePanel(),
   more:{title:'更多',fields:[link('专注编辑正文','focusBody'),{type:'hint',label:'点正文进入编辑。选中文字后使用马克笔，点击插入的图片可以调整宽度。'}]}
  }
 };

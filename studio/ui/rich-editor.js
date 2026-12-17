@@ -101,6 +101,8 @@ export function createRichEditor(api){
  const $=id=>document.getElementById(id);
  const studio=$('studio'),paper=$('paper'),bar=$('rich-toolbar'),bench=$('rich-workbench'),slot=$('rich-slot');
  let editor=null,mode='',saved=null,composing=false,modified=false,previousMode='inline';
+ let formatTouch=null,formatRange=null,formatLock=false;
+ let formatLockTimer=0;
  $('rich-expand').innerHTML=icon('fit');
  const commands=Array.from(bar.querySelectorAll('[data-rich-cmd]'));
  const isNotes=()=>Object.hasOwn(api.data(),'notesFolder');
@@ -115,9 +117,54 @@ export function createRichEditor(api){
   toast:api.toast,layout:api.layout
  });
  function valid(range){return !!(editor&&range&&editor.contains(range.startContainer)&&editor.contains(range.endContainer));}
+ function releaseFormatLock(){
+  clearTimeout(formatLockTimer);
+  formatLock=false;formatRange=null;formatTouch=null;
+ }
+ function saveFormatRange(){
+  if(!editor||composing)return;
+  remember();
+  formatRange=valid(saved)?saved.cloneRange():null;
+  formatLock=!!formatRange;
+  clearTimeout(formatLockTimer);
+  formatLockTimer=setTimeout(releaseFormatLock,2500);
+ }
+ function bindFormatTouch(root){
+  const selector='[data-rich-cmd],#notes-marker,.rn-colors button';
+  root.addEventListener('touchstart',e=>{
+   if(!editor||composing||e.touches.length!==1)return;
+   const button=e.target.closest(selector);
+   if(!button||button.disabled)return;
+   saveFormatRange();
+   const t=e.touches[0];
+   formatTouch={button,id:t.identifier,x:t.clientX,y:t.clientY,owner:editor,moved:false};
+  },{passive:true});
+  root.addEventListener('touchmove',e=>{
+   const tap=formatTouch;if(!tap)return;
+   const t=e.touches[0];
+   if(e.touches.length!==1||!t||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>8){tap.moved=true;}
+  },{passive:true});
+  root.addEventListener('touchcancel',releaseFormatLock,{passive:true});
+  root.addEventListener('touchend',e=>{
+   const tap=formatTouch;
+   if(!tap)return;
+   const t=e.changedTouches[0];
+   if(!editor||tap.owner!==editor||composing||tap.moved||e.touches.length||!t||t.identifier!==tap.id||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>8){releaseFormatLock();return;}
+   if(!tap.button.isConnected||tap.button.disabled||!e.cancelable){releaseFormatLock();return;}
+   e.preventDefault();
+   if(valid(formatRange))saved=formatRange.cloneRange();
+   const button=tap.button;
+   releaseFormatLock();
+   button.click();
+  },{passive:false});
+ }
+ bindFormatTouch(bar);
+ bindFormatTouch($('notes-palette'));
  function remember(){
   if(!editor)return;const s=window.getSelection();if(!s||!s.rangeCount)return;
-  const range=s.getRangeAt(0);if(!valid(range))return;saved=range.cloneRange();
+  const range=s.getRangeAt(0);if(!valid(range))return;
+  if(formatLock&&valid(formatRange)&&!formatRange.collapsed&&range.collapsed)return;
+  saved=range.cloneRange();
   for(const b of commands){let active=false;try{active=b.dataset.richCmd!=='removeFormat'&&document.queryCommandState(b.dataset.richCmd);}catch(e){}b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
  }
  function restoreSelection(r,allowFocus=false){
@@ -178,9 +225,10 @@ export function createRichEditor(api){
  }
  function detach(){
   if(!editor)return;editor.removeEventListener('compositionstart',onStart);editor.removeEventListener('compositionend',onEnd);editor.removeEventListener('input',onInput);editor.removeEventListener('paste',onPaste);editor.removeEventListener('drop',onDrop);
+  releaseFormatLock();
   editor.removeAttribute('contenteditable');editor.removeAttribute('inputmode');editor=null;saved=null;composing=false;modified=false;
  }
- function onStart(){composing=true;}
+ function onStart(){releaseFormatLock();composing=true;}
  function onEnd(){composing=false;modified=true;sync(true);remember();}
  function onInput(e){modified=true;if(composing||e.isComposing)return;sync(!String(e.inputType||'').startsWith('format'));remember();}
  function onDrop(e){e.preventDefault();api.toast('请使用粘贴输入正文');}
@@ -293,11 +341,15 @@ export function createRichEditor(api){
  paper.addEventListener('keydown',e=>{if(!editor&&!api.immersive()&&e.target.closest('[data-edit=body]')&&e.key==='Enter'){e.preventDefault();open();}});
  bar.addEventListener('touchstart',e=>{
   if(!editor||composing||e.touches.length!==1)return;
-  if(e.target.closest('[data-rich-cmd],#notes-marker,#notes-insert-image'))remember();
+  if(e.target.closest('#notes-insert-image'))remember();
  },{passive:true});
  document.addEventListener('selectionchange',remember);
  for(const b of commands){
-  b.addEventListener('pointerdown',e=>{if(composing)return;remember();if(e.cancelable)e.preventDefault();});
+  b.addEventListener('pointerdown',e=>{
+   if(composing)return;
+   if(e.pointerType!=='touch')remember();
+   if(e.cancelable)e.preventDefault();
+  });
   b.addEventListener('mousedown',e=>{if(e.cancelable)e.preventDefault();});
   b.addEventListener('click',()=>{
    if(!editor||composing)return;

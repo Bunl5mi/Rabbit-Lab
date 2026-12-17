@@ -40,6 +40,18 @@ svg{display:block;width:20px;height:20px;flex-shrink:0}
 .sheet-head button{font-size:13px}
 .sheet-head svg{width:18px;height:18px}
 #sheet-content{overflow:auto;min-height:0;padding:5px 20px 18px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.page-controls{padding:12px 0 4px}
+.page-controls>.field-title{margin-bottom:10px}
+.page-modes{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:#f1f1ee}
+.page-modes button{height:39px;color:#797a75;font-size:13px;font-weight:400;transition:background .14s,color .14s}
+.page-modes button[aria-pressed=true]{background:#fff;color:#20211f;font-weight:550;box-shadow:0 1px 3px #00000008}
+.page-modes button:active:not(:disabled){opacity:.8}
+.page-height-controls{padding-top:4px}
+.page-height-controls .field{gap:12px;padding:14px 0 8px}
+.page-height-controls .type-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.page-height-controls .type-options button{min-width:0;height:36px;padding:0;background:#f5f5f3;color:#50514c;font-size:12px;font-variant-numeric:tabular-nums}
+.page-height-controls .type-options button:active{background:#e8e9e5;color:#111}
+.page-controls .page-height-hint{margin:12px 0 4px;font-size:11px;line-height:1.6;color:#8b8c87}
 .field{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid #efefec;min-width:0}
 .field:last-child{border-bottom:0}
 .field-title{font-size:12px;color:#53544e;line-height:1.5}
