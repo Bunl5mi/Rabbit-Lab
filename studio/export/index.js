@@ -1,4 +1,4 @@
-import {capture} from './capture.js';
+import {capture} from './capture.js?v=137';
 import {createImageViewer} from './viewer.js';
 import {icon} from '../icons.js';
 
@@ -30,7 +30,7 @@ async function copyText(text){
  let ok=false;try{ok=document.execCommand('copy');}catch{}
  area.remove();return ok;
 }
-export function openExport({paper,template,data,toast,onClose}){
+export function openExport({paper,template,data,toast,onClose,appVersion}){
  if(document.getElementById('lab-export-dialog'))return;
  const css=document.getElementById('lab-export-css');
  if(!css?.sheet){
@@ -42,6 +42,7 @@ export function openExport({paper,template,data,toast,onClose}){
  const box=el('div','re-box');
  const header=el('div','re-head');
  const title=el('strong','','导出图片');
+ if(template.id==='kindle')title.textContent='导出图片 · 13.7';
  title.id='rabbit-export-title';title.tabIndex=-1;
  title.setAttribute('autofocus','');title.setAttribute('role','heading');title.setAttribute('aria-level','2');
  dialog.setAttribute('aria-labelledby',title.id);
@@ -199,7 +200,11 @@ export function openExport({paper,template,data,toast,onClose}){
   generate.disabled=true;current.disabled=true;long.disabled=true;
   for(const item of qualityButtons)item.button.disabled=true;
   controller=new AbortController();
-  log('Bunny Doll · 本地导出检测');log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
+  log('Bunny Doll · 本地导出检测');
+  log('工作室入口：'+(appVersion||'未识别旧版'));
+  log('导出界面模块：LAB 13.7');
+  if(template.id==='kindle')log('Kindle 模板模块：'+(template.runtimeVersion||'未识别旧版'));
+  log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
   const progress=text=>{if(!closed)status.textContent=text;};
   try{
    const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier});

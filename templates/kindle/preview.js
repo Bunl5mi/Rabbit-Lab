@@ -2,7 +2,7 @@ import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {kindleTextures} from './assets.js';
 import {currentTime,pageText,progressText} from './model.js';
 import {fillKindle,placeholders} from './rich.js';
-import {startKindleMaterial,stopKindleMaterial,composeKindlePaper} from './material-export.js?shared=136';
+import {startKindleMaterial,stopKindleMaterial,composeKindlePaper} from './material-export.js?v=137';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(node,key,label,field=''){
  node.dataset.edit=key;if(field)node.dataset.field=field;node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',label);
@@ -67,6 +67,7 @@ export function render(root,d){
  startKindleMaterial(page,{...d});
 }
 export async function prepareExport(page,{full,scale=1,data,signal,log,original}={}){
+ log?.('Kindle 预览模块：LAB 13.7');
  const body=page.querySelector('.kd-body');
  if(body){
   body.removeAttribute('contenteditable');body.classList.remove('empty','rich-size-guard');

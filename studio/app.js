@@ -1,6 +1,6 @@
 import {renderTypography,bindGrip} from './ui/typography.js';
 import {createRichEditor} from './ui/rich-editor.js';
-import {templates} from './registry.js';
+import {templates} from './registry.js?v=137';
 import {createState} from './core/state.js';
 import {renderFields} from './ui/fields.js';
 import {icon} from './icons.js';
@@ -275,7 +275,7 @@ async function openImageExport(){
  openingExport=true;
  $('export-image').disabled=true;$('preview-export').disabled=true;
  try{
-  const {openExport}=await import('./export/index.js');
+  const {openExport}=await import('./export/index.js?v=137');
   if(owner!==state)return;
   if(rich.composing){toast('请先完成当前文字输入');return;}
   if(rich.active)rich.finish();
@@ -284,7 +284,7 @@ async function openImageExport(){
   if(immersive)hidePreviewTools();
   await new Promise(resolve=>requestAnimationFrame(resolve));
   if(owner!==state||rich.active||rich.composing)return;
-  openExport({paper,template,data:state.data,toast,onClose:()=>{
+  openExport({paper,template,data:state.data,toast,appVersion:'13.7',onClose:()=>{
    if(immersive)revealExit();
    requestAnimationFrame(()=>{
     if(owner!==state||document.getElementById('lab-export-dialog')||rich.active||panel)return;

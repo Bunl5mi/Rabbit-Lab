@@ -285,6 +285,7 @@ async function composeKindleFrame(page,screen,s,signal,log){
  log('✓ 黑色接缝、下沿反光、四向渐变已绘制');
 }
 export async function composeKindlePaper(page,{scale=1,data,signal,log=()=>{},original}={}){
+ log('Kindle 材质模块：LAB 13.7 · 已包含 13.6 安全回退');
  check(signal);
  const screen=page.querySelector('.kd-screen');
  if(!screen||!data)throw new Error('未找到 Kindle 材质区域');
