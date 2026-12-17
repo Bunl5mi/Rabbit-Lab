@@ -20,7 +20,7 @@ export default {
  id:'translate',name:'苹果翻译',width:430,render,prepareExport,
  exportStyles:['/templates/translate/preview.css'],
  defaults:{
-  title:'Favorites',fromLanguage:'Chinese (Mandarin, Simplified)',toLanguage:'Russian',
+  title:'Favorites',languageTitle:'',fromLanguage:'Chinese (Mandarin, Simplified)',toLanguage:'Russian',
   sourceText:'我爱你。',resultText:'Я тебя люблю.',
   font:'system',weight:'600',dark:false,native:false,
   sourceSize:23,sourceLine:1.3,sourceGap:.45,sourceTracking:0,sourceAlign:'left',sourceShrink:true,
@@ -31,7 +31,12 @@ export default {
  panels:{
   components:{title:'内容',render:renderContent},
   title:{title:'页面标题',fields:[text('title','标题 · 留空显示 Favorites')]},
-  languages:{title:'语言名称',fields:[text('fromLanguage','原文语言'),text('toLanguage','译文语言')]},
+  languages:{title:'语言名称',fields:[
+   text('languageTitle','语言组合标题'),
+   {type:'hint',label:'留空时根据原文和译文语言自动生成。自定义标题不会随语言交换而改变。'},
+   text('fromLanguage','原文语言'),
+   text('toLanguage','译文语言')
+  ]},
   source:{title:'原文',expandable:true,render:textPanel('source')},
   result:{title:'译文',expandable:true,render:textPanel('result')},
   typography:{title:'双语排版',tabs:[

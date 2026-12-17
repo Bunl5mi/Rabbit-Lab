@@ -65,7 +65,8 @@ export function render(root,d){
  const from=d.fromLanguage.trim()||'Chinese (Mandarin, Simplified)';
  const to=d.toLanguage.trim()||'Russian';
  const title=editable(el('h1','tr-title',d.title.trim()||'Favorites'),'title','编辑页面标题','title');
- const combination=editable(el('h2','tr-languages',from+' - '+to),'languages','编辑语言名称');
+ const languageTitle=String(d.languageTitle||'').trim()||from+' - '+to;
+ const combination=editable(el('h2','tr-languages',languageTitle),'languages','编辑语言组合标题','languageTitle');
  const card=el('section','tr-card');
  const bottom=editable(el('div','tr-bottom'),'appearance','切换外观');
  const img=bottomImage(d);bottom.append(img);
