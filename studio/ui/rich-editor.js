@@ -107,10 +107,17 @@ export function createRichEditor(api){
  const bodyNodes=()=>Array.from(paper.querySelectorAll('[data-edit=body]'));
  const nodeKey=node=>node?.dataset.richKey||'body';
  function fieldConfig(key=activeKey){
-  return api.richFields?.()?.[key]||{textKey:'body',htmlKey:'bodyHtml',label:'正文编辑',gapKey:'gap'};
+  const fields=api.richFields?.();
+  const config=typeof fields==='function'?fields(key,api.data()):fields?.[key];
+  return config||{textKey:'body',htmlKey:'bodyHtml',label:'正文编辑',gapKey:'gap'};
  }
  function bodyData(key=activeKey){
   const data=api.data();const config=fieldConfig(key);
+  if(config.textKey&&typeof config.textKey==='object'){
+   const {list,id}=config.textKey;
+   const item=Array.isArray(data[list])?data[list].find(entry=>entry.id===id):null;
+   return {body:item?.body||'',bodyHtml:item?.bodyHtml||''};
+  }
   if(config.textKey==='body'&&config.htmlKey==='bodyHtml')return data;
   return {body:data[config.textKey]||'',bodyHtml:data[config.htmlKey]||''};
  }

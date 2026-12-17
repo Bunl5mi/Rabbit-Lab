@@ -98,7 +98,8 @@ const rich=createRichEditor({
  richFields:()=>template?.richFields||null,
  refreshRich:()=>{if(typeof template?.refreshRich==='function')template.refreshRich(paper.firstElementChild);},
  openRichType:key=>{
-  const config=template?.richFields?.[key];
+  const fields=template?.richFields;
+  const config=typeof fields==='function'?fields(key,state.data):fields?.[key];
   if(Number.isInteger(config?.typeTab))typeTab.index=config.typeTab;
   openPanel('typography',false,config?key:'');
  }
@@ -195,7 +196,7 @@ function drawPanel(){
   }
   else if(config.tabs){
    renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
-   if(panel==='typography'&&template.richFields){
+   if(panel==='typography'&&template.richFields&&typeof template.richFields!=='function'){
     const syncRichTab=()=>{
      const entry=Object.entries(template.richFields).find(([,item])=>item.typeTab===typeTab.index);
      if(entry)panelDetail=entry[0];

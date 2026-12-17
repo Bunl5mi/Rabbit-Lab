@@ -29,12 +29,12 @@ export function createState(id,defaults,onStatus,normalize){
   if(blocked)return;
   clearTimeout(timer);onStatus('正在保存…');timer=setTimeout(save,300);
  }
- function set(k,v,merge=false){
+ function set(k,v,merge=false,mergeKey=''){
   if(!matches(k,v)||Object.is(data[k],v))return;
   v=immutable(v);
   const now=Date.now();
   const gesture=typeof merge==='symbol';
-  const group=gesture?merge:merge?k:'';
+  const group=gesture?merge:merge?(mergeKey||k):'';
   if(!group||lastKey!==group||(!gesture&&now-lastTime>700)){past.push({...data});if(past.length>40)past.shift();}
   lastKey=group;lastTime=now;future=[];data={...data,[k]:v};queue();
  }
@@ -49,6 +49,18 @@ export function createState(id,defaults,onStatus,normalize){
   data={...data,...changes};future=[];lastKey='';lastTime=0;queue();return true;
  }
  function setBody(body,bodyHtml,merge=false,textKey='body',htmlKey='bodyHtml'){
+  if(textKey&&typeof textKey==='object'){
+   const {list,id}=textKey;
+   if(typeof list!=='string'||!Object.hasOwn(defaults,list)||!Array.isArray(data[list])||typeof id!=='string'||!id)return;
+   if(typeof body!=='string'||typeof bodyHtml!=='string')return;
+   const index=data[list].findIndex(item=>item&&item.id===id);
+   if(index<0)return;
+   const item=data[list][index];
+   if(item.body===body&&item.bodyHtml===bodyHtml)return;
+   const next=data[list].slice();next[index]={...item,body,bodyHtml};
+   set(list,next,merge,'__rich_list__'+list+'__'+id);
+   return;
+  }
   if(textKey===htmlKey||!matches(textKey,body)||!matches(htmlKey,bodyHtml))return;
   if(data[textKey]===body&&data[htmlKey]===bodyHtml)return;
   const now=Date.now();

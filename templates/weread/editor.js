@@ -1,0 +1,181 @@
+import {renderFields} from '../../studio/ui/fields.js';
+import {compressLocalImage} from '../../studio/core/images.js';
+import {getCharacters} from '../../studio/core/characters.js';
+import {icon} from '../../studio/icons.js';
+import {wereadRanks,wereadBadges} from './assets.js';
+import {rating,rollTag,rollRating,newTag,newReview,numberText,month} from './model.js';
+
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function btn(label,fn,cls='wr-button'){const b=el('button',cls,label);b.type='button';b.onclick=fn;return b;}
+function hint(root,text){root.append(el('p','hint',text));}
+function fields(root,items,data,change,open){const box=el('div');root.append(box);renderFields(box,items,data,change,open);return box;}
+function numeric(root,key,label,value,change,options={}){
+ const row=el('div','field'),title=el('label','field-title',label),input=el('input');
+ input.type='text';input.inputMode=options.decimal?'decimal':'numeric';input.id='field-'+key;title.htmlFor=input.id;
+ input.value=value;input.placeholder=options.placeholder||'';input.autocomplete='off';
+ const clean=()=>numberText(input.value,!options.decimal,options.max??1000000000);
+ input.oninput=()=>{if(!input.value.trim()||Number.isFinite(Number(input.value.replace(/[,，\s]/g,''))))change(clean(),true);};
+ input.onblur=()=>{input.value=clean();change(input.value,true);};
+ input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
+ row.append(title,input);root.append(row);return input;
+}
+function upload(root,api,source,avatar,apply){
+ const wrap=el('div','wr-upload');const picker=el('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
+ const preview=btn('',()=>picker.click(),'wr-upload-preview'+(avatar?' avatar':''));preview.setAttribute('aria-label',avatar?'更换头像':'更换封面');
+ if(source){const image=el('img');image.alt='';image.src=source;preview.append(image);}else preview.innerHTML=icon('picture');
+ const actions=el('div','wr-upload-actions');
+ const select=btn((source?'更换':'选择')+(avatar?'头像':'书籍封面'),()=>picker.click(),'wr-button primary');
+ const remove=btn('移除图片',()=>apply(''));remove.hidden=!source;
+ actions.append(select,remove);wrap.append(preview,actions,picker);root.append(wrap);
+ picker.onchange=async()=>{
+  const file=picker.files?.[0];picker.value='';if(!file)return;
+  preview.disabled=select.disabled=remove.disabled=true;select.textContent='正在处理…';
+  try{
+   const src=await compressLocalImage(file,{maxSize:avatar?260:1100,quality:.9,square:avatar});
+   if(!api.current())return;
+   if(src.length>(avatar?350000:1700000))throw new Error('图片过大，请选择较小的图片');
+   apply(src);api.toast(avatar?'头像已更新':'封面已更新');
+  }catch(error){if(api.current()){api.toast(error.message||'图片处理失败');api.refresh();}}
+ };
+}
+export function coverPanel(root,api){
+ root.className='wr-editor';upload(root,api,api.read().cover,false,src=>api.patch({cover:src}));
+ hint(root,'封面按原版 3:4 比例居中显示。');
+}
+export function readersPanel(root,api){
+ root.className='wr-editor';const d=api.read();
+ numeric(root,'todayReading','今日在读人数',d.todayReading,(v,m)=>api.change('todayReading',v,m),{placeholder:'249'});
+ numeric(root,'readers','阅读人数 · 万人',d.readers,(v,m)=>api.change('readers',v,m),{decimal:true,placeholder:'5.8'});
+ const box=fields(root,[{type:'text',key:'friends',label:'朋友在读'}],d,api.change,api.open);
+ box.querySelector('input').placeholder='1 个朋友在读';
+}
+export function timePanel(root,api){
+ root.className='wr-editor';const d=api.read();
+ const pair=el('div','wr-pair');root.append(pair);
+ numeric(pair,'hours','阅读小时',d.hours,(v,m)=>api.change('hours',v,m));
+ numeric(pair,'minutes','阅读分钟',d.minutes,(v,m)=>api.change('minutes',v,m));
+ numeric(root,'progress','阅读进度 · %',d.progress,(v,m)=>api.change('progress',v,m),{decimal:true,max:100,placeholder:'35'});
+ hint(root,'分钟自动进位。小时和分钟均留空时显示 35 分钟。');
+}
+export function publishPanel(root,api){
+ root.className='wr-editor';const d=api.read();
+ numeric(root,'words','字数 · 万字',d.words,(v,m)=>api.change('words',v,m),{decimal:true,placeholder:'10.2'});
+ const box=fields(root,[{type:'toggle',key:'publishSync',label:'同步当前年月'},{type:'text',key:'publish',label:'出版时间',visibleWhen:{publishSync:false}}],d,api.change,api.open);
+ box.querySelector('#field-publish').placeholder=month();
+ hint(root,'自定义出版时间留空时也会同步当前年月。');
+}
+export function assetPanel(kind){
+ return (root,api)=>{
+  root.className='wr-editor';const rank=kind==='rank';const source=rank?wereadRanks:wereadBadges;
+  const grid=el('div','wr-asset-grid');root.append(grid);
+  for(const [name,src] of Object.entries(source)){
+   const b=btn('',()=>api.patch({[kind]:name}),'wr-asset-choice');
+   b.setAttribute('aria-pressed',String(api.read()[kind]===name));b.setAttribute('aria-label',name);
+   if(src){const image=el('img');image.src=src;image.alt=name;image.draggable=false;b.append(image);}else b.append(el('span','','不显示'));
+   grid.append(b);
+  }
+ };
+}
+export function ratingPanel(root,api){
+ root.className='wr-editor';const d=api.read();
+ const summary=el('div','wr-rating-readout');root.append(summary);
+ function sync(){const r=rating(api.read());summary.textContent='推荐值 '+(r.score?r.score+'%':'—')+'  ·  共 '+r.total+' 人评价';}
+ sync();
+ const tools=el('div','wr-pair');root.append(tools);
+ tools.append(btn('ROLL 评价数据',()=>{api.patch(rollRating(api.read()));api.toast('推荐值和标签人数已生成');},'wr-button primary'),btn('选择推荐徽章',()=>api.open('badge')));
+ for(const [key,label] of [['good','推荐人数'],['average','一般人数'],['bad','不行人数']])numeric(root,key,label,d[key],(v,m)=>{api.change(key,v,m);sync();});
+ if(!d.showRating)hint(root,'当前为简洁版，切换到完整版即可显示推荐卡片。');
+}
+function updateItem(api,list,id,values,refresh=false,merge=false){
+ if(!api.current())return;
+ const source=api.read()[list];const old=source.find(item=>item.id===id);if(!old)return;
+ if(Object.entries(values).every(([k,v])=>old[k]===v))return;
+ const next=source.map(item=>item.id===id?{...item,...values}:item);
+ if(refresh)api.patch({[list]:next});else api.change(list,next,merge);
+}
+function mergeToken(){
+ const groups=new Map();
+ return key=>{const now=Date.now();let old=groups.get(key);if(!old||now-old.time>700)old={token:Symbol(key)};old.time=now;groups.set(key,old);return old.token;};
+}
+function move(api,key,id,step){
+ const list=[...api.read()[key]];const i=list.findIndex(item=>item.id===id),j=i+step;
+ if(i<0||j<0||j>=list.length)return;
+ [list[i],list[j]]=[list[j],list[i]];api.patch({[key]:list});
+}
+function moveButtons(row,api,key,item,index,length){
+ const up=btn('↑',()=>move(api,key,item.id,-1),'wr-move');const down=btn('↓',()=>move(api,key,item.id,1),'wr-move');
+ up.disabled=index===0;down.disabled=index===length-1;
+ up.setAttribute('aria-label','上移');down.setAttribute('aria-label','下移');row.append(up,down);
+}
+export function tagsPanel(root,api){
+ root.className='wr-editor';const d=api.read();
+ const tools=el('div','wr-pair');root.append(tools);
+ tools.append(btn('＋ 添加标签',()=>{const item=newTag();api.patch({tags:[...api.read().tags,item]},false);api.open('tag',item.id);},'wr-button primary'),btn('ROLL 全部人数',()=>{
+  const now=api.read(),total=rating(now).total;
+  if(!total){api.toast('请先填写评价人数');return;}
+  if(!now.tags.some(t=>t.name.trim())){api.toast('请先添加标签');return;}
+  api.patch({tags:now.tags.map(t=>rollTag(t,total))});api.toast('标签人数已生成');
+ }));
+ d.tags.forEach((item,i)=>{
+  const row=el('div','wr-list-row');const edit=btn('',()=>api.open('tag',item.id),'wr-list-summary');
+  edit.append(el('strong','',item.name||'未命名标签'),el('small','',item.count?item.count+' 人':'未填写人数'));
+  row.append(edit);moveButtons(row,api,'tags',item,i,d.tags.length);root.append(row);
+ });
+ if(!d.tags.length)hint(root,'没有标签时，成品自动隐藏标签区域。');
+ if(!d.showRating)hint(root,'标签仅在完整版中显示。');
+}
+export function tagPanel(root,api){
+ root.className='wr-editor';const id=api.detail;const read=()=>api.read().tags.find(t=>t.id===id);const d=read();
+ if(!d){root.append(btn('返回标签管理',api.back));return;}
+ const token=mergeToken();
+ fields(root,[{type:'text',key:'name',label:'标签文字'}],d,(key,value)=>updateItem(api,'tags',id,{[key]:value},false,token(key)),api.open);
+ numeric(root,'count','标签人数',d.count,v=>updateItem(api,'tags',id,{count:v},false,token('count')));
+ root.append(btn('ROLL 本条标签人数',()=>{
+  const tag=read();if(!tag)return;const total=rating(api.read()).total;
+  if(!total){api.toast('请先填写评价人数');return;}
+  if(!tag.name.trim()){api.toast('请先填写标签文字');return;}
+  updateItem(api,'tags',id,{count:rollTag(tag,total).count},true);
+ },'wr-button primary'));
+ root.append(btn('删除标签',()=>{
+  if(!confirm('删除这条标签吗？'))return;
+  api.patch({tags:api.read().tags.filter(t=>t.id!==id)},false);api.back();api.toast('标签已删除，可撤回');
+ },'wr-button danger'));
+}
+export function addReview(api){
+ const review=newReview();
+ api.patch({reviews:[...api.read().reviews,review]},false);api.open('review',review.id);
+}
+export function reviewsPanel(root,api){
+ root.className='wr-editor';const list=api.read().reviews;
+ root.append(btn('＋ 添加书评',()=>addReview(api),'wr-button primary'));
+ list.forEach((item,i)=>{
+  const row=el('div','wr-list-row');const edit=btn('',()=>api.open('review',item.id),'wr-list-summary');
+  edit.append(el('strong','',item.name.trim()||'书评 '+(i+1)),el('small','',item.body.trim()||'尚未填写正文'));
+  row.append(edit);moveButtons(row,api,'reviews',item,i,list.length);root.append(row);
+ });
+ if(!list.length)hint(root,'尚未添加书评。没有书评时，页面只显示书籍资料及已开启的推荐卡片。');
+}
+export function reviewPanel(root,api){
+ root.className='wr-editor';const id=api.detail;const read=()=>api.read().reviews.find(r=>r.id===id);const d=read();
+ if(!d){root.append(btn('返回书评管理',()=>api.open('reviews')));return;}
+ const token=mergeToken();const update=(values,refresh=false,key='')=>updateItem(api,'reviews',id,values,refresh,key?token(key):false);
+ upload(root,api,d.avatar,true,avatar=>update({avatar},true));
+ const roleRow=el('div','field');const select=el('select');select.setAttribute('aria-label','从角色库选择');
+ select.add(new Option('从角色库选择用户',''));let roles=[];
+ try{roles=getCharacters();}catch{select.disabled=true;}
+ for(const role of roles)select.add(new Option(role.name+(role.handle?'  @'+role.handle:''),role.id));
+ select.value=roles.some(role=>role.id===d.roleId)?d.roleId:'';
+ select.onchange=()=>{const role=roles.find(item=>item.id===select.value);if(role)update({roleId:role.id,name:role.name,avatar:role.avatar},true);else update({roleId:''},true);};
+ roleRow.append(select);root.append(roleRow);
+ const profile=fields(root,[{type:'text',key:'name',label:'用户名'},{type:'text',key:'status',label:'阅读状态'}],d,(key,value)=>update({[key]:value},false,key),api.open);
+ profile.querySelector('#field-status').placeholder='读完推荐';
+ const pair=el('div','wr-pair');root.append(pair);
+ numeric(pair,'like','点赞',d.like,v=>update({like:v},false,'like'));
+ numeric(pair,'comment','评论',d.comment,v=>update({comment:v},false,'comment'));
+ const write=el('div','wr-pair');root.append(write);
+ write.append(btn('编辑正文',()=>api.open('body',id),'wr-button primary'),btn('专注写作',()=>api.open('focusBody',id)));
+ root.append(btn('删除这条书评',()=>{
+  if(!confirm('删除当前书评吗？可以通过撤回恢复。'))return;
+  api.patch({reviews:api.read().reviews.filter(r=>r.id!==id)},false);api.back();api.toast('书评已删除，可撤回');
+ },'wr-button danger'));
+}

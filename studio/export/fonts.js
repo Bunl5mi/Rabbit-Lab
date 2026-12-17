@@ -256,10 +256,14 @@ async function fetchFontWithRetry(url,signal,remaining,index,total,progress,log)
  throw new Error('字体文件读取失败');
 }
 export async function prepareExportFonts({root,key,log,progress,signal}){
- const font=getFont(key);
+ const pageFont=getFont(key);
+ const system=!key||systemKeys.has(key)||pageFont===getFont('system');
+ const hasWereadNumbers=!!(root.matches?.('.wr-page.wr-independent')||root.querySelector?.('.wr-page.wr-independent'));
+ const numberFont={label:'微信读书数字字体',family:"'Weread Number'"};
+ const font=hasWereadNumbers?(system?numberFont:{...pageFont,label:pageFont.label+'＋微信读书数字字体',family:pageFont.family+",'Weread Number'"}):pageFont;
  log('--- 导出字体准备 ---');
  log('当前字体：'+font.label);
- if(!key||systemKeys.has(key)||font===getFont('system')){
+ if(system&&!hasWereadNumbers){
   log('✓ 使用设备系统字体，无需嵌入文件');
   return '';
  }
@@ -267,7 +271,8 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
  ensureFont(key);check(signal);
  progress('正在读取 '+font.label+' 的字体声明…');
  let rules=fontRules(font);
- for(let i=0;!rules.length&&i<48;i++){
+ const missingRules=()=>!rules.length||(hasWereadNumbers&&!rules.some(r=>familyKey(r.family)==='weread number'))||(!system&&hasWereadNumbers&&!rules.some(r=>familyKey(r.family)!=='weread number'));
+ for(let i=0;missingRules()&&i<48;i++){
   if(i===24){
    log('! 字体声明加载较慢，正在再次检查');
    progress('字体声明加载较慢，正在继续等待…');
@@ -275,11 +280,10 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
   }
   await wait(250);check(signal);rules=fontRules(font);
  }
- if(!rules.length)throw new Error(font.label+' 的字体声明不可读取，请等待字体加载后重试');
- log('可读取字体声明：'+rules.length+' 条');
- const groups=collectText(root,font,rules);
+ if(missingRules())throw new Error(font.label+' 的字体声明不可读取，请等待字体加载后重试');
+ const groups=hasWereadNumbers?[...(system?[]:collectText(root,pageFont,rules.filter(r=>familyKey(r.family)!=='weread number'))),...collectText(root,numberFont,rules.filter(r=>familyKey(r.family)==='weread number')).filter(g=>[...g.letters].some(c=>/[0-9.]/.test(c)))]:collectText(root,font,rules);
  if(!groups.length){
-  if(!root.textContent.trim()){log('· 当前作品没有需要嵌入的文字');return '';}
+  if(!root.textContent.trim()||(system&&hasWereadNumbers)){log('· 当前作品没有需要嵌入的文字');return '';}
   throw new Error('未能识别成品使用的字体，请重新选择字体后尝试');
  }
  log('页面使用字重：'+[...new Set(groups.map(g=>g.weight))].join('、'));
