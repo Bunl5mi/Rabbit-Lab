@@ -1,0 +1,74 @@
+# Rabbit Studio 项目地图
+
+## 开发约定
+- 测试仓库：Bunl5mi/Rabbit-Lab，main 分支。
+- 正式仓库：Bunl5mi/Rabbit，已有用户，未经明确允许禁止修改。
+- GitHub Pages 静态网页，原生 HTML、CSS、JavaScript ES Modules，无构建工具。
+- 用户昵称兔兔，只有手机，不懂编程，通过 Ruru Studio 导出 TXT 和执行自动更新 JSON。
+- 禁止要求用户重复发送正式版完整 HTML 或整个项目。
+- 每次根据需求指定最少的相关文件，依据最新源码制作精确匹配更新。
+- 所有更新 JSON 指定 project 为 Bunl5mi/Rabbit-Lab。
+- 界面风格：黑白极简、细线、直角、轻磨砂、底部抽屉、实时预览。
+- 保留已有草稿、角色、收藏及正式版成品视觉。
+
+## 当前进度
+- LAB 01：工作室框架、模板注册、独立草稿。
+- LAB 02：点击成品编辑、专注正文编辑。
+- LAB 03：公共排版面板、字号、字距、行高、段距、对齐、撤回重做。
+- LAB 03.1：正文段落规范化、Aa 按钮简化。
+- LAB 04：头像、角色库、认证、互动数据、时间同步。
+- LAB 05：推文图片、构图裁剪、双图、多条评论、评论排序及互动。
+- LAB 05.1：组件排序、公共 visibleWhen 条件字段。
+- LAB 06：推文原版视觉、素材配置、SVG、连续圆角、回复底栏、字体系统。用户反馈视觉效果满意。
+- 最近提出：清理更多面板重复入口、修复光标处格式切换，提交及测试情况待确认。
+
+## 工作室公共文件
+- index.html：页面结构、样式引用、工具栏。
+- studio/app.js：工作室启动、模板切换、抽屉导航、缩放、预览、键盘视口。
+- studio/registry.js：模板注册中心。
+- studio/icons.js：工作室公共 SVG、相机图标。
+- studio/ARCHITECTURE.md：详细架构及接口说明。
+- studio/core/state.js：草稿读写、不可变数组、撤回重做、批量 patch。
+- studio/core/characters.js：公共角色库。
+- studio/core/images.js：图片压缩、方形裁剪、图片校验。
+- studio/core/fonts.js：字体配置、按需加载、字重匹配。
+- studio/core/squircle.js：连续圆角。
+- studio/ui/fields.js：公共表单、开关、滑块、条件显示、导航行。
+- studio/ui/profile.js：账号、角色选择、头像上传。
+- studio/ui/rich-editor.js：正文编辑、选区、粗斜体、粘贴、段落、专注模式。
+- studio/ui/typography.js：排版分类、选项、抽屉拖动。
+
+## 公共样式 studio/styles/
+- studio.css：整体布局、顶部导航、底部工具栏、表单及预览画布。
+- rich-editor.css：富文本工具栏、专注编辑、键盘适配。
+- typography.css：排版面板及抽屉。
+- profile.css：账号、头像、角色及互动设置面板。
+- media.css：图片面板、裁剪、图片布局。
+- fonts.css：字体文件声明。
+
+## 推文模板 templates/tweet/
+- index.js：默认数据、组件排序、面板配置、功能入口、草稿规范化。
+- preview.js：推文成品渲染、顶栏、账号、翻译、正文、互动、底栏。
+- preview.css：推文成品尺寸、颜色、间距、数字位置、深浅色外观。
+- assets.js：推文图片素材及深浅色资源地址。
+- icons.js：推文专属 SVG，包括 Grok、认证及评论图标。
+- comments.js：评论编辑、角色选择、排序、删除、评论渲染。
+- comments.css：评论编辑和成品样式、互动数字定位。
+- media.js：图片上传、单图双图、拖动构图、缩放、交换及删除。
+- social.js：主推文与评论 ROLL 算法、发布时间、自动同步、互动编辑面板。
+
+## 主要接口
+模板通过 registry.js 注册，包含 id、name、width、defaults、tools、panels、render，可选 normalize、tick。
+自定义面板 render(root,api)，支持 read、change、patch、open、back、refresh、current、toast、detail。
+点击成品通过 data-edit 指向面板，data-field 定位字段或评论图片 ID。
+公共表单支持 visibleWhen 条件显示。数组更新使用不可变方式。
+LAB 草稿键 rabbitLabDraft:v1:模板ID，角色库 rabbitLabCharacters:v1。
+
+## 待开发方向
+- 公共收藏夹、草稿管理、查找替换、酒馆脚本联动。
+- 大图片存储升级，避免 localStorage 容量不足。
+- 迁移备忘录、翻译、豆瓣、微信读书、Kindle、维基百科。
+- 正式发布前验证旧数据兼容、字体素材、移动端适配及回退方案。
+
+## 维护要求
+本文件是项目索引，不代替实际源码。新增模块时同步更新索引。每次只读取必要文件，避免大规模重复导出。未确认的功能进度不得当作已完成。
