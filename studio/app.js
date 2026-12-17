@@ -13,6 +13,7 @@ const rich=createRichEditor({
 });
 function layout(){
  layoutFrame=0;
+ if(!stage.clientWidth)return;
  const space=stage.clientWidth-(immersive?0:28);
  const scale=Math.min(1,Math.max(1,space)/template.width)*(immersive?1:zoom);
  paper.style.width=template.width+'px';paper.style.transform='scale('+scale+')';
@@ -101,13 +102,53 @@ stage.addEventListener('click',e=>{
 });
 function viewport(){
  const vv=window.visualViewport;
- const typing=!!document.activeElement?.matches('#sheet input[type=text],#sheet input[type=number],#sheet textarea');
+ const active=document.activeElement;
+ const typing=!!active?.matches('#sheet input[type=text],#sheet input[type=number],#sheet textarea');
+ const richActive=studio.classList.contains('rich-active');
+ const visibleHeight=vv?vv.height:window.innerHeight;
+ const zoomed=!!(vv&&Math.abs(vv.scale-1)>.02);
+ const keyboard=!!(richActive&&vv&&window.innerHeight-vv.height>100);
+ const compact=richActive&&visibleHeight<335;
  studio.classList.toggle('typing',typing);
- studio.classList.toggle('rich-keyboard',!!(vv&&window.innerHeight-vv.height>120));
- if(vv&&Math.abs(vv.scale-1)<.01){studio.style.height=vv.height+'px';studio.style.top=vv.offsetTop+'px';}
- else{studio.style.height='';studio.style.top='';}
+ studio.classList.toggle('rich-keyboard',keyboard);
+ studio.classList.toggle('rich-compact',compact);
+ if(vv&&!zoomed){
+  studio.style.height=Math.round(vv.height)+'px';
+  studio.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';
+ }else{studio.style.height='';studio.style.top='';}
  requestLayout();
+ if(richActive)requestCaretReveal();
 }
+let caretFrame=0;
+function requestCaretReveal(){
+ if(caretFrame)return;
+ caretFrame=requestAnimationFrame(()=>{
+  caretFrame=0;
+  if(!rich.active||rich.composing)return;
+  const active=document.activeElement;
+  if(!active?.isContentEditable)return;
+  const selection=window.getSelection();
+  if(!selection||!selection.rangeCount||!selection.isCollapsed)return;
+  const range=selection.getRangeAt(0);
+  if(!active.contains(range.startContainer))return;
+  const area=active.closest('#rich-slot')||active.closest('#stage');
+  if(!area||!area.clientHeight)return;
+  let rect=range.getClientRects()[0];
+  if(!rect||!rect.height){
+   const block=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+   if(!block||block===active)return;
+   rect=block.getBoundingClientRect();
+   if(rect.height>area.clientHeight)return;
+  }
+  const bounds=area.getBoundingClientRect();
+  const margin=Math.min(15,area.clientHeight*.1);
+  if(rect.bottom>bounds.bottom-margin)area.scrollTop+=rect.bottom-bounds.bottom+margin;
+  else if(rect.top<bounds.top+margin)area.scrollTop-=bounds.top+margin-rect.top;
+ });
+}
+document.addEventListener('selectionchange',requestCaretReveal);
+document.addEventListener('input',requestCaretReveal);
+document.addEventListener('compositionend',requestCaretReveal);
 document.addEventListener('focusin',viewport);document.addEventListener('focusout',()=>requestAnimationFrame(viewport));
 window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);window.addEventListener('resize',viewport);
 function flushCurrent(){rich.flush();state.flush();}

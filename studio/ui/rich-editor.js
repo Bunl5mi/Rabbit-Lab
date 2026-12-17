@@ -76,12 +76,12 @@ export function createRichEditor(api){
   if(!end)return;const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);const s=window.getSelection();s.removeAllRanges();s.addRange(range);remember();
  }
  function attach(node){
-  editor=node;editor.contentEditable='true';editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label','正文编辑');editor.spellcheck=false;
+  editor=node;if(!editor.isContentEditable)editor.contentEditable='true';editor.setAttribute('inputmode','text');editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label','正文编辑');editor.spellcheck=false;
   editor.addEventListener('compositionstart',onStart);editor.addEventListener('compositionend',onEnd);editor.addEventListener('input',onInput);editor.addEventListener('paste',onPaste);editor.addEventListener('drop',onDrop);
  }
  function detach(){
   if(!editor)return;editor.removeEventListener('compositionstart',onStart);editor.removeEventListener('compositionend',onEnd);editor.removeEventListener('input',onInput);editor.removeEventListener('paste',onPaste);editor.removeEventListener('drop',onDrop);
-  editor.removeAttribute('contenteditable');editor=null;saved=null;composing=false;modified=false;
+  editor.removeAttribute('contenteditable');editor.removeAttribute('inputmode');editor=null;saved=null;composing=false;modified=false;
  }
  function onStart(){composing=true;}
  function onEnd(){composing=false;modified=true;sync(true);remember();}
@@ -112,17 +112,73 @@ export function createRichEditor(api){
  function prepare(){
   const node=paper.querySelector('[data-edit=body]');if(!node)return;
   const enabled=!api.immersive()&&api.data().editMode!=='drawer';
-  if(enabled){node.contentEditable='true';node.spellcheck=false;}else node.removeAttribute('contenteditable');
+  if(enabled){if(!node.isContentEditable)node.contentEditable='true';node.setAttribute('inputmode','text');node.spellcheck=false;}else{node.removeAttribute('contenteditable');node.removeAttribute('inputmode');}
   node.tabIndex=api.immersive()?-1:0;
  }
  function open(){begin(api.data().editMode==='drawer'?'drawer':'inline');}
+ let bodyTouch=null;
+ function inlineEnabled(){return !api.immersive()&&api.data().editMode!=='drawer'&&(!editor||mode==='inline');}
+ function caretAtPoint(node,x,y){
+  try{
+   let r=null;
+   if(document.caretPositionFromPoint){
+    const pos=document.caretPositionFromPoint(x,y);
+    if(pos){r=document.createRange();r.setStart(pos.offsetNode,pos.offset);r.collapse(true);}
+   }
+   if(!r&&document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);
+   if(r&&node.contains(r.startContainer)){r.collapse(true);return r;}
+  }catch(err){}
+  return null;
+ }
+ function startInlineAt(node,x,y){
+  if(!inlineEnabled()||!node.isConnected||composing)return;
+  const r=caretAtPoint(node,x,y);
+  if(!editor)begin('inline',false);
+  if(editor!==node)return;
+  focusEditor(false);
+  const selection=window.getSelection();
+  if(selection&&r&&valid(r)){
+   selection.removeAllRanges();selection.addRange(r);remember();
+  }else if(!selection||!selection.rangeCount||!valid(selection.getRangeAt(0))){
+   focusEditor(true);
+  }else remember();
+ }
+ paper.addEventListener('touchstart',e=>{
+  bodyTouch=null;
+  if(!inlineEnabled()||e.touches.length!==1||composing)return;
+  const node=e.target.closest('[data-edit=body]');if(!node)return;
+  const t=e.touches[0];const selection=window.getSelection();
+  bodyTouch={node,id:t.identifier,x:t.clientX,y:t.clientY,time:Date.now(),moved:false,selected:!!(selection&&selection.rangeCount&&!selection.isCollapsed&&node.contains(selection.anchorNode))};
+ },{passive:true});
+ paper.addEventListener('touchmove',e=>{
+  if(!bodyTouch)return;
+  const t=e.touches[0];
+  if(e.touches.length!==1||!t||Math.hypot(t.clientX-bodyTouch.x,t.clientY-bodyTouch.y)>9)bodyTouch.moved=true;
+ },{passive:true});
+ paper.addEventListener('touchcancel',()=>{bodyTouch=null;},{passive:true});
+ paper.addEventListener('touchend',e=>{
+  const tap=bodyTouch;bodyTouch=null;
+  if(!tap||tap.moved||tap.selected||e.touches.length||Date.now()-tap.time>300||!inlineEnabled()||composing)return;
+  const t=e.changedTouches[0];
+  if(!t||t.identifier!==tap.id||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>9)return;
+  const selection=window.getSelection();
+  if(selection&&selection.rangeCount&&!selection.isCollapsed&&tap.node.contains(selection.anchorNode))return;
+  if(editor===tap.node&&document.activeElement===editor)return;
+  if(e.cancelable)e.preventDefault();
+  startInlineAt(tap.node,t.clientX,t.clientY);
+ },{passive:false});
  paper.addEventListener('focusin',e=>{
-  if(api.immersive()||editor||api.data().editMode==='drawer')return;
+  if(!inlineEnabled()||editor)return;
   if(e.target.closest('[data-edit=body]'))begin('inline',false);
  });
  paper.addEventListener('click',e=>{
-  if(api.immersive()||!e.target.closest('[data-edit=body]'))return;
-  e.stopPropagation();if(!editor)open();else if(mode==='inline')remember();
+  const node=e.target.closest('[data-edit=body]');
+  if(api.immersive()||!node)return;
+  e.stopPropagation();
+  if(api.data().editMode==='drawer'){if(!editor)open();else if(mode==='drawer')focusEditor();return;}
+  if(!inlineEnabled()||composing)return;
+  if(editor===node&&document.activeElement===node){remember();return;}
+  if(e.detail)startInlineAt(node,e.clientX,e.clientY);else open();
  });
  paper.addEventListener('keydown',e=>{if(!editor&&!api.immersive()&&e.target.closest('[data-edit=body]')&&e.key==='Enter'){e.preventDefault();open();}});
  document.addEventListener('selectionchange',remember);
