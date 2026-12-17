@@ -4,8 +4,8 @@
 .lab-media-grid.double .lab-media-frame,.lab-media-frame.portrait{aspect-ratio:5/7}
 .lab-media-frame img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .lab-media-panel,.lab-crop-panel{padding:10px 0 4px;display:flex;flex-direction:column;gap:12px}
-.lab-media-add,.lab-media-button{min-height:43px;border:1px solid var(--line);background:white;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px}
-.lab-media-add{border-style:dashed;min-height:62px}
+.lab-media-add,.lab-media-button{min-height:44px;border:0;border-radius:5px;background:var(--soft);color:#50494f;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px}
+.lab-media-add{min-height:62px;background:var(--soft-active);color:var(--accent)}
 .lab-media-add svg{width:23px;height:23px}
 .lab-media-thumbs{display:flex;gap:10px;align-items:flex-start}
 .lab-media-thumbs .lab-media-frame{width:126px;max-width:46%;border-radius:0}

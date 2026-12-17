@@ -49,7 +49,14 @@ export function renderFields(root,fields,data,change,open){
    const slider=el('input');slider.type='range';slider.setAttribute('aria-label',f.label);
    for(const input of [number,slider]){input.min=f.min;input.max=f.max;input.step=f.step;input.value=data[f.key];}
    let current=Number(data[f.key]);
-   const commit=(v,merge=false)=>{if(!Number.isFinite(v))return;current=Number(Math.min(f.max,Math.max(f.min,v)).toFixed(3));number.value=current;slider.value=current;applyChange(f.key,current,merge);};
+   const presetButtons=[];
+   function syncRange(){
+    const span=Number(f.max)-Number(f.min);
+    const ratio=span>0?Math.max(0,Math.min(1,(Number(slider.value)-Number(f.min))/span)):0;
+    slider.style.setProperty('--range-fill',(ratio*100).toFixed(3)+'%');
+    for(const [v,b] of presetButtons)b.setAttribute('aria-pressed',String(Math.abs(current-Number(v))<.0001));
+   }
+   const commit=(v,merge=false)=>{if(!Number.isFinite(v))return;current=Number(Math.min(f.max,Math.max(f.min,v)).toFixed(3));number.value=current;slider.value=current;syncRange();applyChange(f.key,current,merge);};
    const minus=el('button');minus.innerHTML=icon('minus');minus.setAttribute('aria-label','减小'+f.label);minus.onclick=()=>commit(current-f.step);
    const plus=el('button');plus.innerHTML=icon('plus');plus.setAttribute('aria-label','增大'+f.label);plus.onclick=()=>commit(current+f.step);
    let gesture=null;
@@ -57,12 +64,17 @@ export function renderFields(root,fields,data,change,open){
    slider.onchange=slider.onpointercancel=slider.onblur=()=>{gesture=null;};
    slider.onkeydown=()=>{gesture=null;};
    slider.oninput=()=>commit(Number(slider.value),gesture||true);
-   number.oninput=()=>{const v=number.valueAsNumber;if(Number.isFinite(v)&&v>=f.min&&v<=f.max){current=v;slider.value=v;applyChange(f.key,v,true);}};
+   number.oninput=()=>{const v=number.valueAsNumber;if(Number.isFinite(v)&&v>=f.min&&v<=f.max){current=v;slider.value=v;syncRange();applyChange(f.key,v,true);}};
    number.onblur=()=>commit(Number.isFinite(number.valueAsNumber)?number.valueAsNumber:current,true);
    number.onkeydown=e=>{if(e.key==='Enter')number.blur();};
    stepper.append(minus,number,plus);line.append(label,stepper);row.append(line,slider);
    if(Number.isFinite(f.reset)){const reset=el('button','type-reset','恢复');reset.setAttribute('aria-label','恢复默认'+f.label);reset.onclick=()=>commit(f.reset);stepper.append(reset);}
-   if(f.presets){const list=el('div','type-options');for(const v of f.presets){const b=el('button','',String(v));b.onclick=()=>commit(v);list.append(b);}row.append(list);}
+   if(f.presets){
+    const list=el('div','type-options');list.setAttribute('role','group');list.setAttribute('aria-label',f.label+'预设');
+    for(const v of f.presets){const b=el('button','',String(v));b.type='button';b.onclick=()=>commit(v);presetButtons.push([v,b]);list.append(b);}
+    row.append(list);
+   }
+   syncRange();
   }else{
    const input=el(f.type==='textarea'?'textarea':f.type==='select'?'select':'input');input.id=id;
    if(f.type==='select'){for(const [value,title] of f.options){input.add(new Option(title,value));}}else if(f.type==='text'){input.type='text';}

@@ -14,7 +14,14 @@ export function renderTypography(root,config,defaults,read,change,tab){
    if(isFont||isWeight)list.classList.add('type-options-scroll');
    const font=getFont(read().font);
    const options=isWeight?f.options.filter(([v])=>font.weights.includes(Number(v))||v==='580'):f.options;
-   if(isWeight&&font.weights.length===1)continue;
+   if(isWeight&&font.weights.length===1){
+    const value=font.weights[0];
+    const weightLabel=f.options.find(([v])=>Number(v)===value)?.[1]||'固定';
+    head.textContent=f.label;
+    const note=document.createElement('p');note.className='type-weight-note';
+    note.textContent='当前字体库仅提供'+weightLabel+'字重（'+value+'）';
+    group.append(head,note);body.append(group);continue;
+   }
    function pick(value){
     change(f.key,value,false);
     if(isFont){show(index);return;}

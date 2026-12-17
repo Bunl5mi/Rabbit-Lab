@@ -50,7 +50,7 @@ export function renderTemplatePicker(root,items,current,select){
   const art=document.createElement('span');art.className='atelier-template-icon';art.innerHTML=icon(item.templateIcon||'page');
   const title=document.createElement('strong');title.textContent=item.name;
   const description=document.createElement('span');description.className='atelier-description';description.textContent=item.description||'';
-  const mark=document.createElement('span');mark.className='atelier-check';if(item===current)mark.innerHTML=icon('check');
+  const mark=document.createElement('span');mark.className='atelier-check';mark.setAttribute('aria-hidden','true');
   b.append(art,title,description,mark);b.onclick=()=>select(item);grid.append(b);
  }
  root.replaceChildren(grid);

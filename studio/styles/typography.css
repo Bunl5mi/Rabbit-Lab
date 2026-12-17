@@ -1,28 +1,32 @@
 #sheet-grip{display:none}
 #sheet.type-open{height:var(--type-height,clamp(220px,40%,310px));max-height:min(68%,max(120px,100% - 185px));flex:0 1 auto;overflow:hidden}
 #sheet.type-open #sheet-grip{display:grid;place-items:center;flex:0 0 23px;width:100%;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
-#sheet-grip:before{content:'';width:36px;height:3px;background:#cacbc6;border-radius:2px}
+#sheet-grip:before{content:'';width:3.5px;height:3.5px;border-radius:50%;background:#c9bec4;box-shadow:-8px 0 #d8cfd4,8px 0 #d8cfd4}
 #sheet.type-open .sheet-head{height:39px;padding-bottom:4px}
 #sheet.type-open #sheet-content{flex:1;padding:0 16px 14px;overflow-anchor:none}
 #studio:has(#sheet.type-open:not([hidden])) .zoom-bar{display:none}
 #studio.typing #sheet.type-open{max-height:65%}
 .type-tabs,.type-options,.type-caption{display:flex;align-items:center;gap:5px}
-.type-tabs{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--line)}
-.type-tabs button,.type-options button{min-width:0;flex:1;height:40px;color:#666761;font-size:12px}
-.type-tabs button{border-bottom:2px solid transparent}
-.type-tabs button[aria-pressed=true]{border-color:var(--accent);color:#493b3b;font-weight:550}
-.type-options button{border:1px solid var(--line);background:#fff}
-.type-options button[aria-pressed=true]{background:#f2eaea;border-color:#b99c9f;color:#65474d;font-weight:550}
-.type-options-scroll{position:relative;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:6px;overscroll-behavior-x:contain}
+.type-tabs{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 0 5px}
+.type-tabs button,.type-options button{position:relative;min-width:0;flex:1;height:45px;padding:0 4px 6px;color:var(--muted);font-size:13px;font-weight:400;white-space:nowrap;transition:color .15s}
+.type-tabs button{letter-spacing:.8px}
+.type-tabs button[aria-pressed=true]{color:var(--ink);font-weight:550}
+.type-options button[aria-pressed=true]{color:var(--accent);font-weight:550}
+.type-tabs button[aria-pressed=true]:after,.type-options button[aria-pressed=true]:after{content:'';width:4px;height:4px;border-radius:50%;background:var(--dot);position:absolute;bottom:4px;left:50%;transform:translateX(-50%);pointer-events:none}
+.type-options-scroll{position:relative;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:6px;overscroll-behavior-x:contain;gap:3px}
 .type-options-scroll::-webkit-scrollbar{display:none}
-.type-options-scroll button{flex:0 0 auto;min-width:64px;padding:0 14px;white-space:nowrap}
-.type-choice,.type-range{padding:4px 0 8px;border-bottom:1px solid #efefec}
-.type-caption{justify-content:space-between;min-height:36px;color:#53544e;font-size:12px}
-.type-body .type-reset{width:auto;min-width:38px;height:36px;background:none;color:#6b6c66;font-size:11px}
-.type-range .field{padding:0;gap:2px}
-.type-range .field-line{gap:3px;min-height:43px}
-.type-range .field input[type=range]{height:32px;touch-action:pan-y}
+.type-options-scroll button{flex:0 0 auto;min-width:58px;padding:0 13px 6px;white-space:nowrap}
+.type-choice,.type-range{padding:7px 2px 12px}
+.type-choice+.type-choice,.type-range+.type-range{padding-top:10px}
+.type-caption{justify-content:space-between;min-height:34px;color:#655e65;font-size:12px;font-weight:450;letter-spacing:.3px}
+.type-body .type-reset{width:auto;min-width:38px;height:36px;background:none;color:#817981;font-size:11px;font-weight:400;letter-spacing:.2px}
+.type-body .type-reset:active{color:var(--accent)}
+.type-weight-note{font-size:12px;line-height:1.7;color:#817981;padding:6px 0 12px;margin:0}
+.type-range .field{padding:0;gap:3px}
+.type-range .field-line{gap:4px;min-height:43px}
+.type-range .field input[type=range]{height:34px;touch-action:pan-y}
 .type-range .stepper{gap:2px}
 .type-range .field .stepper input[type=number]{width:62px!important}
-.type-range .type-options{margin-top:8px}
+.type-range .type-options{margin-top:5px}
+@media(max-width:360px){.type-options-scroll button{min-width:54px;padding-inline:10px}.type-tabs button,.type-options button{font-size:12px}.type-range .field .stepper input[type=number]{width:52px!important}.type-range .stepper button{min-width:30px;width:31px}.type-range .field-title{font-size:11px}}
 @media(max-height:480px){#studio:has(#sheet.type-open:not([hidden])) .workspace-label{display:none}#studio:has(#sheet.type-open:not([hidden])) #dock{display:none}#sheet.type-open{max-height:64%}#sheet.type-open .sheet-head{height:36px}}
