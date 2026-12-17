@@ -123,6 +123,7 @@ function openPanel(key,nested=false,field=''){
 function activate(item){
  if(rich.active)rich.finish(false);
  if(state)state.flush();template=item;typeTab.index=0;sheet.style.removeProperty('--type-height');
+ if(paper.rabbitTranslateFontCleanup){paper.rabbitTranslateFontCleanup();delete paper.rabbitTranslateFontCleanup;}
  $('save-status').textContent='本机测试草稿';
  state=createState(template.id,template.defaults,text=>$('save-status').textContent=text,template.normalize);
  $('current-template').textContent=template.name;$('current-template').insertAdjacentHTML('beforeend',icon('down'));
@@ -142,7 +143,7 @@ function revealExit(){
 let openingExport=false;
 async function openImageExport(){
  if(openingExport||document.getElementById('lab-export-dialog'))return;
- if(!['tweet','notes'].includes(template.id)){toast('当前模板暂未接入图片导出');return;}
+ if(!['tweet','notes'].includes(template.id)&&!template.exportStyles?.length){toast('当前模板暂未接入图片导出');return;}
  if(rich.composing){toast('请先完成当前文字输入');return;}
  const owner=state;
  openingExport=true;

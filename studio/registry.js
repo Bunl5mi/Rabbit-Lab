@@ -1,5 +1,6 @@
 import tweet from '../templates/tweet/index.js';
 import notes from '../templates/notes/index.js';
+import translate from '../templates/translate/index.js';
 export const templates=new Map();
 export function registerTemplate(template){
  if(!template.id||templates.has(template.id))throw new Error('模板标识无效或重复');
@@ -7,3 +8,4 @@ export function registerTemplate(template){
 }
 registerTemplate(tweet);
 registerTemplate(notes);
+registerTemplate(translate);

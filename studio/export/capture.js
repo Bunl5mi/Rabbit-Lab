@@ -17,6 +17,7 @@ function asData(blob){
  });
 }
 function imageName(img,index){
+ if(img.dataset.translateAsset)return '苹果翻译底部原版图标';
  if(img.dataset.assetIcon)return img.dataset.assetIcon;
  const names={
   'tw-nav-img':'推文顶栏','tw-subscribe-img':'订阅按钮','tw-rate-img':'评价翻译','tw-actions-img':'推文互动栏','tw-bottom-img':'底部回复栏','tw-avatar-img':'账号头像','lab-tw-comment-actions-img':'评论互动栏'
@@ -53,9 +54,9 @@ async function embedImage(src){
   throw error;
  }finally{clearTimeout(timer);}
 }
-function readStyles(log,templateId){
+function readStyles(log,templateId,extraStyles){
  const result=[];
- const wanted=templateId==='tweet'?['/templates/tweet/preview.css','/templates/tweet/comments.css','/studio/styles/media.css']:['/templates/notes/preview.css'];
+ const wanted=extraStyles?.length?extraStyles:templateId==='tweet'?['/templates/tweet/preview.css','/templates/tweet/comments.css','/studio/styles/media.css']:['/templates/notes/preview.css'];
  result.push(`
   .lab-export-root,.lab-export-root *{box-sizing:border-box;-webkit-text-size-adjust:100%}
   .lab-export-root{display:block;position:relative;margin:0;padding:0;background:transparent;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',Arial,sans-serif;font-size:16px;line-height:normal;color:#222}
@@ -210,7 +211,7 @@ function collectIconProbes(holder,width,height,scale){
  const ctx=sample.getContext('2d',{willReadFrequently:true});
  if(!ctx)return probes;
  try{
-  for(const img of holder.querySelectorAll('img[data-asset-icon]')){
+  for(const img of holder.querySelectorAll('img[data-asset-icon],img[data-translate-asset]')){
    if(img.closest('[hidden]')||!img.naturalWidth||!img.complete)continue;
    const rect=img.getBoundingClientRect();
    if(rect.width<4||rect.height<4)continue;
@@ -243,7 +244,7 @@ function collectIconProbes(holder,width,height,scale){
    if(img.classList.contains('tw-piece-subscribe')){
     probes.push({name:img.dataset.assetIcon||'订阅按钮',x,y,w,h,subscribe:true,dark:!!img.closest('.dark')});
    }else{
-    probes.push({name:img.dataset.assetIcon||'互动图标',x,y,w,h});
+    probes.push({name:img.dataset.assetIcon||(img.dataset.translateAsset?'翻译底部图标':'互动图标'),x,y,w,h});
    }
   }
  }finally{sample.width=1;sample.height=1;}
@@ -443,6 +444,13 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   log('✓ 浏览器字体加载队列已完成');
  }
  await frame();
+ const translationArt=original.querySelector('img[data-translate-asset]');
+ if(translationArt){
+  progress('正在准备翻译原版素材…');
+  const loaded=await timeout(translationArt.rabbitTranslateReady||Promise.resolve(false),18000,'翻译底部素材加载超时');
+  if(!loaded)throw new Error('翻译底部素材加载失败，请在更多 → 原版素材中检查');
+  log('✓ 苹果翻译底部素材已加载');
+ }
  const pieces=Array.from(original.querySelectorAll('img[data-asset-icon]')).filter(img=>!img.closest('[hidden]'));
  if(pieces.length){
   progress('正在准备独立互动图标…');
@@ -461,7 +469,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const clone=prepareClone(original,full);
  const {host,holder}=createStage(width,clone);
  try{
-  const baseCSS=readStyles(log,template.id);
+  const baseCSS=readStyles(log,template.id,template.exportStyles);
   const css=fontCSS?fontCSS+'\n'+baseCSS:baseCSS;
   if(fontCSS)log('✓ 字体声明已加入成品 SVG 样式');
   const imgs=Array.from(clone.querySelectorAll('img'));
@@ -504,7 +512,10 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   await Promise.all([worker(),worker(),worker()]);
   if(signal.aborted)throw new Error('已取消');
   log('素材：成功 '+ok+'，失败 '+failed+'，隐藏 '+skipped);
-  if(failed)throw new Error('有 '+failed+' 张素材未能嵌入，请复制检测报告');
+  if(failed){
+   if(template.id==='translate')throw new Error('翻译原版素材无法嵌入，请在更多 → 原版素材中导入对应 PNG');
+   throw new Error('有 '+failed+' 张素材未能嵌入，请复制检测报告');
+  }
   progress('正在确认图片解码状态…');
   await Promise.all(jobs.map(async({img,name})=>{
    if(signal.aborted)throw new Error('已取消');
@@ -517,6 +528,11 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   log('✓ 嵌入图片二次解码检查：'+jobs.length+' 张');
   await frame();await delay(100);
   await frame();await frame();
+  if(typeof template.prepareExport==='function'){
+   await template.prepareExport(clone,{full,scale,data,signal});
+   await frame();
+   log('✓ 已重新计算模板专属排版与遮罩');
+  }
   const height=measure(clone);
   if(!height||height<1)throw new Error('无法取得成品高度');
   log('成品尺寸：'+width+' × '+height);
