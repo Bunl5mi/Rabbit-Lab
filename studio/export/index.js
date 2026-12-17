@@ -40,8 +40,8 @@ export function openExport({paper,template,data,toast}){
  modes.append(current,long);
  const description=el('p','re-desc');
  const info=el('div','re-info');
- info.append(el('span','','清晰度'),el('strong','','2× · PNG'));
- const note=el('p','re-note','在本机生成，不上传作品。实验阶段建议使用系统默认字体。');
+ info.append(el('span','','清晰度'),el('strong','','1× · 原生坐标测试'));
+ const note=el('p','re-note','在本机生成，不上传作品。本轮优先验证素材位置、图片构图及排版还原。');
  const generate=button('生成高清图片',run,'re-primary');
  const status=el('div','re-status');status.setAttribute('role','status');
  const preview=el('div','re-preview');preview.hidden=true;

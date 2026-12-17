@@ -111,6 +111,24 @@ function drawPanel(){
    }finally{exportButton.disabled=false;}
   };
   content.prepend(exportButton);
+  if(template.id==='tweet'){
+   const inspectButton=document.createElement('button');
+   inspectButton.type='button';inspectButton.className='action-row';
+   inspectButton.textContent='原版素材分析 · LAB';
+   inspectButton.insertAdjacentHTML('beforeend',icon('next'));
+   inspectButton.onclick=async()=>{
+    if(inspectButton.disabled)return;
+    inspectButton.disabled=true;
+    const owner=state;
+    try{
+     const {openAssetInspector}=await import('../templates/tweet/inspect.js');
+     if(owner!==state||!inspectButton.isConnected)return;
+     openAssetInspector();
+    }catch(error){console.error(error);toast('素材分析器加载失败');}
+    finally{inspectButton.disabled=false;}
+   };
+   exportButton.after(inspectButton);
+  }
  }
  markSelection();requestLayout();
 }

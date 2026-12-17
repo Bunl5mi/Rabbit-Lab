@@ -201,8 +201,8 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  const w=width*scale,h=height*scale;
  if(w*h>12500000||h>14500||w>8192)throw new Error('图片过长，超过本次实验的安全尺寸，请尝试当前画面');
  const svg=document.createElementNS(NS,'svg');
- svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));svg.setAttribute('viewBox','0 0 '+width+' '+height);
- svg.setAttribute('preserveAspectRatio','none');
+ svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));
+
  svg.style.cssText='display:block!important;width:'+w+'px!important;height:'+h+'px!important;overflow:hidden;visibility:visible;opacity:1;';
  const foreign=document.createElementNS(NS,'foreignObject');
  foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(width));foreign.setAttribute('height',String(height));
@@ -246,6 +246,13 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
   log('颜色分组：'+result.colors);
   log('明暗差值：'+result.contrast+' / 255');
   log('非主背景采样像素：'+result.different);
+  const sampleWidth=Math.min(180,w),sampleHeight=Math.min(900,h);
+  const coverage=result.opaque/(sampleWidth*sampleHeight);
+  log('画面不透明覆盖率：'+(coverage*100).toFixed(1)+'%');
+  const cornerPoints=[[3,3],[w-4,3],[3,h-4],[w-4,h-4]];
+  const corners=cornerPoints.map(([x,y])=>ctx.getImageData(x,y,1,1).data[3]);
+  log('四角透明度：'+corners.join(' / '));
+  if(coverage<.92)log('! 检测到大面积透明区域，可能存在渲染尺寸或坐标异常');
   if(result.blank)throw new Error(result.opaque?'检测到纯色空白图片，已停止保存':'检测到全透明图片，已停止保存');
   log('✓ 通过基础空白图片检测');
   const blob=await timeout(new Promise((resolve,reject)=>{
@@ -261,7 +268,8 @@ export async function capture({paper,template,data,full,log,progress,signal}){
  const width=template.width;
  const fixed=!!original.querySelector('[data-page-scroll]');
  const scroll=original.querySelector('[data-page-scroll]');
- const scale=2;
+ const scale=1;
+ log('导出实验：08.3 · 原生坐标');
  log('模板：'+template.name);
  log('模式：'+(full?'完整长图':'当前画面'));
  log('页面：'+(fixed?'固定高度':'适应内容'));
@@ -335,7 +343,7 @@ export async function capture({paper,template,data,full,log,progress,signal}){
   const masks=Array.from(clone.querySelectorAll('*')).filter(n=>n.style?.maskImage||n.style?.webkitMaskImage).length;
   if(masks)log('保留图片遮罩：'+masks+' 个');
   if(clone.classList.contains('dark'))log('保留深色主题与滤镜');
-  progress('正在生成 2× 高清 PNG…');
+  progress('正在生成原生坐标测试图片…');
   return await renderPNG(holder,css,width,height,scale,log,signal);
  }finally{host.remove();}
 }
