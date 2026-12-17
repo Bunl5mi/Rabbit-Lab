@@ -168,7 +168,15 @@ async function chooseRules(groups,rules,log,signal,progress){
    if(!candidates.length)throw new Error('无法对应字体声明：'+group.family+' '+face.weight);
    for(const rule of candidates)if(rangeMatches(rule.range,codes))chosen.add(rule);
   }
-  log('✓ 请求 '+group.weight+(group.style==='italic'?' 斜体':'')+' → 字体声明 '+[...weights].join('、'));
+  const actualWeights=[...weights];
+  const requested=Number(group.weight);
+  const exactWeight=actualWeights.some(value=>{
+   const parts=value.split(/\s+/).map(Number);
+   if(parts.length===1)return parts[0]===requested;
+   return parts.length===2&&requested>=parts[0]&&requested<=parts[1];
+  });
+  log('✓ '+group.family+' · 请求 '+group.weight+(group.style==='italic'?' 斜体':'')+' → 字体声明 '+actualWeights.join('、'));
+  if(!exactWeight)log('· '+group.family+' 未精确命中 '+group.weight+'，浏览器实际匹配 '+actualWeights.join('、'));
  }
  log('实际涉及字符种类：'+points.size);
  return [...chosen];
@@ -339,6 +347,18 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
  log('页面使用字重：'+[...new Set(groups.map(g=>g.weight))].join('、'));
  progress('正在匹配实际使用的字体与字重…');
  const selected=await chooseRules(groups,rules,log,signal,progress);
+ if(kindlePage){
+  log('--- Kindle 字体资源匹配 ---');
+  const families=[...new Set(groups.map(group=>familyKey(group.family)))];
+  for(const family of families){
+   const matched=selected.filter(rule=>familyKey(rule.family)===family);
+   const groupItems=groups.filter(group=>familyKey(group.family)===family);
+   const points=[...new Set(groupItems.flatMap(group=>[...group.letters].map(c=>c.codePointAt(0))))];
+   const relevant=rules.some(rule=>familyKey(rule.family)===family&&rangeMatches(rule.range,points));
+   if(relevant&&!matched.length)throw new Error('Kindle 字体未匹配到可嵌入资源：'+family);
+   log('✓ '+family+' · 匹配声明 '+matched.length+' 条 · 文件 '+new Set(matched.map(rule=>rule.url)).size+' 个');
+  }
+ }
  if(hasWereadBook){
   const bookRules=selected.filter(rule=>familyKey(rule.family)==='noto serif sc');
   if(!bookRules.length)throw new Error('未匹配到 Noto Serif SC 的实际字体分片，请重新加载字体或切换为跟随页面');
@@ -374,6 +394,18 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
   const range=rule.range?'unicode-range:'+rule.range+';':'';
   if(css.length+file.encoded.length>19000000)throw new Error('字体声明体积过大，需要进一步压缩或制作字体子集');
   css+='@font-face{font-family:'+quoted(rule.family)+';src:url('+quoted(file.encoded)+');font-weight:'+rule.weight+';font-style:'+rule.style+';font-stretch:'+rule.stretch+';font-display:block;'+range+'}\n';
+ }
+ if(kindlePage){
+  const sizes=new Map();
+  const counted=new Set();
+  for(const rule of selected){
+   const file=files.get(rule.url);if(!file||counted.has(rule.url))continue;
+   counted.add(rule.url);
+   const family=clean(rule.family);
+   sizes.set(family,(sizes.get(family)||0)+file.size);
+  }
+  for(const [family,bytes] of sizes)log('· '+family+' 嵌入容量：'+MB(bytes));
+  if(used>10*1024*1024)log('! 字体占用较大，请留意后续 SVG 与图片合计容量');
  }
  log('✓ 字体资源合计：'+MB(used));
  log('✓ 内存缓存命中：'+hits+' / '+urls.length);

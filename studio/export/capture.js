@@ -429,7 +429,45 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   root:original,key:data.font||'system',log,progress,signal
  });
  if(signal.aborted)throw new Error('已取消');
- if(document.fonts){
+ if(template.id==='kindle'){
+  log('--- Kindle 专属字体排版检查 ---');
+  log('✓ 当前作品所需字体已完成精确准备');
+  if(document.fonts){
+   log('文档字体队列状态：'+document.fonts.status);
+   try{
+    const pending=Array.from(document.fonts).filter(face=>face.status==='loading');
+    const failed=Array.from(document.fonts).filter(face=>face.status==='error');
+    const describe=face=>face.family+' · '+face.weight;
+    const pendingNames=[...new Set(pending.map(describe))];
+    const failedNames=[...new Set(failed.map(describe))];
+    log('文档其他待处理字体声明：'+pending.length+' 条');
+    if(pendingNames.length)log('· 仍在加载：'+pendingNames.slice(0,10).join('、'));
+    if(failedNames.length)log('· 文档中已有失败记录：'+failedNames.slice(0,10).join('、'));
+   }catch(error){log('· 当前浏览器无法枚举字体队列');}
+  }
+  progress('正在确认 Kindle 文字排版…');
+  await frame();
+  if(signal.aborted)throw new Error('已取消');
+  const reader=original.querySelector('.kd-reader');
+  const body=original.querySelector('.kd-body');
+  if(!reader||!body)throw new Error('没有找到 Kindle 阅读区域');
+  const initialWidth=reader.offsetWidth;
+  if(!initialWidth||!original.offsetHeight)throw new Error('Kindle 阅读区域尺寸尚未就绪');
+  let previous='',stable=0;
+  for(let i=0;i<10;i++){
+   if(signal.aborted)throw new Error('已取消');
+   await frame();
+   const geometry=[original.offsetWidth,original.offsetHeight,reader.offsetWidth,reader.offsetHeight,body.offsetWidth,body.offsetHeight,body.scrollHeight].join('/');
+   if(geometry===previous)stable++;else stable=0;
+   previous=geometry;
+   if(stable>=2)break;
+  }
+  if(signal.aborted)throw new Error('已取消');
+  if(stable<2)throw new Error('Kindle 文字布局仍在变化，请等待页面稳定后重试');
+  log('✓ Kindle 文字布局已稳定');
+  log('正文区域：'+body.offsetWidth+' × '+body.offsetHeight+' px');
+  log('✓ 使用当前作品精确字体结果，不重复等待全局字体队列');
+ }else if(document.fonts){
   const readyTask=document.fonts.ready;
   try{
    await timeout(readyTask,10000,'字体加载超时');

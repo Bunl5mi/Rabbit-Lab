@@ -73,6 +73,8 @@ export async function prepareExport(page,{full}={}){
   }
  }
  const texture=page.querySelector('.kd-texture');
- if(texture&&!texture.naturalWidth)throw new Error('Kindle 纸张纹理未完成解码，请重新打开模板后重试');
- if(document.fonts)await document.fonts.ready;
+ if(texture&&(!texture.complete||!texture.naturalWidth))throw new Error('Kindle 纸张纹理未完成解码，请重新打开模板后重试');
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ const reader=page.querySelector('.kd-reader');
+ if(!reader||!reader.offsetWidth||!page.offsetHeight)throw new Error('Kindle 导出副本尺寸异常，请重新打开模板后重试');
 }
