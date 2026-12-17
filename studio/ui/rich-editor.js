@@ -1,4 +1,5 @@
 import {icon} from '../icons.js';
+import {notesContent,fillNotes,setupNotesTools} from '../../templates/notes/rich.js';
 const allowed=new Set(['DIV','P','BR','B','STRONG','I','EM','U','S','STRIKE','DEL']);
 function cleanTree(source,target){
  for(const node of Array.from(source.childNodes)){
@@ -91,9 +92,10 @@ function normalizeRichParagraphs(source){
 }
 export function fillRichBody(root,data){
  root.replaceChildren();
- if(data.bodyHtml){const safe=normalizeRichParagraphs(safeContainer(data.bodyHtml));root.append(...Array.from(safe.childNodes));}
+ if(data.bodyHtml&&Object.hasOwn(data,'notesFolder'))fillNotes(root,data.bodyHtml);
+ else if(data.bodyHtml){const safe=normalizeRichParagraphs(safeContainer(data.bodyHtml));root.append(...Array.from(safe.childNodes));}
  else if(data.body){for(const line of data.body.split('\n')){const p=document.createElement('div');if(line)p.textContent=line;else p.append(document.createElement('br'));root.append(p);}}
- root.classList.toggle('empty',!root.textContent.trim());
+ root.classList.toggle('empty',!root.textContent.trim()&&!root.querySelector('img[data-rn-image]'));
 }
 export function createRichEditor(api){
  const $=id=>document.getElementById(id);
@@ -101,6 +103,18 @@ export function createRichEditor(api){
  let editor=null,mode='',saved=null,composing=false,modified=false,previousMode='inline';
  $('rich-expand').innerHTML=icon('fit');
  const commands=Array.from(bar.querySelectorAll('[data-rich-cmd]'));
+ const isNotes=()=>Object.hasOwn(api.data(),'notesFolder');
+ const notesTools=setupNotesTools({
+  editor:()=>editor,enabled:isNotes,composing:()=>composing,
+  range:()=>{remember();return valid(saved)?saved.cloneRange():null;},
+  select:r=>{
+   if(!valid(r))return;
+   focusEditor();const s=window.getSelection();
+   if(s){s.removeAllRanges();s.addRange(r);remember();}
+  },
+  commit:merge=>{if(!editor||composing)return;modified=true;sync(merge);},
+  toast:api.toast,layout:api.layout
+ });
  function valid(range){return !!(editor&&range&&editor.contains(range.startContainer)&&editor.contains(range.endContainer));}
  function remember(){
   if(!editor)return;const s=window.getSelection();if(!s||!s.rangeCount)return;
@@ -108,15 +122,23 @@ export function createRichEditor(api){
   for(const b of commands){let active=false;try{active=b.dataset.richCmd!=='removeFormat'&&document.queryCommandState(b.dataset.richCmd);}catch(e){}b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
  }
  function capture(){
-  if(!editor)return null;const safe=document.createElement('div');cleanTree(editor,safe);
-  const normalized=normalizeRichParagraphs(safe);
+  if(!editor)return null;
+  let normalized;
+  if(isNotes())normalized=notesContent(editor);
+  else{
+   const safe=document.createElement('div');cleanTree(editor,safe);
+   normalized=normalizeRichParagraphs(safe);
+  }
   const body=plainContent(normalized);return {body,bodyHtml:normalized.innerHTML};
  }
  function sync(merge=true,force=false){
   if(!editor||(!force&&composing)||!modified)return;
   const value=capture();modified=false;api.save(value.body,value.bodyHtml,merge);
-  editor.classList.toggle('empty',!editor.textContent.trim());
-  if(mode!=='inline'){const preview=paper.querySelector('[data-edit=body]');if(preview)fillRichBody(preview,value);}
+  editor.classList.toggle('empty',!editor.textContent.trim()&&!editor.querySelector('img[data-rn-image]'));
+  if(mode!=='inline'){
+   const preview=paper.querySelector('[data-edit=body]');
+   if(preview)fillRichBody(preview,isNotes()?{...value,notesFolder:api.data().notesFolder}:value);
+  }
   api.layout();
  }
  function focusEditor(end=false){
@@ -144,6 +166,7 @@ export function createRichEditor(api){
  function updateMode(){
   bench.hidden=!editor;studio.classList.toggle('rich-active',!!editor);studio.classList.toggle('rich-focus',mode==='focus');
   $('rich-collapse').textContent=mode==='focus'?'返回':'收起';$('rich-expand').hidden=mode==='focus';
+  notesTools.update();
   api.layout();api.viewport();
  }
  function finish(redraw=true){
@@ -195,6 +218,7 @@ export function createRichEditor(api){
   bodyTouch=null;
   if(!inlineEnabled()||e.touches.length!==1||composing)return;
   const node=e.target.closest('[data-edit=body]');if(!node)return;
+  if(e.target.closest('img[data-rn-image]'))return;
   const t=e.touches[0];const selection=window.getSelection();
   bodyTouch={node,id:t.identifier,x:t.clientX,y:t.clientY,time:Date.now(),moved:false,selected:!!(selection&&selection.rangeCount&&!selection.isCollapsed&&node.contains(selection.anchorNode))};
  },{passive:true});
@@ -223,6 +247,11 @@ export function createRichEditor(api){
   const node=e.target.closest('[data-edit=body]');
   if(api.immersive()||!node)return;
   e.stopPropagation();
+  const notesImage=e.target.closest('img[data-rn-image]');
+  if(notesImage&&isNotes()){
+   if(!editor)begin('inline',false);
+   notesTools.pick(notesImage);return;
+  }
 
   if(!inlineEnabled()||composing)return;
   if(editor===node&&document.activeElement===node){remember();return;}

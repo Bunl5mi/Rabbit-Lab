@@ -13,6 +13,7 @@
 <link rel='stylesheet' href='./studio/styles/profile.css'>
 <link rel='stylesheet' href='./studio/styles/media.css'>
 <link rel='stylesheet' href='./templates/tweet/comments.css'>
+<link rel='stylesheet' href='./templates/notes/preview.css'>
 </head>
 <body>
 <div id='studio'>
@@ -47,6 +48,16 @@
 <section id='rich-workbench' hidden>
 <div id='rich-heading'><strong>正文编辑</strong><button id='rich-collapse' type='button'>收起</button></div>
 <div id='rich-slot'></div>
+<div id='notes-tools' hidden>
+<div id='notes-palette' hidden></div>
+<div id='notes-image-settings' hidden></div>
+<div class='notes-tool-row'>
+<button type='button' id='notes-marker'>马克笔</button>
+<button type='button' id='notes-clear-marker'>移除高亮</button>
+<button type='button' id='notes-insert-image'>插入图片</button>
+<input id='notes-image-file' type='file' accept='image/*' hidden>
+</div>
+</div>
 <div id='rich-toolbar' aria-label='正文格式工具栏'>
 <button type='button' data-rich-cmd='bold' aria-label='粗体'><b>B</b></button>
 <button type='button' data-rich-cmd='italic' aria-label='斜体'><i>I</i></button>
