@@ -63,6 +63,8 @@ function readStyles(log,templateId){
   .lab-export-root [hidden]{display:none!important}
   .lab-export-root h1,.lab-export-root h2,.lab-export-root p{margin:0;padding:0}
   .lab-export-root>.page-fixed-height{box-sizing:border-box;min-height:0;overflow:hidden}
+  .lab-export-root .tw-comment-piece-number{position:relative;top:.3333px}
+  .lab-export-root img{animation:none!important;transition:none!important}
  `);
  let count=0;
  function walk(rules){
@@ -198,6 +200,76 @@ async function runDiagnostics(log,signal){
   return results;
  }finally{canvas.width=1;canvas.height=1;}
 }
+function collectIconProbes(holder,width,height,scale){
+ const root=holder.getBoundingClientRect();
+ const probes=[];
+ const sample=document.createElement('canvas');
+ sample.width=32;sample.height=32;
+ const ctx=sample.getContext('2d',{willReadFrequently:true});
+ if(!ctx)return probes;
+ try{
+  for(const img of holder.querySelectorAll('img[data-asset-icon]')){
+   if(img.closest('[hidden]')||!img.naturalWidth||!img.complete)continue;
+   const rect=img.getBoundingClientRect();
+   if(rect.width<4||rect.height<4)continue;
+   const left=rect.left-root.left,top=rect.top-root.top;
+   const right=left+rect.width,bottom=top+rect.height;
+   if(left<0||top<0||right>width||bottom>height)continue;
+   let clipped=false;
+   for(let p=img.parentElement;p&&p!==holder;p=p.parentElement){
+    const style=getComputedStyle(p);
+    if(!['hidden','clip','auto','scroll'].includes(style.overflowY))continue;
+    const bounds=p.getBoundingClientRect();
+    if(rect.top<bounds.top-1||rect.bottom>bounds.bottom+1){clipped=true;break;}
+   }
+   if(clipped)continue;
+   ctx.clearRect(0,0,32,32);
+   ctx.fillStyle=img.closest('.dark')?'#000':'#fff';ctx.fillRect(0,0,32,32);
+   ctx.drawImage(img,0,0,32,32);
+   const pixels=ctx.getImageData(0,0,32,32).data;
+   let min=255,max=0;
+   for(let i=0;i<pixels.length;i+=4){
+    const value=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;
+    min=Math.min(min,value);max=Math.max(max,value);
+   }
+   if(max-min<25)continue;
+   const x=Math.max(0,Math.floor(left*scale));
+   const y=Math.max(0,Math.floor(top*scale));
+   const w=Math.min(width*scale-x,Math.ceil(right*scale)-x);
+   const h=Math.min(height*scale-y,Math.ceil(bottom*scale)-y);
+   if(w<3||h<3)continue;
+   probes.push({name:img.dataset.assetIcon||'互动图标',x,y,w,h});
+  }
+ }finally{sample.width=1;sample.height=1;}
+ return probes;
+}
+function inspectIconProbes(ctx,probes){
+ const missing=[];
+ for(const probe of probes){
+  const {x,y,w,h,name}=probe;
+  const pixels=ctx.getImageData(x,y,w,h).data;
+  let min=255,max=0,visible=0;
+  for(let i=0;i<pixels.length;i+=4){
+   if(pixels[i+3]<40)continue;
+   visible++;
+   const v=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;
+   min=Math.min(min,v);max=Math.max(max,v);
+  }
+  if(!visible||max-min<12)missing.push(name);
+ }
+ return missing;
+}
+async function decodeExportSvg(xml,attempt,signal){
+ if(signal.aborted)throw new Error('已取消');
+ const version='<'+ '!--rabbit-render-'+attempt+'-'+Date.now()+'-->';
+ const source='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml.replace('</svg>',version+'</svg>'));
+ const image=await loadSvg(source);
+ if(image.decode){
+  await timeout(image.decode().catch(()=>{}),8000,'SVG 解码超时');
+ }
+ if(signal.aborted)throw new Error('已取消');
+ return image;
+}
 async function renderPNG(holder,css,width,height,scale,log,signal){
  const w=width*scale,h=height*scale;
  if(w*h>12500000||h>14500||w>8192){
@@ -233,13 +305,12 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  log('渲染方式：'+(scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
  const xml=new XMLSerializer().serializeToString(svg);
  if(xml.length>24000000)throw new Error('嵌入资源过大，请减少图片数量后测试');
- const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+ const probes=collectIconProbes(holder,width,height,scale);
  log('✓ SVG 成品已构建');
- const image=await loadSvg(src);
- if(image.decode)await timeout(image.decode().catch(()=>{}),8000,'SVG 解码超时');
- if(signal.aborted)throw new Error('已取消');
+ log('可见互动图标检测点：'+probes.length+' 个');
+ let image=await decodeExportSvg(xml,1,signal);
  log('SVG 实际解码尺寸：'+image.naturalWidth+' × '+image.naturalHeight);
- await delay(350);
+ await delay(450);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  try{
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('手机无法创建图片画布');
@@ -255,6 +326,30 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
     ctx.clearRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
     result=inspectCanvas(canvas);
     if(!result.blank)break;
+   }
+   let missing=inspectIconProbes(ctx,probes);
+   let attempt=1;
+   const coverageOf=value=>value.opaque/(Math.min(180,w)*Math.min(900,h));
+   while(attempt<3&&(result.blank||missing.length||coverageOf(result)<.92)){
+    log('! 第 '+attempt+' 次渲染：'+(result.blank?'空白画面':missing.length?'疑似缺失 '+missing.join('、'):'覆盖率不足'));
+    attempt++;
+    if(signal.aborted)throw new Error('已取消');
+    image=await decodeExportSvg(xml,attempt,signal);
+    await delay(attempt===2?700:1100);
+    for(const wait of [0,320,600]){
+     if(signal.aborted)throw new Error('已取消');
+     if(wait)await delay(wait);
+     ctx.clearRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
+     result=inspectCanvas(canvas);
+     missing=inspectIconProbes(ctx,probes);
+     if(!result.blank&&!missing.length&&coverageOf(result)>=.92)break;
+    }
+   }
+   log('实际渲染轮次：'+attempt+' / 3');
+   log('互动图标可见性：'+(probes.length-missing.length)+' / '+probes.length);
+   if(missing.length){
+    log('! 疑似未绘制：'+missing.join('、'));
+    throw new Error('部分互动图标可能未正确绘制，已停止保存，请复制检测报告');
    }
   }catch(error){
    if(error.name==='SecurityError')throw new Error('浏览器安全策略阻止读取渲染画布');
@@ -289,7 +384,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const fixed=!!original.querySelector('[data-page-scroll]');
  const scroll=original.querySelector('[data-page-scroll]');
  const scale=[1,2,3].includes(Number(multiplier))?Number(multiplier):1;
- log('导出实验：08.5 · HTML 独立倍率');
+ log('导出实验：08.6 · 素材绘制检测与自动重试');
  log('清晰度：'+scale+'×');
  if(scale>1&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
  log('模板：'+template.name);
@@ -353,7 +448,9 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
      if(!cache.has(src))cache.set(src,embedImage(src));
      const embedded=await cache.get(src);
      if(signal.aborted)return;
-     img.removeAttribute('srcset');img.removeAttribute('crossorigin');img.loading='eager';img.src=embedded;
+     img.removeAttribute('srcset');img.removeAttribute('crossorigin');
+     img.loading='eager';img.decoding='sync';
+     img.removeAttribute('sizes');img.src=embedded;
      if(img.decode)await timeout(img.decode(),8000,'图片解码超时');
      if(!img.naturalWidth)throw new Error('图片尺寸无效');
      if(source?.hidden&&source.parentElement?.matches('.tw-asset-missing,.rn-missing'))throw new Error('原页面素材加载失败，请刷新后再试');
@@ -369,6 +466,17 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   if(signal.aborted)throw new Error('已取消');
   log('素材：成功 '+ok+'，失败 '+failed+'，隐藏 '+skipped);
   if(failed)throw new Error('有 '+failed+' 张素材未能嵌入，请复制检测报告');
+  progress('正在确认图片解码状态…');
+  await Promise.all(jobs.map(async({img,name})=>{
+   if(signal.aborted)throw new Error('已取消');
+   if(img.decode){
+    try{await timeout(img.decode(),8000,'图片解码超时');}
+    catch{if(!img.complete||!img.naturalWidth)throw new Error(name+' 二次解码失败');}
+   }
+   if(!img.complete||!img.naturalWidth)throw new Error(name+' 尚未完成加载');
+  }));
+  log('✓ 嵌入图片二次解码检查：'+jobs.length+' 张');
+  await frame();await delay(100);
   await frame();await frame();
   const height=measure(clone);
   if(!height||height<1)throw new Error('无法取得成品高度');
