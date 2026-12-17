@@ -25,6 +25,17 @@ render(root,data) 只负责渲染当前成品。可点击元素使用 data-edit 
 
 LAB 01 使用 rabbitLabDraft:v1: 加模板 id 存储平面基础字段。历史最多 40 步，相邻输入合并。新增数组、图片、富文本之前应扩展为深复制、数据校验和版本迁移机制。
 
+## LAB 04 · 公共能力
+
+- studio/core/images.js：本地图片压缩、居中方形裁剪和图片数据校验。
+- studio/core/characters.js：独立角色库，存储键 rabbitLabCharacters:v1。
+- studio/ui/profile.js：账号资料与角色选择面板。
+- templates/tweet/social.js：互动算法、时间计算、数据面板。
+- state.patch(values)：多个基础字段组成一次历史记录，适用于切换角色和 ROLL。当前头像为字符串，仍使用平面状态。新增数组前需扩展历史快照机制。
+- 模板可声明 tick(root,data)，只更新实时元素，不应重建正文或写入撤回历史。
+- 自定义面板使用 render(root,api)，可调用 read、change、patch、refresh、open、current、toast。异步图片处理完成后须检查 current()。
+- 角色库与当前作品独立保存，删除角色不删除当前作品资料。测试阶段不使用正式版存储键。
+
 ## 发布约定
 
 测试仓库 Bunl5mi/Rabbit-Lab。正式仓库 Bunl5mi/Rabbit。测试阶段只提交 LAB 仓库。正式发布前需要验证旧草稿、旧收藏、酒馆通信及回退机制。

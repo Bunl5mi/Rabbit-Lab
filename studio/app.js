@@ -56,7 +56,27 @@ function drawPanel(){
  }else{
   const config=template.panels[panel];if(!config){closeSheet();return;}
   $('sheet-title').textContent=config.title;
-  if(config.tabs)renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
+  if(config.render){
+   const owner=state;
+   const host=document.createElement('div');
+   content.replaceChildren(host);
+   const current=()=>owner===state&&host.isConnected&&content.contains(host);
+   config.render(host,{
+    read:()=>owner.data,
+    change:(key,value,merge=false)=>{if(current())change(key,value,merge);},
+    patch:(values,refresh=true)=>{
+     if(!current())return false;
+     const changed=owner.patch(values);
+     if(changed)draw();
+     if(refresh){const top=content.scrollTop;drawPanel();content.scrollTop=top;}
+     return changed;
+    },
+    open:key=>{if(current())openPanel(key,true);},
+    refresh:()=>{if(current()){const top=content.scrollTop;drawPanel();content.scrollTop=top;}},
+    current,toast
+   });
+  }
+  else if(config.tabs)renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
   else renderFields(content,config.fields,state.data,change,key=>openPanel(key,true));
  }
  markSelection();requestLayout();
@@ -72,7 +92,14 @@ function openPanel(key,nested=false,field=''){
  if(nested&&panel&&panel!==key)trail.push(panel);else if(!nested)trail=[];
  panel=key;drawPanel();
  const target=field?$('field-'+field):null;
- if(target)target.closest('.field').scrollIntoView({block:'nearest'});
+ if(target){
+  const row=target.closest('.field')||target;
+  const rect=row.getBoundingClientRect(),bounds=content.getBoundingClientRect();
+  if(rect.bottom>bounds.bottom)content.scrollTop+=rect.bottom-bounds.bottom+8;
+  else if(rect.top<bounds.top)content.scrollTop-=bounds.top-rect.top+8;
+  row.classList.add('field-target');
+  setTimeout(()=>row.classList.remove('field-target'),900);
+ }
  requestAnimationFrame(()=>{
   const selected=paper.querySelector('.selected');if(!selected)return;
   const a=selected.getBoundingClientRect(),b=stage.getBoundingClientRect();
@@ -166,6 +193,12 @@ document.addEventListener('input',requestCaretReveal);
 document.addEventListener('compositionend',requestCaretReveal);
 document.addEventListener('focusin',viewport);document.addEventListener('focusout',()=>requestAnimationFrame(viewport));
 window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);window.addEventListener('resize',viewport);
+function refreshLiveContent(){
+ if(!template||!state||document.hidden||typeof template.tick!=='function')return;
+ template.tick(paper,state.data);
+}
+setInterval(refreshLiveContent,1000);
+document.addEventListener('visibilitychange',refreshLiveContent);
 function flushCurrent(){rich.flush();state.flush();}
 window.addEventListener('pagehide',flushCurrent);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCurrent();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(immersive)setPreview(false);else if(rich.active)rich.finish();else closeSheet();}});

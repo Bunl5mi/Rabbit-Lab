@@ -1,0 +1,25 @@
+.profile-panel,.social-panel,.social-time{width:100%;min-width:0}
+.profile-top{display:flex;align-items:center;gap:15px;padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.profile-avatar{width:62px;height:62px;flex:0 0 62px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#eeefeb;font-size:24px;font-weight:400;color:#60615d}
+.profile-avatar img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.profile-choose{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.profile-choose select{width:100%;min-width:0;height:40px;padding:5px 9px;border:1px solid var(--line);border-radius:0;outline:none;background:#fff;font-size:16px;text-overflow:ellipsis}
+.profile-choose select:focus{border-color:#555}
+.profile-avatar-tools{display:flex;align-items:center;gap:18px}
+.profile-avatar-tools button{font-size:12px;min-height:34px;color:#444541;text-align:left}
+.profile-avatar-tools .profile-danger,.profile-actions .profile-danger{color:#a15f5b}
+.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.profile-fields>.field:last-child{grid-column:1/-1;padding:0}
+.profile-fields .field-line{min-height:52px}
+.profile-actions{display:grid;grid-template-columns:1.2fr 1fr .65fr;gap:7px;margin-top:3px}
+.profile-actions button,.social-roll{min-width:0;min-height:42px;padding:8px 4px;border:1px solid #dedfda;background:#fff;color:#494a46;font-size:12px;white-space:nowrap}
+.profile-actions .profile-primary,.social-roll{background:#242522;color:#fff;border-color:#242522}
+.social-roll{width:100%;margin:10px 0 4px;font-size:13px;letter-spacing:.3px}
+.social-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+.social-grid .field{padding:9px 0;gap:5px}
+.social-grid .field:last-child{grid-column:1/-1}
+.social-grid input{font-variant-numeric:tabular-nums}
+.social-time .field:has(.switch){padding:2px 0}
+.social-time #tweet-live-time{padding:10px 12px;background:#f5f5f2;color:#62635f;font-size:12px;font-variant-numeric:tabular-nums}
+.field-target input{border-color:#777!important;background:#f6f6f3!important}
+@media(max-width:350px){.profile-top{gap:10px}.profile-avatar{width:52px;height:52px;flex-basis:52px}.profile-actions{gap:5px}.profile-actions button{font-size:11px}.social-grid{column-gap:8px}}

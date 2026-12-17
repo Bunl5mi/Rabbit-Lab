@@ -28,6 +28,16 @@ export function createState(id,defaults,onStatus){
   if(!group||lastKey!==group||(!gesture&&now-lastTime>700)){past.push({...data});if(past.length>40)past.shift();}
   lastKey=group;lastTime=now;future=[];data={...data,[k]:v};queue();
  }
+ function patch(values){
+  const changes={};
+  for(const [k,v] of Object.entries(values)){
+   if(!Object.hasOwn(defaults,k)||typeof v!==typeof defaults[k]||Object.is(data[k],v))continue;
+   changes[k]=v;
+  }
+  if(!Object.keys(changes).length)return false;
+  past.push({...data});if(past.length>40)past.shift();
+  data={...data,...changes};future=[];lastKey='';lastTime=0;queue();return true;
+ }
  function setBody(body,bodyHtml,merge=false){
   if(!Object.hasOwn(defaults,'bodyHtml'))return;
   if(data.body===body&&data.bodyHtml===bodyHtml)return;
@@ -39,5 +49,5 @@ export function createState(id,defaults,onStatus){
   if(!from.length)return;
   to.push({...data});data=from.pop();lastKey='';queue();
  }
- return {get data(){return data;},set,setBody,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush(){if(timer!==null)save();}};
+ return {get data(){return data;},set,patch,setBody,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush(){if(timer!==null)save();}};
 }

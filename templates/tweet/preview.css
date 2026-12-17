@@ -5,7 +5,9 @@
 .tw-nav{height:58px;display:flex;align-items:center;justify-content:space-between;font-size:17px}
 .tw-nav svg{width:23px;height:23px}
 .tw-head{display:flex;align-items:center;gap:11px;padding:9px 0 14px}
-.lab-tweet .tw-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;background:#e6e7e3;color:#565954;font-size:20px;font-family:serif}
+.lab-tweet .tw-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e6e7e3;color:#565954;font-size:20px;font-family:serif}
+.lab-tweet.dark .tw-avatar{background:#26282a;color:#c7c8c9}
+.lab-tweet .tw-avatar img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 .tw-info{flex:1;min-width:0}
 .tw-name{display:flex;gap:4px;align-items:center;font-size:16px;font-weight:650;line-height:1.4}
 .tw-handle{display:block;font-size:14px;color:var(--sub);line-height:1.4}

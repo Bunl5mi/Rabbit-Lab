@@ -1,19 +1,21 @@
 import {render} from './preview.js';
+import {renderProfile} from '../../studio/ui/profile.js';
+import {renderMetrics,renderTime,refreshTweetTime} from './social.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label,open)=>({key,label,type:'toggle',open});
 const range=(key,label,min,max,step)=>({key,label,type:'range',min,max,step});
 const link=(label,to)=>({label,to,type:'link'});
 export default {
- id:'tweet',name:'推文',width:430,render,
- defaults:{bodyHtml:'',tracking:0,align:'left',name:'Rabbit',handle:'rabbit',body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',verified:false,translation:false,language:'英语',rate:false,time:'12:00',date:'2026/10/12',views:'32万',reply:'26',retweet:'35',like:'263',bookmark:'18',size:16,line:1.55,gap:0.55,weight:'400',font:'system',dark:false,height:560},
+ id:'tweet',name:'推文',width:430,render,tick:refreshTweetTime,
+ defaults:{roleId:'',avatar:'',timeSync:false,bodyHtml:'',tracking:0,align:'left',name:'Rabbit',handle:'rabbit',body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',verified:false,translation:false,language:'英语',rate:false,time:'12:00',date:'2026/10/12',views:'32万',reply:'26',retweet:'35',like:'263',bookmark:'18',size:16,line:1.55,gap:0.55,weight:'400',font:'system',dark:false,height:560},
  tools:[['components','组件','plus'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page'],['more','更多','more']],
  panels:{
   components:{title:'组件',fields:[toggle('verified','蓝 V 认证'),toggle('translation','显示翻译提示','translation'),toggle('rate','显示评价此翻译'),link('账号资料','account'),link('发布时间与浏览量','meta'),link('互动数据','metrics')]},
-  account:{title:'账号资料',fields:[text('name','用户名'),text('handle','用户 ID'),toggle('verified','蓝 V 认证')]},
+  account:{title:'账号资料',render:renderProfile},
 
   translation:{title:'翻译提示',fields:[toggle('translation','显示翻译提示'),text('language','翻译源语言'),toggle('rate','显示评价此翻译')]},
-  meta:{title:'发布时间与浏览量',fields:[text('time','时间'),text('date','日期'),text('views','浏览量')]},
-  metrics:{title:'互动数据',fields:[text('reply','回复'),text('retweet','转发'),text('like','点赞'),text('bookmark','书签')]},
+  meta:{title:'发布时间与浏览量',render:renderTime},
+  metrics:{title:'互动数据',render:renderMetrics},
   typography:{title:'正文排版',tabs:[
    ['字体',[{type:'chips',key:'font',label:'字体',options:[['system','系统默认'],['serif','系统宋体'],['mono','等宽字体']]},{type:'chips',key:'weight',label:'字重',options:[['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体']]}]],
    ['字号',[{...range('size','字号 · px',10,30,0.5),presets:[12,14,16,18,20]}]],
@@ -22,6 +24,6 @@ export default {
   ]},
   appearance:{title:'外观',fields:[toggle('dark','深色模式')]},
   page:{title:'页面',fields:[range('height','页面最小高度 · px',320,1200,10),{type:'hint',label:'页面会随正文自动延伸，底部的缩放按钮只改变工作室内的显示大小。'}]},
-  more:{title:'更多',fields:[link('专注编辑正文','focusBody'),link('账号资料','account'),link('翻译提示','translation'),link('互动数据','metrics'),{type:'hint',label:'点正文直接输入。选中文字可修改局部格式，Aa 调整整篇正文。'}]}
+  more:{title:'更多',fields:[link('专注编辑正文','focusBody'),link('账号与角色库','account'),link('翻译提示','translation'),link('发布时间','meta'),link('互动数据','metrics'),{type:'hint',label:'点正文直接输入。选中文字可修改局部格式，Aa 调整整篇正文。'}]}
  }
 };
