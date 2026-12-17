@@ -8,6 +8,7 @@ import {paintMeta} from './social.js';
 import {renderMedia} from './media.js';
 import {renderComments} from './comments.js';
 import {tweetImage} from './assets.js';
+import {assetIcon,iconSlot} from './asset-icons.js';
 import {grokIcon,verifiedIcon} from './icons.js';
 
 function el(tag,cls,text){
@@ -43,22 +44,20 @@ function renderAccount(host,d){
  const handle=el('span','tw-handle','@'+(d.handle.trim().replace(/^@+/,'')||'username'));
  info.append(name,handle);
  const subscribe=el('div','tw-subscribe');
- subscribe.append(tweetImage('subscribe',d.dark,'tw-subscribe-img'),el('span','tw-subscribe-label','订阅'));
+ subscribe.append(el('span','tw-subscribe-label','订阅'));
  head.append(avatar,info,subscribe);host.append(head);
 }
 
 function renderActions(host,d){
  const actions=el('div','tw-actions');
- actions.append(tweetImage('actions',d.dark,'tw-actions-img'));
- const items=[['reply','comment','回复',7],['retweet','retweet','转发',30.5],['like','heart','点赞',53.5],['bookmark','bookmark','书签',77]];
- for(const [key,symbol,label,x] of items){
-  const button=editable('tw-action-hit','metrics','编辑'+label,key);
-  button.style.left=(x-7)+'%';
-  const count=el('span','tw-action-number',d[key]);
-  count.style.left=x+'%';
-  const fallback=svgWrap('tw-action-fallback',icon(symbol));fallback.style.left=(x-6.5)+'%';
-  actions.append(button,count,fallback);
- }
+ const items=[['reply','回复',18.7],['retweet','转发',21.2],['like','点赞',18.7],['bookmark','书签',15.6]];
+ items.forEach(([key,label,width],index)=>{
+  const button=editable('tw-action-item','metrics','编辑'+label,key);
+  button.append(iconSlot('actions',d.dark,index,width,'推文'+label),el('span','tw-action-number',d[key]));
+  actions.append(button);
+ });
+ const share=el('span','tw-action-share');
+ share.append(iconSlot('actions',d.dark,4,16.2,'推文分享'));actions.append(share);
  host.append(actions);
 }
 
@@ -80,7 +79,10 @@ export function render(root,d){
  body.style.setProperty('--rich-gap',d.gap+'em');body.style.letterSpacing=d.tracking+'px';body.style.textAlign=d.align;
  fillRichBody(body,d);host.append(body);
  const rate=editable('tw-rate','translation','评价此翻译','rate');rate.hidden=!d.rate;
- rate.append(document.createTextNode('评价此翻译：'),tweetImage('rate',d.dark,'tw-rate-img'));host.append(rate);
+ rate.append(el('span','tw-rate-text','评价此翻译：'));
+ const hands=el('span','tw-rate-hands');
+ hands.append(assetIcon('rate',d.dark,0,13,'评价翻译点赞'),assetIcon('rate',d.dark,1,13,'评价翻译点踩'));
+ rate.append(hands);host.append(rate);
  renderMedia(host,d);
  const meta=editable('tw-meta','meta','编辑发布时间与浏览量');paintMeta(meta,d);host.append(meta);
  renderActions(host,d);

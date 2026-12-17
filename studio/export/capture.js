@@ -15,6 +15,7 @@ function asData(blob){
  });
 }
 function imageName(img,index){
+ if(img.dataset.assetIcon)return img.dataset.assetIcon;
  const names={
   'tw-nav-img':'推文顶栏','tw-subscribe-img':'订阅按钮','tw-rate-img':'评价翻译','tw-actions-img':'推文互动栏','tw-bottom-img':'底部回复栏','tw-avatar-img':'账号头像','lab-tw-comment-actions-img':'评论互动栏'
  };
@@ -289,6 +290,18 @@ export async function capture({paper,template,data,full,log,progress,signal}){
   log('✓ 浏览器字体加载队列已完成');
  }
  await frame();
+ const pieces=Array.from(original.querySelectorAll('img[data-asset-icon]')).filter(img=>!img.closest('[hidden]'));
+ if(pieces.length){
+  progress('正在准备独立互动图标…');
+  await timeout(Promise.all(pieces.map(img=>img.rabbitAssetReady||Promise.resolve(false))),18000,'独立图标准备超时');
+  const failedPieces=pieces.filter(img=>img.dataset.assetStatus!=='ready'||!img.naturalWidth);
+  log('独立互动图标：'+(pieces.length-failedPieces.length)+' / '+pieces.length);
+  if(failedPieces.length){
+   failedPieces.forEach(img=>log('× '+img.dataset.assetIcon+'：'+(img.title||'未准备完成')));
+   throw new Error('部分原版图标未准备完成');
+  }
+  await frame();
+ }
  const originalImgs=Array.from(original.querySelectorAll('img'));
  await Promise.allSettled(originalImgs.map(img=>timeout(img.decode?img.decode():Promise.resolve(),8000,'图片加载超时')));
  if(signal.aborted)throw new Error('已取消');

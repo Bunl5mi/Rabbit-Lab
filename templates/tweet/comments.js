@@ -3,7 +3,7 @@ import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage,isLocalImage} from '../../studio/core/images.js';
 import {getCharacters} from '../../studio/core/characters.js';
 import {rollCommentMetrics,rollAllComments} from './social.js';
-import {tweetImage} from './assets.js';
+import {iconSlot} from './asset-icons.js';
 import {grokIcon,verifiedIcon,commentMoreIcon,chevronIcon} from './icons.js';
 
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -158,14 +158,18 @@ export function renderComments(root,data){
    main.append(translation);
   }
   main.append(el('div','lab-tw-comment-body',c.body));
-  const actions=el('div','lab-tw-comment-actions');
-  actions.append(tweetImage('comments',data.dark,'lab-tw-comment-actions-img'));
-  for(const [key,symbol,x] of [['reply','comment',6.5],['retweet','retweet',28],['like','heart',49],['views','views',70]]){
-   const count=el('span','lab-tw-comment-count',c[key]);count.style.left=x+'%';
-   count.style.translate='0 -0.75px';
-   const fallback=el('span','lab-tw-comment-fallback');fallback.style.left=(x-6)+'%';fallback.innerHTML=icon(symbol);
-   actions.append(count,fallback);
-  }
+  const actions=el('div','tw-comment-pieces');
+  const metrics=[['reply','回复',15.1],['retweet','转发',17.6],['like','点赞',15.7],['views','浏览量',12.1]];
+  metrics.forEach(([key,label,width],i)=>{
+   const item=el('span','tw-comment-piece');
+   item.append(iconSlot('comments',data.dark,i,width,'评论'+label),el('span','tw-comment-piece-number',c[key]));
+   actions.append(item);
+  });
+  const bookmark=el('span','tw-comment-piece-end');
+  bookmark.append(iconSlot('comments',data.dark,4,12.9,'评论书签'));
+  const share=el('span','tw-comment-piece-end');
+  share.append(iconSlot('comments',data.dark,5,13.9,'评论分享'));
+  actions.append(bookmark,share);
   main.append(actions);card.append(main);area.append(card);
  });
  if(!data.comments.length){const add=btn('＋ 添加评论',null,'lab-tw-comment-empty');add.dataset.edit='comments';area.append(add);}
