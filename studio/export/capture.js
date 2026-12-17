@@ -17,6 +17,7 @@ function asData(blob){
  });
 }
 function imageName(img,index){
+ if(img.classList.contains('kd-texture'))return 'Kindle 硫酸纸原始素材';
  if(img.dataset.translateAsset)return '苹果翻译底部原版图标';
  if(img.dataset.assetIcon)return img.dataset.assetIcon;
  const names={
@@ -567,7 +568,8 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   await frame();await delay(100);
   await frame();await frame();
   if(typeof template.prepareExport==='function'){
-   await template.prepareExport(clone,{full,scale,data,signal});
+   if(template.id==='kindle')progress('正在合成硫酸纸与屏幕阴影…');
+   await template.prepareExport(clone,{full,scale,data,signal,log});
    await frame();
    log('✓ 已重新计算模板专属排版与遮罩');
   }

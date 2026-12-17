@@ -40,3 +40,4 @@
 .kd-page.kd-screen-only .kd-shell:before,.kd-page.kd-screen-only .kd-screen:after{display:none}
 .kd-page.kd-screen-only .kd-screen{border-radius:0;box-shadow:none}
 .kd-page:not(.page-fixed-height) .kd-screen{min-height:145px}
+.kd-page.kd-material-export .kd-screen:before{content:none!important;display:none!important;background-image:none!important}

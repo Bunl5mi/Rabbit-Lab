@@ -61,7 +61,7 @@ export function render(root,d){
  photo.append(shell);page.append(photo);root.replaceChildren(page);
  refreshRich(page);
 }
-export async function prepareExport(page,{full}={}){
+export async function prepareExport(page,{full,scale=1,data,signal,log}={}){
  const body=page.querySelector('.kd-body');
  if(body){
   body.removeAttribute('contenteditable');body.classList.remove('empty','rich-size-guard');
@@ -83,4 +83,6 @@ export async function prepareExport(page,{full}={}){
  await new Promise(resolve=>requestAnimationFrame(resolve));
  const reader=page.querySelector('.kd-reader');
  if(!reader||!reader.offsetWidth||!page.offsetHeight)throw new Error('Kindle 导出副本尺寸异常，请重新打开模板后重试');
+ const {composeKindlePaper}=await import('./material-export.js');
+ await composeKindlePaper(page,{scale,data,signal,log});
 }
