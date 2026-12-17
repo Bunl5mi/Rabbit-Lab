@@ -1,6 +1,10 @@
 import {tweetAssets} from './assets.js';
 
 const geometry={
+ subscribe:{
+  light:{size:[187,110],boxes:[[18,17,152,74]]},
+  dark:{size:[187,110],boxes:[[18,17,152,74]]}
+ },
  actions:{
   light:{size:[1290,201],boxes:[[27,105,60,56],[317,111,68,46],[615,108,60,53],[914,105,50,56],[1207,106,52,54]]},
   dark:{size:[1289,201],boxes:[[28,105,58,56],[317,111,68,46],[615,108,60,53],[914,105,50,56],[1207,107,52,53]]}
@@ -33,7 +37,9 @@ function cropIcon(kind,theme,index){
  const key=[kind,theme,index].join(':');
  if(crops.has(key))return crops.get(key);
  const config=geometry[kind][theme];
- const task=sourceImage(tweetAssets[kind][theme]).then(image=>{
+ const asset=tweetAssets[kind];
+ const url=typeof asset==='string'?asset:asset[theme];
+ const task=sourceImage(url).then(image=>{
   const [sw,sh]=config.size;
   const [x,y,w,h]=config.boxes[index];
   if(image.naturalWidth!==sw||image.naturalHeight!==sh)throw new Error('素材尺寸发生变化，请重新分析');
@@ -42,7 +48,19 @@ function cropIcon(kind,theme,index){
    const ctx=canvas.getContext('2d');
    if(!ctx)throw new Error('无法裁切原版图标');
    ctx.drawImage(image,x,y,w,h,0,0,w,h);
-   return canvas.toDataURL('image/png');
+   if(kind==='subscribe'&&theme==='dark'){
+    const pixels=ctx.getImageData(0,0,w,h);
+    const values=pixels.data;
+    for(let i=0;i<values.length;i+=4){
+     values[i]=255-values[i];
+     values[i+1]=255-values[i+1];
+     values[i+2]=255-values[i+2];
+    }
+    ctx.putImageData(pixels,0,0);
+   }
+   const result=canvas.toDataURL('image/png');
+   if(!result.startsWith('data:image/png'))throw new Error('图标生成失败');
+   return result;
   }finally{canvas.width=1;canvas.height=1;}
  });
  crops.set(key,task);task.catch(()=>crops.delete(key));return task;

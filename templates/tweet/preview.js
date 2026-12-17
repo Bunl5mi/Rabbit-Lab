@@ -44,7 +44,8 @@ function renderAccount(host,d){
  const handle=el('span','tw-handle','@'+(d.handle.trim().replace(/^@+/,'')||'username'));
  info.append(name,handle);
  const subscribe=el('div','tw-subscribe');
- subscribe.append(el('span','tw-subscribe-label','订阅'));
+ const subscribeArt=assetIcon('subscribe',d.dark,0,50.4,'订阅按钮原版背景');
+ subscribe.append(subscribeArt,el('span','tw-subscribe-label','订阅'));
  head.append(avatar,info,subscribe);host.append(head);
 }
 

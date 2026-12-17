@@ -238,7 +238,11 @@ function collectIconProbes(holder,width,height,scale){
    const w=Math.min(width*scale-x,Math.ceil(right*scale)-x);
    const h=Math.min(height*scale-y,Math.ceil(bottom*scale)-y);
    if(w<3||h<3)continue;
-   probes.push({name:img.dataset.assetIcon||'互动图标',x,y,w,h});
+   if(img.classList.contains('tw-piece-subscribe')){
+    probes.push({name:img.dataset.assetIcon||'订阅按钮',x,y,w,h,subscribe:true,dark:!!img.closest('.dark')});
+   }else{
+    probes.push({name:img.dataset.assetIcon||'互动图标',x,y,w,h});
+   }
   }
  }finally{sample.width=1;sample.height=1;}
  return probes;
@@ -248,6 +252,21 @@ function inspectIconProbes(ctx,probes){
  for(const probe of probes){
   const {x,y,w,h,name}=probe;
   const pixels=ctx.getImageData(x,y,w,h).data;
+  if(probe.subscribe){
+   let matched=0,total=0;
+   for(let py=Math.floor(h*.36);py<Math.ceil(h*.64);py++){
+    for(let px=0;px<w;px++){
+     const ratio=(px+.5)/w;
+     if(!((ratio>.09&&ratio<.19)||(ratio>.81&&ratio<.91)))continue;
+     const i=(py*w+px)*4;
+     const brightness=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;
+     total++;
+     if(pixels[i+3]>180&&(probe.dark?brightness>155:brightness<100))matched++;
+    }
+   }
+   if(!total||matched/total<.5)missing.push(name);
+   continue;
+  }
   let min=255,max=0,visible=0;
   for(let i=0;i<pixels.length;i+=4){
    if(pixels[i+3]<40)continue;
