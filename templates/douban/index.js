@@ -1,13 +1,14 @@
-import {render,prepareExport,tick} from './preview.js';
+import {render,prepareExport,tick,refreshRich} from './preview.js';
 import {fontOptions,getFont} from '../../studio/core/fonts.js';
 import {isLocalImage} from '../../studio/core/images.js';
 import {createPagePanel} from '../../studio/ui/page.js';
-import {workPanel,information,scorePanel,reviewPanel,datePanel,starPanel,reviewText,footerPanel,userPanel,coverPanel,appearancePanel,today} from './editor.js';
+import {workPanel,information,scorePanel,reviewPanel,datePanel,starPanel,footerPanel,userPanel,coverPanel,appearancePanel,today} from './editor.js';
 function initial(movie=false){
  return {
   title:movie?'春天从他的遗址经过':'漫长的回声',year:movie?'2026':'',
   meta:movie?'中国 / 剧情 爱情 / 兔丽叶':'示例作者 / 2026 / 示例出版社',
   movieTextColor:'white',score:8.4,name:'兔兔',date:today(),dateSync:true,status:'',stars:5,
+  bodyHtml:'',
   body:movie?'有些故事，在春天结束，又在另一个春天重新开始。':'读到最后一页的时候，窗外已经暗下来了。我把书合上，坐了一会儿，忽然想起小时候住过的那间屋子。',
   footer:'',image:'',avatar:'',color:'#e9e9e6',colorMode:'default',sample:{},crop:{x:50,y:50,zoom:1},
   font:'system',weight:'400',size:15,line:1.78,gap:.55,tracking:0,align:'left',height:780,autoHeight:true
@@ -46,7 +47,8 @@ function swap(api,format){
 const range=(key,label,min,max,step)=>({type:'range',key,label,min,max,step});
 const choice=(key,label,options)=>({type:'chips',key,label,options});
 export default {
- id:'douban',name:'豆瓣',width:430,defaults,render,tick,prepareExport,
+ id:'douban',name:'豆瓣',width:430,defaults,render,tick,prepareExport,refreshRich,
+ richFields:{body:{textKey:'body',htmlKey:'bodyHtml',label:'评价正文',gapKey:'gap'}},
  exportStyles:['/templates/douban/preview.css'],
  normalize(data){const movie=data.format==='movie';return {format:movie?'movie':'book',...clean(data,movie),other:clean(data.other,!movie)};},
  tools:[['work','作品','plus'],['review','评价','more'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page']],
@@ -59,7 +61,7 @@ export default {
   user:{title:'头像与昵称',render:userPanel},
   date:{title:'日期与状态',render:datePanel},
   stars:{title:'个人星级',render:starPanel},
-  reviewText:{title:'评价正文',expandable:true,render:reviewText},
+  reviewText:{title:'评价正文',richKey:'body'},
   footer:{title:'底部文字',render:footerPanel},
   typography:{title:'正文排版',tabs:[
    ['字体',[choice('font','页面字体',fontOptions),choice('weight','正文字重',[['100','极细'],['200','纤细'],['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体'],['800','特粗'],['900','黑体']])]],

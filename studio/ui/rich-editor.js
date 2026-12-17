@@ -103,6 +103,45 @@ export function createRichEditor(api){
  let editor=null,mode='',saved=null,composing=false,modified=false,previousMode='inline';
  let formatTouch=null,formatRange=null,formatLock=false;
  let formatLockTimer=0;
+ let activeKey='body',activePreview=null,refreshFrame=0;
+ const bodyNodes=()=>Array.from(paper.querySelectorAll('[data-edit=body]'));
+ const nodeKey=node=>node?.dataset.richKey||'body';
+ function fieldConfig(key=activeKey){
+  return api.richFields?.()?.[key]||{textKey:'body',htmlKey:'bodyHtml',label:'正文编辑',gapKey:'gap'};
+ }
+ function bodyData(key=activeKey){
+  const data=api.data();const config=fieldConfig(key);
+  if(config.textKey==='body'&&config.htmlKey==='bodyHtml')return data;
+  return {body:data[config.textKey]||'',bodyHtml:data[config.htmlKey]||''};
+ }
+ function findBody(key){
+  const nodes=bodyNodes();
+  if(key)return nodes.find(n=>nodeKey(n)===key)||null;
+  return nodes[0]||null;
+ }
+ function refreshGeometry(){
+  if(refreshFrame)return;
+  refreshFrame=requestAnimationFrame(()=>{
+   refreshFrame=0;
+   if(!editor||composing||mode!=='inline')return;
+   api.refreshRich?.();
+   for(const node of bodyNodes())protectBodySize(node,true);
+   api.layout();
+  });
+ }
+ function revealEditor(node){
+  requestAnimationFrame(()=>{
+   if(!node?.isConnected||editor!==node||mode!=='inline')return;
+   const inner=node.closest('[data-page-scroll]');
+   if(inner){
+    const a=node.getBoundingClientRect(),b=inner.getBoundingClientRect();
+    const scale=b.height/inner.offsetHeight||1;
+    if(a.bottom<b.top+10||a.top>b.bottom-30)inner.scrollTop+=(a.top-b.top-16)/scale;
+   }
+   const stage=$('stage');const a=node.getBoundingClientRect(),b=stage.getBoundingClientRect();
+   if(a.bottom<b.top+10||a.top>b.bottom-30)stage.scrollTop+=a.top-b.top-18;
+  });
+ }
  $('rich-expand').innerHTML=icon('fit');
  const commands=Array.from(bar.querySelectorAll('[data-rich-cmd]'));
  const isNotes=()=>Object.hasOwn(api.data(),'notesFolder');
@@ -191,7 +230,8 @@ export function createRichEditor(api){
   const base=mobileChrome?20:16;
   if(size>=base)return;
   node.style.setProperty('--rich-display-size',size+'px');
-  node.style.setProperty('--rich-display-gap',(Number(api.data().gap)||0)+'em');
+  const config=fieldConfig(nodeKey(node));
+  node.style.setProperty('--rich-display-gap',(Number(api.data()[config.gapKey||'gap'])||0)+'em');
   node.style.setProperty('--rich-edit-base',base+'px');
   node.classList.add('rich-size-guard');
  }
@@ -207,12 +247,13 @@ export function createRichEditor(api){
  }
  function sync(merge=true,force=false){
   if(!editor||(!force&&composing)||!modified)return;
-  const value=capture();modified=false;api.save(value.body,value.bodyHtml,merge);
+  const value=capture();const config=fieldConfig();modified=false;
+  api.save(value.body,value.bodyHtml,merge,config.textKey,config.htmlKey);
   editor.classList.toggle('empty',!editor.textContent.trim()&&!editor.querySelector('img[data-rn-image]'));
   if(mode!=='inline'){
-   const preview=paper.querySelector('[data-edit=body]');
+   const preview=activePreview;
    if(preview)fillRichBody(preview,isNotes()?{...value,notesFolder:api.data().notesFolder}:value);
-  }
+  }else if(api.richFields?.())refreshGeometry();
   api.layout();
  }
  function focusEditor(end=false){
@@ -220,7 +261,7 @@ export function createRichEditor(api){
   if(!end)return;const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);const s=window.getSelection();s.removeAllRanges();s.addRange(range);remember();
  }
  function attach(node){
-  editor=node;if(!editor.isContentEditable)editor.contentEditable='true';editor.setAttribute('inputmode','text');editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label','正文编辑');editor.spellcheck=false;
+  editor=node;if(!editor.isContentEditable)editor.contentEditable='true';editor.setAttribute('inputmode','text');editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label',fieldConfig().label||'正文编辑');editor.spellcheck=false;
   editor.addEventListener('compositionstart',onStart);editor.addEventListener('compositionend',onEnd);editor.addEventListener('input',onInput);editor.addEventListener('paste',onPaste);editor.addEventListener('drop',onDrop);
  }
  function detach(){
@@ -241,33 +282,63 @@ export function createRichEditor(api){
  function updateMode(){
   bench.hidden=!editor;studio.classList.toggle('rich-active',!!editor);studio.classList.toggle('rich-focus',mode==='focus');
   $('rich-collapse').textContent=mode==='focus'?'返回':'收起';$('rich-expand').hidden=mode==='focus';
+  const heading=$('rich-heading').querySelector('strong');
+  if(heading)heading.textContent=editor?(fieldConfig().label||'正文编辑'):'正文编辑';
   notesTools.update();
   api.layout();api.viewport();
  }
  function finish(redraw=true){
-  if(!editor)return;editor.blur();sync(false,true);detach();slot.replaceChildren();mode='';updateMode();if(redraw)api.draw();
- }
- function begin(next,focus=true){
-  if(api.immersive())return;
-  if(editor&&mode===next){if(focus)focusEditor();return;}
-  if(editor)finish(false);api.closeSheet();mode=next;
-  const preview=paper.querySelector('[data-edit=body]');if(!preview){mode='';return;}
-  if(next==='inline'){
-   protectBodySize(preview,true);attach(preview);
-  }else{
-   preview.removeAttribute('contenteditable');protectBodySize(preview,false);
-   const node=document.createElement('div');fillRichBody(node,api.data());slot.replaceChildren(node);attach(node);
-  }
-  updateMode();if(focus)focusEditor(true);
+  if(!editor)return;
+  if(refreshFrame){cancelAnimationFrame(refreshFrame);refreshFrame=0;}
+  editor.blur();sync(false,true);detach();slot.replaceChildren();
+  activePreview=null;activeKey='body';mode='';updateMode();
+  if(redraw)api.draw();
  }
  function prepare(){
-  const node=paper.querySelector('[data-edit=body]');if(!node)return;
   const enabled=!api.immersive();
-  protectBodySize(node,enabled);
-  if(enabled){if(!node.isContentEditable)node.contentEditable='true';node.setAttribute('inputmode','text');node.spellcheck=false;}else{node.removeAttribute('contenteditable');node.removeAttribute('inputmode');}
-  node.tabIndex=api.immersive()?-1:0;
+  for(const node of bodyNodes()){
+   const config=fieldConfig(nodeKey(node));
+   protectBodySize(node,enabled);
+   if(enabled){
+    if(!node.isContentEditable)node.contentEditable='true';
+    node.setAttribute('inputmode','text');node.spellcheck=false;
+    node.setAttribute('role','textbox');node.setAttribute('aria-multiline','true');
+    if(api.richFields?.())node.setAttribute('aria-label',config.label||'正文编辑');
+   }else{node.removeAttribute('contenteditable');node.removeAttribute('inputmode');}
+   node.tabIndex=enabled?0:-1;
+  }
  }
- function open(){begin('inline');}
+ function begin(next,focus=true,target=null){
+  if(api.immersive()||composing)return;
+  const preview=target||activePreview||findBody('');
+  if(!preview||!preview.isConnected||!paper.contains(preview))return;
+  const key=nodeKey(preview);
+  if(editor&&mode===next&&activePreview===preview){if(focus)focusEditor();return;}
+  if(editor){
+   sync(false,true);
+   if(document.activeElement===editor&&mode==='focus')editor.blur();
+   detach();slot.replaceChildren();
+  }
+  api.closeSheet();activeKey=key;activePreview=preview;mode=next;
+  if(next==='inline'){
+   prepare();attach(preview);
+  }else{
+   for(const node of bodyNodes()){
+    node.removeAttribute('contenteditable');node.removeAttribute('inputmode');protectBodySize(node,false);
+   }
+   const node=document.createElement('div');fillRichBody(node,bodyData(key));slot.replaceChildren(node);attach(node);
+  }
+  updateMode();
+  if(next==='inline'){
+   if(api.richFields?.())refreshGeometry();
+   if(focus)revealEditor(preview);
+  }
+  if(focus)focusEditor(true);
+ }
+ function open(key=''){
+  const target=key?findBody(key):activePreview||findBody('');
+  if(target)begin('inline',true,target);
+ }
  let bodyTouch=null;
  function inlineEnabled(){return !api.immersive()&&(!editor||mode==='inline');}
  function caretAtPoint(node,x,y){
@@ -285,7 +356,7 @@ export function createRichEditor(api){
  function startInlineAt(node,x,y){
   if(!inlineEnabled()||!node.isConnected||composing)return;
   const r=caretAtPoint(node,x,y);
-  if(!editor)begin('inline',false);
+  if(editor!==node)begin('inline',false,node);
   if(editor!==node)return;
   focusEditor(false);
   const selection=window.getSelection();
@@ -321,8 +392,9 @@ export function createRichEditor(api){
   startInlineAt(tap.node,t.clientX,t.clientY);
  },{passive:false});
  paper.addEventListener('focusin',e=>{
-  if(!inlineEnabled()||editor)return;
-  if(e.target.closest('[data-edit=body]'))begin('inline',false);
+  if(!inlineEnabled()||composing)return;
+  const node=e.target.closest('[data-edit=body]');
+  if(node&&editor!==node)begin('inline',false,node);
  });
  paper.addEventListener('click',e=>{
   const node=e.target.closest('[data-edit=body]');
@@ -336,9 +408,12 @@ export function createRichEditor(api){
 
   if(!inlineEnabled()||composing)return;
   if(editor===node&&document.activeElement===node){remember();return;}
-  if(e.detail)startInlineAt(node,e.clientX,e.clientY);else open();
+  if(e.detail)startInlineAt(node,e.clientX,e.clientY);else open(nodeKey(node));
  });
- paper.addEventListener('keydown',e=>{if(!editor&&!api.immersive()&&e.target.closest('[data-edit=body]')&&e.key==='Enter'){e.preventDefault();open();}});
+ paper.addEventListener('keydown',e=>{
+  const node=e.target.closest('[data-edit=body]');
+  if(!editor&&!api.immersive()&&node&&e.key==='Enter'){e.preventDefault();open(nodeKey(node));}
+ });
  bar.addEventListener('touchstart',e=>{
   if(!editor||composing||e.touches.length!==1)return;
   if(e.target.closest('#notes-insert-image'))remember();
@@ -379,8 +454,16 @@ export function createRichEditor(api){
   });
  }
  $('rich-done').onclick=()=>finish();
- $('rich-type').onclick=()=>{if(composing)return;finish();api.openPanel('typography');};
+ $('rich-type').onclick=()=>{
+  if(composing||!editor)return;
+  const key=activeKey;finish();
+  if(api.openRichType)api.openRichType(key);else api.openPanel('typography');
+ };
  $('rich-expand').onclick=()=>{if(composing)return;previousMode=mode;begin('focus');};
  $('rich-collapse').onclick=()=>{if(composing)return;if(mode==='focus')begin(previousMode);else finish();};
- return {prepare,open,openFocus:()=>{previousMode='inline';begin('focus');},finish,flush:()=>sync(false,true),get active(){return !!editor;},get composing(){return composing;}};
+ return {prepare,open,openFocus:(key='')=>{
+  const target=key?findBody(key):activePreview||findBody('');
+  if(!target)return;
+  previousMode='inline';begin('focus',true,target);
+ },finish,flush:()=>sync(false,true),get active(){return !!editor;},get composing(){return composing;}};
 }

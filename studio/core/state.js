@@ -48,12 +48,13 @@ export function createState(id,defaults,onStatus,normalize){
   past.push({...data});if(past.length>40)past.shift();
   data={...data,...changes};future=[];lastKey='';lastTime=0;queue();return true;
  }
- function setBody(body,bodyHtml,merge=false){
-  if(!Object.hasOwn(defaults,'bodyHtml'))return;
-  if(data.body===body&&data.bodyHtml===bodyHtml)return;
+ function setBody(body,bodyHtml,merge=false,textKey='body',htmlKey='bodyHtml'){
+  if(textKey===htmlKey||!matches(textKey,body)||!matches(htmlKey,bodyHtml))return;
+  if(data[textKey]===body&&data[htmlKey]===bodyHtml)return;
   const now=Date.now();
-  if(!merge||lastKey!=='__body'||now-lastTime>700){past.push({...data});if(past.length>40)past.shift();}
-  data={...data,body,bodyHtml};future=[];lastKey=merge?'__body':'';lastTime=now;queue();
+  const group='__rich__'+textKey+'__'+htmlKey;
+  if(!merge||lastKey!==group||now-lastTime>700){past.push({...data});if(past.length>40)past.shift();}
+  data={...data,[textKey]:body,[htmlKey]:bodyHtml};future=[];lastKey=group;lastTime=now;queue();
  }
  function move(from,to){
   if(!from.length)return;

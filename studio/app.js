@@ -10,7 +10,14 @@ let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFram
 function toast(text){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800);}
 const rich=createRichEditor({
  data:()=>state.data,immersive:()=>immersive,closeSheet,openPanel,draw,toast,viewport,layout:requestLayout,
- save:(body,html,merge)=>{state.setBody(body,html,merge);$('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;}
+ save:(body,html,merge,textKey,htmlKey)=>{state.setBody(body,html,merge,textKey,htmlKey);$('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;},
+ richFields:()=>template?.richFields||null,
+ refreshRich:()=>{if(typeof template?.refreshRich==='function')template.refreshRich(paper.firstElementChild);},
+ openRichType:key=>{
+  const config=template?.richFields?.[key];
+  if(Number.isInteger(config?.typeTab))typeTab.index=config.typeTab;
+  openPanel('typography',false,config?key:'');
+ }
 });
 function layout(){
  layoutFrame=0;
@@ -28,7 +35,8 @@ const typeTab={index:0};
 bindGrip($('sheet-grip'),sheet,studio,requestLayout);
 function revealBody(){
  if(panel!=='typography'||!stage.clientHeight)return;
- const body=paper.querySelector('[data-edit=body]');if(!body)return;
+ const bodies=Array.from(paper.querySelectorAll('[data-edit=body]'));
+ const body=bodies.find(n=>panelDetail&&n.dataset.field===panelDetail)||bodies[0];if(!body)return;
  const a=body.getBoundingClientRect(),b=stage.getBoundingClientRect();
  if(a.bottom<b.top+12||a.top>b.bottom-32)stage.scrollTop+=a.top-b.top-12;
  else if(a.height<=b.height-24){if(a.bottom>b.bottom-12)stage.scrollTop+=a.bottom-b.bottom+12;else if(a.top<b.top+12)stage.scrollTop+=a.top-b.top-12;}
@@ -90,7 +98,18 @@ function drawPanel(){
     current,toast
    });
   }
-  else if(config.tabs)renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
+  else if(config.tabs){
+   renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
+   if(panel==='typography'&&template.richFields){
+    const syncRichTab=()=>{
+     const entry=Object.entries(template.richFields).find(([,item])=>item.typeTab===typeTab.index);
+     if(entry)panelDetail=entry[0];
+     markSelection();requestLayout();
+    };
+    content.querySelector('.type-tabs')?.addEventListener('click',syncRichTab);
+    syncRichTab();
+   }
+  }
   else renderFields(content,config.fields,state.data,change,key=>openPanel(key,true));
  }
  markSelection();requestLayout();
@@ -98,9 +117,11 @@ function drawPanel(){
 function openPanel(key,nested=false,field=''){
  if(immersive)return;
  if(rich.composing)return;
- if(key==='focusBody'){rich.openFocus();return;}
+ if(key==='focusBody'){rich.openFocus(field);return;}
+ const richKey=template.panels[key]?.richKey;
+ if(richKey){rich.open(richKey);return;}
  if(key==='typography')document.activeElement?.blur();
- if(key==='body'){rich.open();return;}
+ if(key==='body'){rich.open(field);return;}
  if(rich.active)rich.finish();
  if(immersive)return;
  if(nested&&panel&&panel!==key)trail.push(panel);else if(!nested)trail=[];

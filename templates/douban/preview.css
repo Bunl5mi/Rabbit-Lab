@@ -46,11 +46,16 @@
 .db-page .db-user-meta .db-stars{width:72px;height:15px}
 .db-page .db-user-meta .db-stars>div>svg{width:72px;height:15px}
 .db-page .db-body{margin-top:12px;color:var(--main-text);font-size:15px;font-weight:400;line-height:1.78;letter-spacing:normal;text-align:left;overflow-wrap:anywhere}
-.db-page .db-body p{margin:0;padding:0;font:inherit;letter-spacing:inherit;text-align:inherit}
-.db-page .db-body p+p{margin-top:var(--db-gap,.55em)}
+.db-page .db-body>div,.db-page .db-body>p{margin:0;padding:0;font:inherit;letter-spacing:inherit;text-align:inherit;white-space:pre-wrap;min-height:1em}
+.db-page .db-body>:is(div,p)+:is(div,p){margin-top:var(--db-gap,.55em)}
+.db-page .db-body :is(b,strong){font-weight:700}
+.db-page .db-body :is(i,em){font-style:italic}
+.db-page .db-body u{text-decoration:underline}
+.db-page .db-body :is(s,strike,del){text-decoration:line-through}
+#studio:not(.immersive) .db-page .db-body[contenteditable=true]{min-height:1.78em;white-space:pre-wrap}
 .db-page .db-footer{margin:18px 0 0;padding:0;color:var(--secondary-text);font-size:11px;font-weight:400;line-height:1.6;text-align:right;overflow-wrap:anywhere}
 #studio:not(.immersive) .db-page .db-art-frame.empty:after{content:'＋ 选择图片';display:flex;align-items:center;justify-content:center;position:absolute;inset:0;font-size:12px;font-weight:400;color:var(--secondary-text);opacity:.75}
-#studio:not(.immersive) .db-page .db-body.empty:after{content:'点击输入评价正文';font-size:14px;opacity:.4}
+#studio:not(.immersive) .db-page .db-body.empty:not(:focus):before{content:'点击输入评价正文';font-size:14px;opacity:.4;pointer-events:none;position:absolute;left:0;top:0}
 #studio:not(.immersive) .db-page [data-edit].selected{outline:1px dashed rgba(128,128,128,.5);outline-offset:3px}
 .db-editor{padding:2px 0 12px}
 .db-editor .db-choice,.db-editor .db-actions{display:flex;gap:8px;margin:10px 0 16px}
@@ -76,4 +81,4 @@
 .db-editor .db-color-line input[type=color]{padding:3px;appearance:none;-webkit-appearance:none}
 .db-editor .db-color-line input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 .db-editor .db-color-line input[type=color]::-webkit-color-swatch{border:0}
-.db-text-editor textarea{width:100%;min-height:200px;font-size:16px;line-height:1.7}
+

@@ -25,26 +25,10 @@ export function renderContent(root,api){
    fromLanguage:d.toLanguage.trim()||'Russian',
    toLanguage:d.fromLanguage.trim()||'Chinese (Mandarin, Simplified)',
    sourceText:d.resultText,
-   resultText:d.sourceText
+   sourceHtml:d.resultHtml||'',
+   resultText:d.sourceText,
+   resultHtml:d.sourceHtml||''
   });
   api.toast('已交换语言与文字');
  }));
-}
-export function textPanel(side){
- return (root,api)=>{
-  const source=side==='source';
-  const key=source?'sourceText':'resultText';
-  const language=source?'fromLanguage':'toLanguage';
-  root.className='tr-editor';
-  renderFields(root,[
-   {type:'text',key:language,label:source?'原文语言':'译文语言'},
-   {type:'textarea',key,label:source?'原文内容':'译文内容'}
-  ],api.read(),api.change,api.open);
-  const input=root.querySelector('textarea');
-  if(input){
-   input.placeholder=source?'输入原文……':'输入译文……';
-   input.setAttribute('aria-label',source?'原文内容':'译文内容');
-  }
-  root.append(button(source?'切换到译文':'切换到原文',()=>api.open(source?'result':'source')));
- };
 }

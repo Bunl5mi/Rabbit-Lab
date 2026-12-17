@@ -35,7 +35,7 @@ export function scorePanel(root,api){
 }
 export function reviewPanel(root,api){
  const movie=api.read().format==='movie';
- root.append(link('头像与昵称','user',api),link('日期与状态','date',api),link('个人星级','stars',api),link(movie?'编辑影评':'编辑书评','reviewText',api),link('底部标记文字','footer',api));
+ root.append(link('头像与昵称','user',api),link('日期与状态','date',api),link('个人星级','stars',api),link(movie?'编辑影评':'编辑书评','reviewText',api),link('专注编辑正文','focusBody',api),link('底部标记文字','footer',api));
 }
 export function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 export function datePanel(root,api){
@@ -58,13 +58,6 @@ export function starPanel(root,api){
  }
  sync();fields(root,[range('stars','个人评分 · 0–5 星',0,5,.5)],api,(key,value,merge)=>{api.change(key,Math.round(value*2)/2,merge);sync();});
  root.append(node('p','hint','点击星星设置整星，再点一次设为半星。也可以使用下方滑块。'));
-}
-export function reviewText(root,api){
- root.className='db-editor db-text-editor';
- const movie=api.read().format==='movie';
- const box=fields(root,[{type:'textarea',key:'body',label:movie?'影评正文':'书评正文'}],api);
- const input=box.querySelector('textarea');input.placeholder='在这里写下你的'+(movie?'影评':'书评')+'……';
- root.append(link('正文排版','typography',api));
 }
 export function footerPanel(root,api){
  const box=fields(root,[text('footer','底部标记文字')],api);

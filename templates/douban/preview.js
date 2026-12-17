@@ -4,6 +4,7 @@ import {applyPageHeight} from '../../studio/ui/page.js';
 import {activePalette} from './palette.js';
 import {stars,brand} from './graphics.js';
 import {today} from './editor.js';
+import {fillRichBody} from '../../studio/ui/rich-editor.js';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(n,key,field,label){n.dataset.edit=key;if(field)n.dataset.field=field;n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-label',label||'编辑');n.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===n){e.preventDefault();n.click();}};return n;}
 function round(n,r,s){n.dataset.dbRadius=String(r);n.dataset.dbSmoothing=String(s);n.style.borderRadius=r+'px';return n;}
@@ -54,14 +55,13 @@ function renderReview(d,movie){
  const status=edit(el('span','db-status',d.status.trim()||(movie?'看过':'读过')),'date','status','编辑状态');
  const personal=edit(stars(d.stars*20,'个人评分 '+d.stars+' 星'),'stars','stars','编辑个人星级');
  meta.append(time,status,personal);user.append(meta);header.append(avatar,user);
- const body=edit(el('div','db-body'),'reviewText','body','编辑评价正文');
+ const body=el('div','db-body');
+ body.dataset.edit='body';body.dataset.richKey='body';body.dataset.field='body';
+ body.tabIndex=0;body.setAttribute('role','textbox');body.setAttribute('aria-multiline','true');body.setAttribute('aria-label',movie?'影评正文':'书评正文');
  body.style.fontSize=d.size+'px';body.style.fontWeight=String(closestWeight(d.font,d.weight));
  body.style.lineHeight=String(d.line);body.style.letterSpacing=d.tracking+'px';body.style.textAlign=d.align;
  body.style.setProperty('--db-gap',d.gap+'em');
- const value=String(d.body||'').replace(/\r\n?/g,'\n');
- if(value.trim()){
-  for(const line of value.split('\n')){const p=el('p');if(line.trim())p.textContent=line;else p.append(el('br'));body.append(p);}
- }else body.classList.add('empty');
+ fillRichBody(body,d);
  const footer=edit(el('p','db-footer',d.footer.trim()||(movie?'在豆瓣标记了56部影视':'在豆瓣标记了56本图书')),'footer','footer','编辑底部文字');
  review.append(header,body,footer);shadow.append(review);return shadow;
 }
@@ -85,7 +85,10 @@ export function tick(root,d){
  const time=root.querySelector('.db-date');const date=today();
  if(time&&time.textContent!==date)time.textContent=date;
 }
+export function refreshRich(page){refresh(page);}
 export async function prepareExport(page){
  if(document.fonts)await document.fonts.ready;
+ const body=page.querySelector('.db-body');
+ if(body){body.classList.remove('rich-size-guard');body.removeAttribute('contenteditable');}
  refresh(page);
 }

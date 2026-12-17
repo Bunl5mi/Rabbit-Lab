@@ -2,6 +2,7 @@ import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {applySquircle} from '../../studio/core/squircle.js';
 import {applyPageHeight} from '../../studio/ui/page.js';
 import {bottomImage} from './assets.js';
+import {fillRichBody} from '../../studio/ui/rich-editor.js';
 const closeIcon=`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 6L18 18M18 6L6 18'/></svg>`;
 const playIcon=`<svg viewBox='0 0 256 256' stroke-width='14' stroke-linejoin='round' aria-hidden='true'><path d='M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z'/></svg>`;
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;}
@@ -11,42 +12,40 @@ function editable(node,key,label,field){
  node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click();}};
  return node;
 }
-function paragraphs(node,value){
- for(const text of String(value||'').replace(/\r\n?/g,'\n').split(/\n+/)){
-  if(!text.trim())continue;
-  node.append(el('div','tr-paragraph',text.trim()));
- }
- if(!node.childNodes.length)node.classList.add('empty');
-}
 function makeBlock(d,side,language){
  const source=side==='source';
  const block=el('div','tr-block'+(source?'':' secondary'));
  const label=editable(el('div','tr-label',language),'languages',source?'原文语言':'译文语言',source?'fromLanguage':'toLanguage');
  const row=el('div','tr-row');
- const text=editable(el('div','tr-text'),side,source?'编辑原文':'编辑译文',side+'Text');
+ const text=el('div','tr-text');
+ text.dataset.edit='body';text.dataset.richKey=side+'Text';text.dataset.field=side+'Text';
+ text.tabIndex=0;text.setAttribute('role','textbox');text.setAttribute('aria-multiline','true');text.setAttribute('aria-label',source?'原文编辑':'译文编辑');
  const size=Number(d[side+'Size'])||23;
  text.dataset.baseSize=String(size);text.dataset.shrink=d[side+'Shrink']===false?'0':'1';
  text.style.fontSize=size+'px';text.style.fontWeight=String(closestWeight(d.font,d.weight));
  text.style.lineHeight=String(d[side+'Line']);text.style.textAlign=d[side+'Align'];
  text.style.letterSpacing=d[side+'Tracking']+'px';text.style.setProperty('--tr-gap',d[side+'Gap']+'em');
- paragraphs(text,d[side+'Text']);
+ fillRichBody(text,{body:d[side+'Text'],bodyHtml:d[side+'Html']||''});
  const play=el('span','tr-play');play.setAttribute('aria-hidden','true');play.innerHTML=playIcon;
  row.append(text,play);block.append(label,row);return block;
 }
 function fitText(page){
  for(const text of page.querySelectorAll('.tr-text[data-base-size]')){
   const base=Number(text.dataset.baseSize)||23;
-  text.style.fontSize=base+'px';
-  if(text.dataset.shrink!=='1'||!text.clientWidth||!text.textContent)continue;
-  const css=getComputedStyle(text);
-  const probe=document.createElement('span');
-  probe.style.cssText='position:fixed;left:-99999px;top:-99999px;visibility:hidden;pointer-events:none;white-space:nowrap;width:max-content;max-width:none;padding:0;margin:0;';
-  probe.style.fontFamily=css.fontFamily;probe.style.fontWeight=css.fontWeight;
-  probe.style.fontStyle=css.fontStyle;probe.style.letterSpacing=css.letterSpacing;
-  probe.style.fontSize=base+'px';probe.textContent=text.textContent;
-  document.body.append(probe);
-  const measured=probe.getBoundingClientRect().width;probe.remove();
-  if(measured>text.clientWidth)text.style.fontSize=Math.max(12,base-6)+'px';
+  let size=base;
+  if(text.dataset.shrink==='1'&&text.clientWidth&&text.textContent){
+   const css=getComputedStyle(text);
+   const probe=document.createElement('span');
+   probe.style.cssText='position:fixed;left:-99999px;top:-99999px;visibility:hidden;pointer-events:none;white-space:nowrap;width:max-content;max-width:none;padding:0;margin:0;';
+   probe.style.fontFamily=css.fontFamily;probe.style.fontWeight=css.fontWeight;
+   probe.style.fontStyle=css.fontStyle;probe.style.letterSpacing=css.letterSpacing;
+   probe.style.fontSize=base+'px';probe.textContent=text.textContent;
+   document.body.append(probe);
+   const measured=probe.getBoundingClientRect().width;probe.remove();
+   if(measured>text.clientWidth)size=Math.max(12,base-6);
+  }
+  if(text.style.fontSize!==size+'px')text.style.fontSize=size+'px';
+  if(text.classList.contains('rich-size-guard'))text.style.setProperty('--rich-display-size',size+'px');
  }
 }
 function refresh(page){
@@ -85,6 +84,10 @@ export function render(root,d){
   root.rabbitTranslateFontCleanup=stop;
  }
 }
+export function refreshRich(page){refresh(page);}
 export function prepareExport(page){
+ for(const node of page.querySelectorAll('.tr-text')){
+  node.classList.remove('rich-size-guard');node.removeAttribute('contenteditable');
+ }
  refresh(page);
 }

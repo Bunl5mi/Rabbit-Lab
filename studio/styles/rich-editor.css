@@ -46,6 +46,12 @@
 #studio.rich-keyboard #rich-toolbar{padding-bottom:5px}
 @media(max-width:365px){#rich-toolbar{padding-left:3px;padding-right:3px}#rich-toolbar button{font-size:15px;flex-basis:33px;min-width:33px}#rich-toolbar #rich-done{flex-basis:38px;min-width:38px}}
 @media(min-width:440px){#rich-toolbar button{flex-basis:40px}#rich-toolbar{padding-inline:12px}}
+#paper :is(.db-body,.tr-text)[contenteditable=true]{cursor:text;outline:none;position:relative;pointer-events:auto;touch-action:auto;caret-color:currentColor;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:anywhere;word-break:normal}
+#paper :is(.db-body,.tr-text)[contenteditable=true] *{-webkit-user-select:text;user-select:text;touch-action:auto;-webkit-touch-callout:default}
+#paper :is(.db-body,.tr-text)[contenteditable=true]:focus{outline:1px dashed rgba(128,128,128,.28);outline-offset:3px}
+#paper :is(.db-body,.tr-text)[contenteditable=true]:focus::before,#paper :is(.db-body,.tr-text)[contenteditable=true]:focus::after{content:none!important}
+#paper :is(.db-body,.tr-text)[contenteditable=true]>div,#paper :is(.db-body,.tr-text)[contenteditable=true]>p{min-height:1em}
+#studio.immersive :is(.db-body,.tr-text){outline:none!important;cursor:default!important}
 #paper [data-edit=body].rich-size-guard[contenteditable=true]{font-size:var(--rich-edit-base,16px)!important}
 #paper [data-edit=body].rich-size-guard[contenteditable=true]>div,#paper [data-edit=body].rich-size-guard[contenteditable=true]>p{font-size:var(--rich-display-size,16px)}
 #paper [data-edit=body].rich-size-guard[contenteditable=true]>div+div,#paper [data-edit=body].rich-size-guard[contenteditable=true]>p+p{margin-top:var(--rich-display-gap,.55em)}

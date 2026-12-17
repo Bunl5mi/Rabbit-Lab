@@ -26,8 +26,12 @@
 .tr-page .tr-text{min-width:0;min-height:1.3em;flex:1;color:var(--tr-text);font-size:23px;font-weight:600;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
 .tr-page .tr-block.secondary .tr-text{color:var(--tr-secondary)}
 .tr-page.dark:not(.native) .tr-block.secondary .tr-text{color:#fff}
-.tr-page .tr-paragraph{display:block;margin:0;padding:0;line-height:inherit}
-.tr-page .tr-paragraph+.tr-paragraph{margin-top:var(--tr-gap,.45em)}
+.tr-page .tr-text>div,.tr-page .tr-text>p{display:block;margin:0;padding:0;line-height:inherit;white-space:pre-wrap;letter-spacing:inherit;min-height:1em}
+.tr-page .tr-text>:is(div,p)+:is(div,p){margin-top:var(--tr-gap,.45em)}
+.tr-page .tr-text :is(b,strong){font-weight:700}
+.tr-page .tr-text :is(i,em){font-style:italic}
+.tr-page .tr-text u{text-decoration:underline}
+.tr-page .tr-text :is(s,strike,del){text-decoration:line-through}
 .tr-page .tr-play{width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:var(--tr-play);display:flex;align-items:center;justify-content:center}
 .tr-page .tr-play svg{display:block;width:12px;height:12px;fill:var(--tr-triangle);stroke:var(--tr-triangle)}
 .tr-page .tr-block.secondary .tr-play{background:var(--tr-secondary)}
@@ -38,8 +42,8 @@
 .tr-page .tr-asset-failed{visibility:hidden}
 #studio:not(.immersive) .tr-page .tr-bottom.tr-missing:after{content:'素材加载失败，请刷新重试';display:block;color:var(--tr-secondary);font-size:12px;margin:15px 0}
 #studio:not(.immersive) .tr-page .tr-bottom.tr-missing img{display:none}
-#studio:not(.immersive) .tr-page .tr-text.empty:before{content:'点击输入文字';font-size:14px;opacity:.45}
+#studio:not(.immersive) .tr-page .tr-text.empty:not(:focus):before{content:'点击输入文字';font-size:14px;opacity:.45;pointer-events:none;position:absolute;top:0;left:0}
 .tr-page [data-edit]{outline-offset:3px}
 #studio:not(.immersive) .tr-page [data-edit].selected{outline:1px dashed #8e8e9366}
-.tr-editor textarea{min-height:145px;line-height:1.65;font-size:16px}
+
 
