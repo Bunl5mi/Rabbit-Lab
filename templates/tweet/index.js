@@ -44,6 +44,6 @@ export default {
   appearance:{title:'外观',fields:[toggle('dark','深色模式'),toggle('showBottom','显示底部回复栏'),{...text('replyText','底部回复文字'),visibleWhen:{showBottom:true}}]},
   bottom:{title:'底部回复栏',fields:[toggle('showBottom','显示底部回复栏'),{...text('replyText','回复文字'),visibleWhen:{showBottom:true}}]},
   page:{title:'页面',fields:[range('height','页面最小高度 · px',320,1200,10),{type:'hint',label:'页面会随正文自动延伸，底部的缩放按钮只改变工作室内的显示大小。'}]},
-  more:{title:'更多',fields:[link('专注编辑正文','focusBody'),link('账号与角色库','account'),link('翻译提示','translation'),link('发布时间','meta'),link('互动数据','metrics'),{type:'hint',label:'点正文直接输入。选中文字可修改局部格式，Aa 调整整篇正文。'}]}
+  more:{title:'更多',fields:[link('专注编辑正文','focusBody'),{type:'hint',label:'账号、翻译、图片、评论、时间和互动数据都在「组件」中管理。点正文直接输入，Aa 调整整篇正文。'}]}
  }
 };

@@ -234,10 +234,31 @@ export function createRichEditor(api){
   b.addEventListener('pointerdown',e=>{remember();e.preventDefault();});
   b.addEventListener('mousedown',e=>e.preventDefault());
   b.addEventListener('click',()=>{
-   if(!editor||composing)return;if(!valid(saved)||saved.collapsed){api.toast('请先选中需要修改的文字');return;}
-   const r=saved.cloneRange();focusEditor();const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
-   let ok=false;try{document.execCommand('styleWithCSS',false,false);ok=document.execCommand(b.dataset.richCmd,false,null);}catch(e){}
-   if(!ok){api.toast('当前浏览器未能应用格式');return;}modified=true;sync(false);remember();
+   if(!editor||composing)return;
+   if(!valid(saved)){api.toast('请先点击正文中的编辑位置');return;}
+   const command=b.dataset.richCmd;
+   const r=saved.cloneRange();
+   if(r.collapsed&&command==='removeFormat'){
+    api.toast('请先选中文字再清除格式');
+    return;
+   }
+   focusEditor();
+   const sel=window.getSelection();
+   sel.removeAllRanges();
+   sel.addRange(r);
+   let ok=false;
+   try{
+    document.execCommand('styleWithCSS',false,false);
+    ok=document.execCommand(command,false,null);
+   }catch(e){}
+   if(!ok){api.toast('当前浏览器未能应用格式');return;}
+   if(r.collapsed){
+    remember();
+    return;
+   }
+   modified=true;
+   sync(false);
+   remember();
   });
  }
  $('rich-done').onclick=()=>finish();
