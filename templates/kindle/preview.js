@@ -2,7 +2,7 @@ import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {kindleTextures} from './assets.js';
 import {currentTime,pageText,progressText} from './model.js';
 import {fillKindle,placeholders} from './rich.js';
-import {startKindleMaterial,stopKindleMaterial,composeKindlePaper} from './material-export.js?shared=134';
+import {startKindleMaterial,stopKindleMaterial,composeKindlePaper} from './material-export.js?shared=136';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(node,key,label,field=''){
  node.dataset.edit=key;if(field)node.dataset.field=field;node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',label);

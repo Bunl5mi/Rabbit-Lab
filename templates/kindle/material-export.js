@@ -20,6 +20,48 @@ function noise(scale){
  const task=load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml)).catch(error=>{noiseImages.delete(scale);throw error;});
  noiseImages.set(scale,task);return task;
 }
+const safeTiles=new Map();
+function securityFailure(error){
+ return error?.name==='SecurityError'||/operation is insecure|tainted|origin.clean/i.test(String(error?.message||''));
+}
+function readable(canvas){
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('无法读取 Kindle 材质画布');
+ try{ctx.getImageData(0,0,1,1);return true;}
+ catch(error){if(securityFailure(error))return false;throw error;}
+}
+function safeNoise(scale){
+ if(safeTiles.has(scale))return safeTiles.get(scale);
+ const side=180*scale;
+ const tile=document.createElement('canvas');tile.width=side;tile.height=side;
+ const ctx=tile.getContext('2d');
+ if(!ctx)throw new Error('无法建立备用纸张颗粒');
+ const image=ctx.createImageData(side,side);
+ let seed=190731;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const grids=[72,144,288].map(size=>{
+  const values=new Float32Array(size*size);
+  for(let i=0;i<values.length;i++)values[i]=random()-.5;
+  return {size,values};
+ });
+ function sample(grid,x,y){
+  const n=grid.size,a=grid.values;
+  const u=x*n/side,v=y*n/side;
+  const ix=Math.floor(u),iy=Math.floor(v);
+  let fx=u-ix,fy=v-iy;
+  fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const x0=ix%n,x1=(ix+1)%n,y0=(iy%n)*n,y1=((iy+1)%n)*n;
+  return (a[y0+x0]*(1-fx)+a[y0+x1]*fx)*(1-fy)+(a[y1+x0]*(1-fx)+a[y1+x1]*fx)*fy;
+ }
+ for(let y=0;y<side;y++){
+  for(let x=0;x<side;x++){
+   const i=(y*side+x)*4;
+   const v=128+sample(grids[0],x,y)*75+sample(grids[1],x,y)*53+sample(grids[2],x,y)*31;
+   image.data[i]=v;image.data[i+1]=v;image.data[i+2]=v;image.data[i+3]=128;
+  }
+ }
+ ctx.putImageData(image,0,0);safeTiles.set(scale,tile);return tile;
+}
 function bounds(screen){
  const style=getComputedStyle(screen);
  const width=parseFloat(style.width)||screen.clientWidth;
@@ -78,7 +120,7 @@ function cover(ctx,image,w,h,opacity,blend){
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.drawImage(image,(w-dw)/2,(h-dh)/2,dw,dh);ctx.restore();
 }
-async function build(page,data,s,signal){
+async function build(page,data,s,signal,safe=false,log=()=>{}){
  check(signal);
  const screen=page.querySelector('.kd-screen');
  if(!screen)throw new Error('未找到 Kindle 屏幕');
@@ -96,7 +138,8 @@ async function build(page,data,s,signal){
   if(!texture.naturalWidth)throw new Error('硫酸纸原图无效');
  }
  const strength=Math.max(0,Math.min(.25,Number(data.screenGrain)/100||0));
- const tile=strength>0?await noise(s):null;
+ const tile=strength>0?(safe?safeNoise(s):await noise(s)):null;
+ if(safe&&tile)log('✓ 已生成本地 Canvas 备用分形颗粒');
  check(signal);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  try{
@@ -110,7 +153,15 @@ async function build(page,data,s,signal){
    if(!pattern)throw new Error('无法生成原版分形颗粒');
    ctx.fillStyle=pattern;ctx.fillRect(0,0,w,h);ctx.restore();
   }
-  if(needed)cover(ctx,texture,w,h,Number(data.opacity)/100,data.texture==='custom'?data.blend:'multiply');
+  if(safe&&!readable(canvas))throw new Error('本地基础纸张画布不可读取');
+  if(needed){
+   if(safe&&!/^data:image\/(png|jpeg|jpg|webp|gif|avif);/i.test(texture.getAttribute('src')||''))throw new Error('硫酸纸未转换为本地内嵌图片');
+   cover(ctx,texture,w,h,Number(data.opacity)/100,data.texture==='custom'?data.blend:'multiply');
+   if(safe){
+    if(!readable(canvas))throw new Error('硫酸纸绘制后画布不可读取');
+    log('✓ 内嵌硫酸纸绘制及像素读取正常');
+   }
+  }
   check(signal);
   return {canvas,key,w,h,s};
  }catch(error){canvas.width=1;canvas.height=1;throw error;}
@@ -179,7 +230,7 @@ function frameOutline(ctx,w,h,s,pad){
  ctx.save();ctx.translate(pad,pad);
  ctx.beginPath();rounded(ctx,-s,0,w+2*s,h+1.35*s,5*s);rounded(ctx,0,0,w,h,4*s);
  ctx.fillStyle='rgba(255,255,255,.045)';ctx.fill('evenodd');
- ctx.beginPath();rounded(ctx,-s,-s,w+2*s,h+2*s,5*s);rounded(ctx,0,0,w,h,4*s);
+ ctx.beginPath();rounded(ctx,-s,-s,w+2*s,h+2*s,5*s);rounded(ctx,0,.32*s,w,h-.32*s,4*s);
  ctx.fillStyle='rgba(3,4,3,.96)';ctx.fill('evenodd');
  ctx.restore();
 }
@@ -255,7 +306,39 @@ export async function composeKindlePaper(page,{scale=1,data,signal,log=()=>{},or
  log('纸张纹理：'+data.texture+' · '+data.opacity+'%');
  log('分形颗粒：'+data.screenGrain+'%');
  let src;
- try{src=await encode(item.canvas);}finally{if(!shared)release(item);}
+ log('--- LAB 13.6 · Kindle 画布读取检查 ---');
+ try{
+  try{
+   check(signal);
+   if(!readable(item.canvas)){
+    const error=new Error('预览材质画布不可读取');error.name='SecurityError';throw error;
+   }
+   log('✓ 原始纸张画布允许读取');
+   log('正在编码高清纸张…');
+   src=await encode(item.canvas);
+   log('✓ 原始高清纸张编码完成');
+  }catch(error){
+   check(signal);
+   if(!securityFailure(error))throw error;
+   log('! 原始纸张画布受到浏览器读取限制');
+   log('正在使用内嵌硫酸纸与本地颗粒重建独立画布…');
+   if(!shared){release(item);item=null;}
+   let fallback;
+   try{
+    fallback=await build(page,data,s,signal,true,log);
+    check(signal);
+    if(!readable(fallback.canvas))throw new Error('备用纸张画布不可读取');
+    log('✓ 独立材质画布允许读取');
+    src=await encode(fallback.canvas);
+    log('✓ 独立高清纸张编码完成');
+   }catch(next){
+    check(signal);
+    log('× 备用材质合成：'+next.name+' · '+next.message);
+    if(securityFailure(next))throw new Error('浏览器仍然限制备用纸张画布读取');
+    throw next;
+   }finally{release(fallback);}
+  }
+ }finally{if(!shared)release(item);}
  check(signal);
  const image=await load(src);
  if(image.naturalWidth!==w||image.naturalHeight!==h)throw new Error('高清纸张像素尺寸不一致');
@@ -263,6 +346,14 @@ export async function composeKindlePaper(page,{scale=1,data,signal,log=()=>{},or
  image.className='kd-export-paper';image.alt='';image.draggable=false;image.loading='eager';image.decoding='sync';image.setAttribute('aria-hidden','true');
  screen.querySelectorAll('img.kd-texture').forEach(node=>node.remove());
  screen.prepend(image);activate(page);
- await composeKindleFrame(page,screen,s,signal,log);
+ log('✓ 高清纸张图片已完成解码');
+ log('正在准备屏幕实体边框…');
+ try{await composeKindleFrame(page,screen,s,signal,log);}
+ catch(error){
+  check(signal);
+  log('× 实体边框合成：'+error.name+' · '+error.message);
+  if(securityFailure(error))throw new Error('浏览器限制实体边框画布读取');
+  throw error;
+ }
  log('✓ 共用高清纸张已嵌入');
 }
