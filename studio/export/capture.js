@@ -1,3 +1,5 @@
+import {prepareExportFonts} from './fonts.js';
+
 const NS='http://www.w3.org/2000/svg';
 const XHTML='http://www.w3.org/1999/xhtml';
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -323,13 +325,16 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  shell.append(style,magnifier);foreign.append(shell);svg.append(foreign);
  log('渲染方式：'+(scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
  const xml=new XMLSerializer().serializeToString(svg);
- if(xml.length>24000000)throw new Error('嵌入资源过大，请减少图片数量后测试');
+ log('SVG 序列化长度：'+(xml.length/1000000).toFixed(2)+' M 字符');
+ if(xml.length>24000000)throw new Error('字体与图片的合计体积过大，请减少图片或改用较轻量的字体');
  const probes=collectIconProbes(holder,width,height,scale);
  log('✓ SVG 成品已构建');
  log('可见互动图标检测点：'+probes.length+' 个');
+ const hasEmbeddedFonts=css.includes('@font-face');
  let image=await decodeExportSvg(xml,1,signal);
  log('SVG 实际解码尺寸：'+image.naturalWidth+' × '+image.naturalHeight);
- await delay(450);
+ await delay(hasEmbeddedFonts?850:450);
+ if(signal.aborted)throw new Error('已取消');
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  try{
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('手机无法创建图片画布');
@@ -403,7 +408,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const fixed=!!original.querySelector('[data-page-scroll]');
  const scroll=original.querySelector('[data-page-scroll]');
  const scale=[1,2,3].includes(Number(multiplier))?Number(multiplier):1;
- log('导出实验：08.6 · 素材绘制检测与自动重试');
+ log('导出实验：LAB 09 · 按需字体嵌入与高清渲染');
  log('清晰度：'+scale+'×');
  if(scale>1&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
  log('模板：'+template.name);
@@ -418,8 +423,11 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  if(!diagnostics.canvas||!diagnostics.svg)throw new Error('浏览器基础绘制检测失败');
  if(!diagnostics.html||!diagnostics.text)log('! 当前浏览器的 SVG 内嵌 HTML 渲染可能受限');
  if(!diagnostics.png)log('! 当前浏览器的内嵌 PNG 绘制可能受限');
- if(data.font&&data.font!=='system')log('! 当前为自定义字体，实验版未嵌入字体文件，可能回退');
  progress('正在准备字体与资源…');
+ const fontCSS=await prepareExportFonts({
+  root:original,key:data.font||'system',log,progress,signal
+ });
+ if(signal.aborted)throw new Error('已取消');
  if(document.fonts){
   await timeout(document.fonts.ready,10000,'字体加载超时');
   log('✓ 浏览器字体加载队列已完成');
@@ -443,7 +451,9 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const clone=prepareClone(original,full);
  const {host,holder}=createStage(width,clone);
  try{
-  const css=readStyles(log,template.id);
+  const baseCSS=readStyles(log,template.id);
+  const css=fontCSS?fontCSS+'\n'+baseCSS:baseCSS;
+  if(fontCSS)log('✓ 字体声明已加入成品 SVG 样式');
   const imgs=Array.from(clone.querySelectorAll('img'));
   const cache=new Map();let ok=0,failed=0,skipped=0;
   const jobs=[];
