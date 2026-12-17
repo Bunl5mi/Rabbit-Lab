@@ -23,8 +23,10 @@ export function createState(id,defaults,onStatus){
  function set(k,v,merge=false){
   if(!Object.hasOwn(defaults,k)||Object.is(data[k],v))return;
   const now=Date.now();
-  if(!merge||lastKey!==k||now-lastTime>700){past.push({...data});if(past.length>40)past.shift();}
-  lastKey=merge?k:'';lastTime=now;future=[];data={...data,[k]:v};queue();
+  const gesture=typeof merge==='symbol';
+  const group=gesture?merge:merge?k:'';
+  if(!group||lastKey!==group||(!gesture&&now-lastTime>700)){past.push({...data});if(past.length>40)past.shift();}
+  lastKey=group;lastTime=now;future=[];data={...data,[k]:v};queue();
  }
  function setBody(body,bodyHtml,merge=false){
   if(!Object.hasOwn(defaults,'bodyHtml'))return;

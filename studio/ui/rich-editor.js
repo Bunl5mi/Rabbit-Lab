@@ -94,7 +94,7 @@ export function createRichEditor(api){
   modified=true;sync(false);remember();
  }
  function updateMode(){
-  bench.hidden=!editor;studio.classList.toggle('rich-active',!!editor);studio.classList.toggle('rich-drawer',mode==='drawer');studio.classList.toggle('rich-focus',mode==='focus');
+  bench.hidden=!editor;studio.classList.toggle('rich-active',!!editor);studio.classList.toggle('rich-focus',mode==='focus');
   $('rich-collapse').textContent=mode==='focus'?'返回':'收起';$('rich-expand').hidden=mode==='focus';
   api.layout();api.viewport();
  }
@@ -111,13 +111,13 @@ export function createRichEditor(api){
  }
  function prepare(){
   const node=paper.querySelector('[data-edit=body]');if(!node)return;
-  const enabled=!api.immersive()&&api.data().editMode!=='drawer';
+  const enabled=!api.immersive();
   if(enabled){if(!node.isContentEditable)node.contentEditable='true';node.setAttribute('inputmode','text');node.spellcheck=false;}else{node.removeAttribute('contenteditable');node.removeAttribute('inputmode');}
   node.tabIndex=api.immersive()?-1:0;
  }
- function open(){begin(api.data().editMode==='drawer'?'drawer':'inline');}
+ function open(){begin('inline');}
  let bodyTouch=null;
- function inlineEnabled(){return !api.immersive()&&api.data().editMode!=='drawer'&&(!editor||mode==='inline');}
+ function inlineEnabled(){return !api.immersive()&&(!editor||mode==='inline');}
  function caretAtPoint(node,x,y){
   try{
    let r=null;
@@ -175,7 +175,7 @@ export function createRichEditor(api){
   const node=e.target.closest('[data-edit=body]');
   if(api.immersive()||!node)return;
   e.stopPropagation();
-  if(api.data().editMode==='drawer'){if(!editor)open();else if(mode==='drawer')focusEditor();return;}
+
   if(!inlineEnabled()||composing)return;
   if(editor===node&&document.activeElement===node){remember();return;}
   if(e.detail)startInlineAt(node,e.clientX,e.clientY);else open();
@@ -193,8 +193,8 @@ export function createRichEditor(api){
   });
  }
  $('rich-done').onclick=()=>finish();
- $('rich-type').onclick=()=>{finish();api.openPanel('typography');};
+ $('rich-type').onclick=()=>{if(composing)return;finish();api.openPanel('typography');};
  $('rich-expand').onclick=()=>{if(composing)return;previousMode=mode;begin('focus');};
  $('rich-collapse').onclick=()=>{if(composing)return;if(mode==='focus')begin(previousMode);else finish();};
- return {prepare,open,finish,flush:()=>sync(false,true),get active(){return !!editor;},get composing(){return composing;}};
+ return {prepare,open,openFocus:()=>{previousMode='inline';begin('focus');},finish,flush:()=>sync(false,true),get active(){return !!editor;},get composing(){return composing;}};
 }

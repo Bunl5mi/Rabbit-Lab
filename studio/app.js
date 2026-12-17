@@ -1,3 +1,4 @@
+import {renderTypography,bindGrip} from './ui/typography.js';
 import {createRichEditor} from './ui/rich-editor.js';
 import {templates} from './registry.js';
 import {createState} from './core/state.js';
@@ -19,10 +20,20 @@ function layout(){
  paper.style.width=template.width+'px';paper.style.transform='scale('+scale+')';
  wrap.style.width=Math.ceil(template.width*scale)+'px';wrap.style.height=Math.ceil(paper.offsetHeight*scale)+'px';
  $('zoom-value').textContent=Math.round(zoom*100)+'%';$('zoom-out').disabled=zoom<=0.5;$('zoom-in').disabled=zoom>=1.5;
+ revealBody();
 }
 function requestLayout(){if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);}
+const typeTab={index:0};
+bindGrip($('sheet-grip'),sheet,studio,requestLayout);
+function revealBody(){
+ if(panel!=='typography'||!stage.clientHeight)return;
+ const body=paper.querySelector('[data-edit=body]');if(!body)return;
+ const a=body.getBoundingClientRect(),b=stage.getBoundingClientRect();
+ if(a.bottom<b.top+12||a.top>b.bottom-32)stage.scrollTop+=a.top-b.top-12;
+ else if(a.height<=b.height-24){if(a.bottom>b.bottom-12)stage.scrollTop+=a.bottom-b.bottom+12;else if(a.top<b.top+12)stage.scrollTop+=a.top-b.top-12;}
+}
 function markSelection(){
- paper.querySelectorAll('[data-edit]').forEach(node=>node.classList.toggle('selected',!immersive&&node.dataset.edit===panel));
+ paper.querySelectorAll('[data-edit]').forEach(node=>node.classList.toggle('selected',!immersive&&node.dataset.edit===(panel==='typography'?'body':panel)));
  dock.querySelectorAll('button').forEach(node=>node.classList.toggle('active',node.dataset.panel===(trail[0]||panel)));
 }
 function draw(){
@@ -33,24 +44,28 @@ function draw(){
  markSelection();requestLayout();
 }
 function change(key,value,merge){state.set(key,value,merge);draw();}
-function closeSheet(){panel='';trail=[];sheet.hidden=true;content.replaceChildren();markSelection();requestLayout();}
+function closeSheet(){panel='';trail=[];sheet.hidden=true;sheet.classList.remove('type-open');content.replaceChildren();markSelection();requestLayout();}
 function drawPanel(){
  if(!panel)return;
- sheet.hidden=false;content.scrollTop=0;
+ sheet.classList.toggle('type-open',panel==='typography'&&!!template.panels[panel]?.tabs);sheet.hidden=false;content.scrollTop=0;
  $('sheet-back').innerHTML=icon(trail.length?'back':'close');
  if(panel==='templates'){
   $('sheet-title').textContent='选择模板';content.replaceChildren();
   for(const item of templates.values()){const b=document.createElement('button');b.className='action-row';b.textContent=item.name;if(item===template)b.insertAdjacentHTML('beforeend',icon('check'));b.onclick=()=>{if(item!==template)activate(item);else closeSheet();};content.append(b);}
-  const note=document.createElement('p');note.className='hint';note.textContent='LAB 02 · 就地编辑体验。其他模板将在后续测试中加入。';content.append(note);
+  const note=document.createElement('p');note.className='hint';note.textContent='点正文直接写字，点排版调整整篇正文。';content.append(note);
  }else{
   const config=template.panels[panel];if(!config){closeSheet();return;}
   $('sheet-title').textContent=config.title;
-  renderFields(content,config.fields,state.data,change,key=>openPanel(key,true));
+  if(config.tabs)renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
+  else renderFields(content,config.fields,state.data,change,key=>openPanel(key,true));
  }
  markSelection();requestLayout();
 }
 function openPanel(key,nested=false,field=''){
  if(immersive)return;
+ if(rich.composing)return;
+ if(key==='focusBody'){rich.openFocus();return;}
+ if(key==='typography')document.activeElement?.blur();
  if(key==='body'){rich.open();return;}
  if(rich.active)rich.finish();
  if(immersive)return;
@@ -66,7 +81,7 @@ function openPanel(key,nested=false,field=''){
 }
 function activate(item){
  if(rich.active)rich.finish(false);
- if(state)state.flush();template=item;
+ if(state)state.flush();template=item;typeTab.index=0;sheet.style.removeProperty('--type-height');
  $('save-status').textContent='本机测试草稿';
  state=createState(template.id,template.defaults,text=>$('save-status').textContent=text);
  $('current-template').textContent=template.name;$('current-template').insertAdjacentHTML('beforeend',icon('down'));

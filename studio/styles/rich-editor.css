@@ -8,24 +8,17 @@
 #rich-toolbar button.active{background:#292a27;color:white}
 #rich-toolbar button svg{width:17px;height:17px}
 #rich-toolbar #rich-done{font-size:13px;flex:0 0 46px;font-weight:550}
-#rich-toolbar #rich-type{font-size:15px}
+#rich-toolbar #rich-type{font-size:15px;flex-direction:column;gap:3px}#rich-type small{font-size:9px;color:#64655f}
 .rich-divider{width:1px;height:16px;background:#dadbd7;flex-shrink:0;margin:0 3px}
 #studio.rich-active #dock,#studio.rich-active .zoom-bar{display:none}
-#studio.rich-drawer .workspace-label,#studio.rich-focus .workspace-label{display:none}
+#studio.rich-focus .workspace-label{display:none}
 #studio.rich-active #stage{min-height:0;flex:1 1 0;padding-bottom:20px;scroll-padding:15px 0 28px;overflow-anchor:none}
-#studio.rich-active:not(.rich-drawer):not(.rich-focus) .workspace-label{pointer-events:none}
-#studio.rich-drawer #rich-workbench{flex:0 0 auto;height:clamp(245px,42%,390px);max-height:calc(100% - 82px)}
-#studio.rich-drawer.rich-keyboard #rich-workbench{height:clamp(250px,67%,365px);max-height:calc(100% - 68px)}
-#studio.rich-drawer.rich-keyboard #rich-heading{flex-basis:40px;min-height:40px}
-#studio.rich-drawer.rich-keyboard #rich-heading button{height:38px}
-#studio.rich-drawer.rich-keyboard #rich-slot [contenteditable=true]{padding:12px 17px 26px;font-size:17px;line-height:1.65}
-#studio.rich-drawer.rich-compact #stage{display:none}
-#studio.rich-drawer.rich-compact #rich-workbench{height:auto;max-height:none;flex:1 1 0}
+#studio.rich-active:not(.rich-focus) .workspace-label{pointer-events:none}
 #studio.rich-compact.rich-active .topbar{display:none}
 #studio.rich-compact.rich-active #rich-heading{flex-basis:38px;min-height:38px}
 #studio.rich-compact.rich-active #rich-toolbar{padding-top:2px;padding-bottom:2px}
-#studio.rich-drawer #rich-heading,#studio.rich-focus #rich-heading{display:flex}
-#studio.rich-drawer #rich-slot,#studio.rich-focus #rich-slot{display:block}
+#studio.rich-focus #rich-heading{display:flex}
+#studio.rich-focus #rich-slot{display:block}
 #studio.rich-focus #stage{display:none}
 #studio.rich-focus #rich-workbench{flex:1;height:auto;max-height:none}
 #studio.rich-focus #rich-heading{flex-shrink:0}

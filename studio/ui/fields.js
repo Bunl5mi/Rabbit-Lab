@@ -19,10 +19,17 @@ export function renderFields(root,fields,data,change,open){
    const commit=(v,merge=false)=>{if(!Number.isFinite(v))return;current=Number(Math.min(f.max,Math.max(f.min,v)).toFixed(3));number.value=current;slider.value=current;change(f.key,current,merge);};
    const minus=el('button');minus.innerHTML=icon('minus');minus.setAttribute('aria-label','减小'+f.label);minus.onclick=()=>commit(current-f.step);
    const plus=el('button');plus.innerHTML=icon('plus');plus.setAttribute('aria-label','增大'+f.label);plus.onclick=()=>commit(current+f.step);
-   slider.oninput=()=>commit(Number(slider.value),true);
+   let gesture=null;
+   slider.onpointerdown=()=>{gesture=Symbol(f.key);};
+   slider.onchange=slider.onpointercancel=slider.onblur=()=>{gesture=null;};
+   slider.onkeydown=()=>{gesture=null;};
+   slider.oninput=()=>commit(Number(slider.value),gesture||true);
    number.oninput=()=>{const v=number.valueAsNumber;if(Number.isFinite(v)&&v>=f.min&&v<=f.max){current=v;slider.value=v;change(f.key,v,true);}};
-   number.onblur=()=>commit(number.value===''?current:number.valueAsNumber);
+   number.onblur=()=>commit(Number.isFinite(number.valueAsNumber)?number.valueAsNumber:current,true);
+   number.onkeydown=e=>{if(e.key==='Enter')number.blur();};
    stepper.append(minus,number,plus);line.append(label,stepper);row.append(line,slider);
+   if(Number.isFinite(f.reset)){const reset=el('button','type-reset','恢复');reset.setAttribute('aria-label','恢复默认'+f.label);reset.onclick=()=>commit(f.reset);stepper.append(reset);}
+   if(f.presets){const list=el('div','type-options');for(const v of f.presets){const b=el('button','',String(v));b.onclick=()=>commit(v);list.append(b);}row.append(list);}
   }else{
    const input=el(f.type==='textarea'?'textarea':f.type==='select'?'select':'input');input.id=id;
    if(f.type==='select'){for(const [value,title] of f.options){input.add(new Option(title,value));}}else if(f.type==='text'){input.type='text';}

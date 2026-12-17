@@ -1,0 +1,27 @@
+import {renderFields} from './fields.js';
+function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;}
+export function renderTypography(root,config,defaults,read,change,tab){
+ const tabs=document.createElement('div'),body=document.createElement('div');tabs.className='type-tabs';body.className='type-body';root.replaceChildren(tabs,body);
+ function show(index){
+  tab.index=index;body.replaceChildren();root.scrollTop=0;
+  Array.from(tabs.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
+  for(const f of config.tabs[index][1]){
+   if(f.type==='range'){const box=document.createElement('div');box.className='type-range';renderFields(box,[{...f,reset:defaults[f.key]}],read(),change);body.append(box);continue;}
+   const group=document.createElement('div'),head=document.createElement('div'),list=document.createElement('div');group.className='type-choice';head.className='type-caption';list.className='type-options';
+   function pick(value){change(f.key,value,false);sync();}
+   function sync(){Array.from(list.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(f.options[i][0]===read()[f.key])));}
+   const reset=button('恢复',()=>pick(defaults[f.key]));reset.className='type-reset';reset.setAttribute('aria-label','恢复默认'+f.label);head.append(f.label,reset);
+   for(const [value,label] of f.options){const b=button(label,()=>pick(value));if(f.key==='weight')b.style.fontWeight=value;list.append(b);}
+   sync();group.append(head,list);body.append(group);
+  }
+ }
+ config.tabs.forEach(([label],i)=>tabs.append(button(label,()=>show(i))));show(config.tabs[tab.index]?tab.index:0);
+}
+export function bindGrip(grip,sheet,studio,layout){
+ let drag=null,suppress=false;
+ function setHeight(px){const h=studio.clientHeight;const max=Math.max(120,Math.min(h*.68,h-185));const min=Math.min(max,156);sheet.style.setProperty('--type-height',Math.max(min,Math.min(max,px))+'px');layout();}
+ grip.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;suppress=false;drag={id:e.pointerId,y:e.clientY,h:sheet.offsetHeight};grip.setPointerCapture(e.pointerId);};
+ grip.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const delta=drag.y-e.clientY;if(!suppress&&Math.abs(delta)<4)return;suppress=true;setHeight(drag.h+delta);};
+ grip.onlostpointercapture=grip.onpointercancel=grip.onpointerup=()=>{drag=null;};
+ grip.onclick=e=>{if(suppress&&e.detail){suppress=false;return;}setHeight(sheet.offsetHeight>studio.clientHeight*.46?190:studio.clientHeight*.6);};
+}

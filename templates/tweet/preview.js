@@ -17,6 +17,7 @@ export function render(root,d){
  const body=q('.tw-body');
  body.style.fontFamily=fonts[d.font]||fonts.system;body.style.fontSize=d.size+'px';body.style.lineHeight=d.line;body.style.fontWeight=d.weight;
  body.style.setProperty('--rich-gap',d.gap+'em');
+ body.style.letterSpacing=d.tracking+'px';body.style.textAlign=d.align;
  fillRichBody(body,d);
  q('.tw-meta').textContent=[d.time,d.date,d.views?d.views+' 次查看':''].filter(Boolean).join(' · ');
  for(const [key,symbol,label] of [['reply','comment','回复'],['retweet','retweet','转发'],['like','heart','点赞'],['bookmark','bookmark','书签']]){
