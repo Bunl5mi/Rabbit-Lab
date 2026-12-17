@@ -2,7 +2,7 @@ import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {applySquircle} from '../../studio/core/squircle.js';
 import {applyPageHeight} from '../../studio/ui/page.js';
 import {bottomImage} from './assets.js';
-const closeIcon=`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' aria-hidden='true'><line x1='6' y1='6' x2='18' y2='18'/><line x1='18' y1='6' x2='6' y2='18'/></svg>`;
+const closeIcon=`<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M6 6L18 18M18 6L6 18'/></svg>`;
 const playIcon=`<svg viewBox='0 0 256 256' stroke-width='14' stroke-linejoin='round' aria-hidden='true'><path d='M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z'/></svg>`;
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function editable(node,key,label,field){
