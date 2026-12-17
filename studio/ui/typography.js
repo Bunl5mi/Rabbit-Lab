@@ -1,3 +1,4 @@
+import {getFont,closestWeight} from '../core/fonts.js';
 import {renderFields} from './fields.js';
 function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;}
 export function renderTypography(root,config,defaults,read,change,tab){
@@ -8,11 +9,28 @@ export function renderTypography(root,config,defaults,read,change,tab){
   for(const f of config.tabs[index][1]){
    if(f.type==='range'){const box=document.createElement('div');box.className='type-range';renderFields(box,[{...f,reset:defaults[f.key]}],read(),change);body.append(box);continue;}
    const group=document.createElement('div'),head=document.createElement('div'),list=document.createElement('div');group.className='type-choice';head.className='type-caption';list.className='type-options';
-   function pick(value){change(f.key,value,false);sync();}
-   function sync(){Array.from(list.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(f.options[i][0]===read()[f.key])));}
+   const isFont=f.key==='font';
+   const isWeight=f.key==='weight';
+   if(isFont||isWeight)list.classList.add('type-options-scroll');
+   const font=getFont(read().font);
+   const options=isWeight?f.options.filter(([v])=>font.weights.includes(Number(v))||v==='580'):f.options;
+   if(isWeight&&font.weights.length===1)continue;
+   function pick(value){
+    change(f.key,value,false);
+    if(isFont){show(index);return;}
+    sync();
+   }
+   function sync(){
+    const selected=isWeight&&read().weight!=='580'?String(closestWeight(read().font,read().weight)):read()[f.key];
+    Array.from(list.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(options[i][0]===selected)));
+   }
    const reset=button('恢复',()=>pick(defaults[f.key]));reset.className='type-reset';reset.setAttribute('aria-label','恢复默认'+f.label);head.append(f.label,reset);
-   for(const [value,label] of f.options){const b=button(label,()=>pick(value));if(f.key==='weight')b.style.fontWeight=value;list.append(b);}
+   for(const [value,label] of options){const b=button(label,()=>pick(value));if(isWeight)b.style.fontWeight=value;list.append(b);}
    sync();group.append(head,list);body.append(group);
+   if(isFont||isWeight){
+    const selected=list.querySelector('[aria-pressed=true]');
+    if(selected)list.scrollLeft=Math.max(0,selected.offsetLeft-list.offsetLeft-list.clientWidth/2+selected.offsetWidth/2);
+   }
   }
  }
  config.tabs.forEach(([label],i)=>tabs.append(button(label,()=>show(i))));show(config.tabs[tab.index]?tab.index:0);

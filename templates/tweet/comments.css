@@ -20,24 +20,40 @@
 .lab-comment-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .lab-comment-editor .field textarea{min-height:100px;line-height:1.6}
 .lab-comment-editor .field-line,.lab-comments-panel .field-line{min-height:35px}
-.lab-tw-comments{width:100%;color:var(--fg)}
-.lab-tweet .lab-tw-comment-filter{width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--sub);font-size:13px;font-weight:550;min-height:45px;border-bottom:1px solid var(--soft)}
-.lab-tw-comment-filter span{display:flex;align-items:center;gap:3px}
-.lab-tw-comment-filter svg{width:15px;height:15px}
-.lab-tw-comment{display:flex;gap:10px;padding:13px 0 8px;outline-offset:2px}
-.lab-tw-comment+.lab-tw-comment{border-top:1px solid var(--soft)}
-.lab-tw-comment-avatar{width:42px;height:42px;flex-basis:42px}
-.lab-tweet.dark .lab-tw-comment-avatar{background:#282a2b;color:#c7c8c9}
-.lab-tw-comment-main{flex:1;min-width:0}
-.lab-tw-comment-head{display:flex;align-items:center;gap:4px;min-width:0;font-size:14px;line-height:1.35}
-.lab-tw-comment-head strong{min-width:0;max-width:48%;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lab-tw-comment-handle{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:13px}
-.lab-tw-comment-more{flex-shrink:0;color:var(--sub)}
-.lab-tw-comment-more svg{width:17px;height:17px}
-.lab-tw-comment-translation{margin-top:4px;color:var(--sub);font-size:12px;line-height:1.4}
-.lab-tw-comment-body{font-size:14px;line-height:1.55;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
-.lab-tw-comment-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:37px;margin-top:3px;color:var(--sub);font-size:12px}
-.lab-tw-comment-actions>span{min-width:0;display:flex;align-items:center;gap:4px;white-space:nowrap}
-.lab-tw-comment-actions svg{width:16px;height:16px}
+.lab-tw-comments{position:relative;width:100%;margin-top:-9px;color:var(--fg)}
+.lab-tweet .lab-tw-comment-filter{position:relative;width:100%;min-height:50px;padding:5px 0 15px;display:flex;align-items:flex-end;justify-content:space-between;gap:15px;color:var(--sub);font-size:13px;font-weight:550;line-height:1}
+.lab-tw-comment-filter:after,.lab-tw-comment+.lab-tw-comment:before{content:'';position:absolute;left:calc(-1 * var(--edge));right:calc(-1 * var(--edge));height:.5px;background:var(--soft);pointer-events:none}
+.lab-tw-comment-filter:after{bottom:0}
+.lab-tweet.dark .lab-tw-comment-filter:after{background:rgba(113,118,123,.38)}
+.lab-tw-comment-filter span{display:flex;align-items:center;gap:0;white-space:nowrap}
+.lab-tw-comment-filter svg{display:block;width:16px;height:16px;flex:0 0 16px;color:currentColor;transform-origin:center}
+.lab-tw-comment-filter span:first-child svg{transform:rotate(-90deg)}
+.lab-tw-comment-filter span:last-child svg{transform:rotate(180deg)}
+.lab-tw-comment{position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 0 3px}
+.lab-tw-comment+.lab-tw-comment{margin-top:2px}
+.lab-tw-comment+.lab-tw-comment:before{top:0}
+.lab-tw-comment-avatar{width:42px;height:42px;flex:0 0 42px;background:#e5e5ea}
+.lab-tweet.dark .lab-tw-comment-avatar{background:#252525;color:#c7c8c9}
+.lab-tweet .lab-tw-comment-avatar:has(img){background:transparent}
+.lab-tw-comment-main{min-width:0;flex:1}
+.lab-tw-comment-head{display:flex;align-items:center;gap:4px;min-width:0;padding-right:48px;line-height:1.3}
+.lab-tw-comment-head strong{min-width:0;color:var(--fg);font-size:15px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-tw-comment-handle{min-width:0;color:var(--sub);font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-tw-comment-tools{position:absolute;top:12px;right:0;display:flex;align-items:center;gap:10px;color:var(--sub)}
+.lab-tw-comment-grok{width:18px;height:18px;display:block}
+.lab-tw-comment-grok svg{display:block;width:100%;height:100%;fill:currentColor}
+.lab-tw-comment-more{width:16px;height:18px;flex:0 0 16px;display:flex;align-items:center;justify-content:center;color:#b9c9d2}
+.lab-tw-comment-more svg{display:block;width:16px;height:16px;fill:currentColor}
+.lab-tweet.dark .lab-tw-comment-more{color:var(--sub)}
+.lab-tw-comment-translation{display:flex;align-items:center;gap:4px;margin-top:4px;color:var(--sub);font-size:12px;font-weight:590;line-height:1.35;overflow-wrap:anywhere}
+.lab-tw-comment-body{margin-top:3px;color:var(--ink-body);font-size:14px;font-weight:580;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab-tw-comment-actions{position:relative;width:100%;margin-top:-14px;overflow:hidden;--count-y:62%}
+.lab-tw-comment-actions-img{display:block;width:120%;max-width:none;height:auto;margin-left:-58px;pointer-events:none}
+.lab-tw-comment-count{position:absolute;z-index:2;top:var(--count-y);color:var(--sub);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;transform:translateY(-50%)}
+.lab-tweet.dark .lab-tw-comment-count{top:calc(var(--count-y) - .5px)}
+.lab-tw-comment-fallback{display:none;position:absolute;top:var(--count-y);transform:translateY(-50%);color:var(--sub)}
+.lab-tw-comment-fallback svg{width:15px;height:15px}
+.lab-tw-comment-actions.tw-asset-missing{height:42px;margin-top:0}
+.lab-tw-comment-actions.tw-asset-missing .lab-tw-comment-fallback{display:block}
 .lab-tweet .lab-tw-comment-empty{display:block;width:100%;text-align:center;color:var(--sub);font-size:13px;padding:20px 0}
 .immersive .lab-tw-comment-empty{display:none!important}

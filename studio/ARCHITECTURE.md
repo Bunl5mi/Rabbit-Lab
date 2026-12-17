@@ -56,6 +56,17 @@ LAB 01 使用 rabbitLabDraft:v1: 加模板 id 存储平面基础字段。历史�
 - 支持输入框、开关、下拉菜单、数值控件、链接和说明文字。
 - 组件首页优先使用统一的导航入口，具体开关放入对应功能的二级面板，避免重复配置。
 
+## LAB 06 · 成品与公共资源
+
+- templates/tweet/assets.js：统一管理原版推文图片素材与双主题地址。
+- templates/tweet/icons.js：推文专属 SVG，包括 Grok、认证图标和评论图标。
+- studio/core/fonts.js：公共字体目录、可用字重和按需加载。
+- studio/styles/fonts.css：原版仓库本地字体声明。
+- studio/core/squircle.js：公共连续圆角路径及 SVG 遮罩。
+- 推文预览保持 430px 逻辑宽度，编辑与沉浸预览共用同一份结构。
+- 成品素材失败时保留部分基础 SVG 和文字作为后备显示。
+- 字体与原版图片均为外部引用，正式发布前应检查网络可用性及资源路径。
+
 ## 发布约定
 
 测试仓库 Bunl5mi/Rabbit-Lab。正式仓库 Bunl5mi/Rabbit。测试阶段只提交 LAB 仓库。正式发布前需要验证旧草稿、旧收藏、酒馆通信及回退机制。

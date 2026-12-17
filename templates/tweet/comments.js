@@ -3,6 +3,8 @@ import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage,isLocalImage} from '../../studio/core/images.js';
 import {getCharacters} from '../../studio/core/characters.js';
 import {rollCommentMetrics,rollAllComments} from './social.js';
+import {tweetImage} from './assets.js';
+import {grokIcon,verifiedIcon,commentMoreIcon,chevronIcon} from './icons.js';
 
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function btn(text,fn,cls='lab-comment-btn'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b;}
@@ -129,26 +131,40 @@ export function renderComments(root,data){
  if(!data.commentsEnabled)return;
  const area=el('section','lab-tw-comments');
  const filter=btn('',null,'lab-tw-comment-filter');filter.dataset.edit='comments';
- const left=el('span','','相关');left.insertAdjacentHTML('beforeend',icon('down'));
- const right=el('span','','查看引用');right.insertAdjacentHTML('beforeend',icon('next'));
+ const left=el('span','','相关');left.insertAdjacentHTML('beforeend',chevronIcon);
+ const right=el('span','','查看引用');right.insertAdjacentHTML('beforeend',chevronIcon);
  filter.append(left,right);area.append(filter);
  data.comments.forEach((c,index)=>{
-  const card=el('article','lab-tw-comment');card.dataset.edit='comment';card.dataset.field=c.id;card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','编辑评论 '+(index+1));
+  const card=el('article','lab-tw-comment');
+  card.dataset.edit='comment';card.dataset.field=c.id;card.tabIndex=0;
+  card.setAttribute('role','button');card.setAttribute('aria-label','编辑评论 '+(index+1));
   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();}};
   card.append(avatarNode(c,'lab-tw-comment-avatar'));
   const main=el('div','lab-tw-comment-main');
   const head=el('div','lab-tw-comment-head');
   head.append(el('strong','',c.name.trim()||'评论用户'));
-  if(c.verified){const badge=el('span','tw-badge');badge.innerHTML=icon('check');head.append(badge);}
-  head.append(el('span','lab-tw-comment-handle','@'+(c.handle.trim().replace(/^@+/,'')||'username')+' · '+(c.time.trim()||'刚刚')));
-  const more=el('span','lab-tw-comment-more');more.innerHTML=icon('more');head.append(more);main.append(head);
-  if(c.translation)main.append(el('div','lab-tw-comment-translation','翻译自 '+(c.language.trim()||'英语')));
+  if(c.verified){const badge=el('span','tw-badge');badge.innerHTML=verifiedIcon;head.append(badge);}
+  const handle='@'+(c.handle.trim().replace(/^@+/,'')||'username')+' · '+(c.time.trim()||'刚刚');
+  head.append(el('span','lab-tw-comment-handle',handle));
+  main.append(head);
+  const tools=el('div','lab-tw-comment-tools');
+  const grok=el('span','lab-tw-comment-grok');grok.innerHTML=grokIcon;
+  const more=el('span','lab-tw-comment-more');more.innerHTML=commentMoreIcon;
+  tools.append(grok,more);main.append(tools);
+  if(c.translation){
+   const translation=el('div','lab-tw-comment-translation');
+   const symbol=el('span','tw-translation-grok');symbol.innerHTML=grokIcon;
+   translation.append(symbol,el('span','','翻译自 '+(c.language.trim()||'英语')));
+   main.append(translation);
+  }
   main.append(el('div','lab-tw-comment-body',c.body));
   const actions=el('div','lab-tw-comment-actions');
-  for(const [key,symbol] of [['reply','comment'],['retweet','retweet'],['like','heart'],['views','views']]){
-   const item=el('span');item.innerHTML=icon(symbol);item.append(document.createTextNode(c[key]));actions.append(item);
+  actions.append(tweetImage('comments',data.dark,'lab-tw-comment-actions-img'));
+  for(const [key,symbol,x] of [['reply','comment',6.5],['retweet','retweet',28],['like','heart',49],['views','views',70]]){
+   const count=el('span','lab-tw-comment-count',c[key]);count.style.left=x+'%';
+   const fallback=el('span','lab-tw-comment-fallback');fallback.style.left=(x-6)+'%';fallback.innerHTML=icon(symbol);
+   actions.append(count,fallback);
   }
-  const share=el('span');share.innerHTML=icon('share');actions.append(share);
   main.append(actions);card.append(main);area.append(card);
  });
  if(!data.comments.length){const add=btn('＋ 添加评论',null,'lab-tw-comment-empty');add.dataset.edit='comments';area.append(add);}

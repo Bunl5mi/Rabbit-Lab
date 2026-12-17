@@ -56,12 +56,23 @@ export function formatMeta(data){
  const value=data.timeSync?currentTime():data;
  return [value.time.trim(),value.date.trim(),data.views.trim()?data.views.trim()+' 次查看':''].filter(Boolean).join(' · ');
 }
+export function paintMeta(meta,data){
+ const value=data.timeSync?currentTime():data;
+ const dateTime=[value.time.trim(),value.date.trim()].filter(Boolean).join(' · ');
+ meta.replaceChildren();
+ if(dateTime)meta.append(document.createTextNode(dateTime));
+ if(data.views.trim()){
+  if(dateTime)meta.append(document.createTextNode(' · '));
+  const views=document.createElement('span');views.className='tw-meta-views';views.textContent=data.views.trim();
+  meta.append(views,document.createTextNode(' 次查看'));
+ }
+}
 export function refreshTweetTime(root,data){
  if(!data.timeSync)return;
  const meta=root.querySelector('.tw-meta');
  if(!meta)return;
  const text=formatMeta(data);
- if(meta.textContent!==text)meta.textContent=text;
+ if(meta.textContent!==text)paintMeta(meta,data);
  const hint=document.getElementById('tweet-live-time');
  if(hint){const now=currentTime();const value='当前时间：'+now.time+' · '+now.date;if(hint.textContent!==value)hint.textContent=value;}
 }

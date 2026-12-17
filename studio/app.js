@@ -33,7 +33,11 @@ function revealBody(){
  else if(a.height<=b.height-24){if(a.bottom>b.bottom-12)stage.scrollTop+=a.bottom-b.bottom+12;else if(a.top<b.top+12)stage.scrollTop+=a.top-b.top-12;}
 }
 function markSelection(){
- paper.querySelectorAll('[data-edit]').forEach(node=>node.classList.toggle('selected',!immersive&&node.dataset.edit===(panel==='typography'?'body':panel)));
+ paper.querySelectorAll('[data-edit]').forEach(node=>{
+  const match=node.dataset.edit===(panel==='typography'?'body':panel);
+  const precise=!panelDetail||!node.dataset.field||node.dataset.field===panelDetail;
+  node.classList.toggle('selected',!immersive&&match&&precise&&!node.hidden);
+ });
  dock.querySelectorAll('button').forEach(node=>node.classList.toggle('active',node.dataset.panel===(trail[0]||panel)));
 }
 function draw(){
@@ -208,3 +212,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(immersive)setPre
 activate(templates.values().next().value);viewport();
 if(window.ResizeObserver){const observer=new ResizeObserver(requestLayout);observer.observe(paper);observer.observe(stage);}
 if(document.fonts)document.fonts.ready.then(requestLayout);
+if(document.fonts)document.fonts.addEventListener('loadingdone',requestLayout);
+paper.addEventListener('load',requestLayout,true);
+paper.addEventListener('error',requestLayout,true);

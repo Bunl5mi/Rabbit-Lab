@@ -1,26 +1,59 @@
-.lab-tweet{--fg:#101214;--sub:#536471;--paper:#fff;--soft:#e6e9ec;padding:0 23px 24px;color:var(--fg);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
-.lab-tweet.dark{--fg:#e5e5e5;--sub:#92999f;--paper:#000;--soft:#303438}
-.lab-tweet button{display:block;text-align:left;color:inherit;overflow-wrap:anywhere}
+.lab-tweet{--fg:#000;--ink-body:#1c1c1e;--sub:#536471;--paper:#fffffe;--soft:rgba(83,100,113,.1);--edge:30px;display:flex;flex-direction:column;width:100%;padding:0 var(--edge) 2px;overflow:hidden;color:var(--fg);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.lab-tweet.dark{--fg:#d7d7d7;--ink-body:#d7d7d7;--sub:#73787d;--paper:#000;--soft:rgba(113,118,123,.28)}
+.lab-tweet button{display:block;text-align:left;color:inherit;overflow-wrap:anywhere;font-family:inherit}
 .lab-tweet button:active{opacity:1}
-.tw-nav{height:58px;display:flex;align-items:center;justify-content:space-between;font-size:17px}
-.tw-nav svg{width:23px;height:23px}
-.tw-head{display:flex;align-items:center;gap:11px;padding:9px 0 14px}
-.lab-tweet .tw-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e6e7e3;color:#565954;font-size:20px;font-family:serif}
-.lab-tweet.dark .tw-avatar{background:#26282a;color:#c7c8c9}
-.lab-tweet .tw-avatar img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
-.tw-info{flex:1;min-width:0}
-.tw-name{display:flex;gap:4px;align-items:center;font-size:16px;font-weight:650;line-height:1.4}
-.tw-handle{display:block;font-size:14px;color:var(--sub);line-height:1.4}
-.tw-badge{display:grid;place-items:center;width:15px;height:15px;background:#1d9bf0;color:white;border-radius:50%;flex-shrink:0}
-.tw-badge svg{width:12px;height:12px;stroke-width:3}
-.tw-subscribe{padding:7px 15px;border-radius:22px;font-size:13px;font-weight:650;background:var(--fg);color:var(--paper)}
-.lab-tweet .tw-translation,.lab-tweet .tw-rate{font-size:13px;color:var(--sub);padding:4px 0 7px;min-height:30px}
-.lab-tweet .tw-body{width:100%;min-height:30px;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0}
+.lab-tweet img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+.lab-tweet .tw-nav{position:relative;width:100%;height:50px;flex:0 0 50px;overflow:hidden;background:var(--paper)}
+.tw-nav-img,.tw-bottom-img{width:108%;max-width:none;height:auto;display:block;margin-left:-4%}
+.tw-nav-title{position:absolute;z-index:2;top:60%;left:50%;transform:translate(-50%,-50%);font-size:16.5px;font-weight:550;line-height:1;letter-spacing:.5px;white-space:nowrap;pointer-events:none}
+.tw-nav-grok{position:absolute;z-index:2;top:62%;right:10%;transform:translateY(-50%);width:22px;height:22px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.tw-nav-grok svg,.tw-translation-grok svg,.tw-badge svg{width:100%;height:100%;display:block}
+.tw-nav-fallback{display:none;position:absolute;left:0;top:18px}
+.tw-asset-missing .tw-nav-fallback{display:block}
+.lab-tweet.dark .tw-nav-img,.lab-tweet.dark .tw-subscribe-img{filter:invert(1)}
+.tw-content{position:relative;flex:1 0 auto;width:100%;min-width:0;padding:13px 0 4px}
+.tw-head{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lab-tweet .tw-avatar{width:45px;height:45px;flex:0 0 45px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e5e5ea;color:#65676b;font-size:19px;font-weight:400}
+.lab-tweet.dark .tw-avatar{background:#252525;color:#bfc1c3}
+.lab-tweet .tw-avatar:has(img){background:transparent}
+.tw-avatar-img{display:block;width:100%;height:100%;object-fit:cover}
+.lab-tweet .tw-info{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.tw-name{display:flex;align-items:center;gap:3px;min-width:0;max-width:100%;color:var(--fg);font-size:15px;font-weight:550;line-height:1.3;overflow-wrap:anywhere}
+.tw-handle{display:block;color:var(--sub);font-size:13.5px;font-weight:600;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+.tw-badge{width:14px;height:14px;flex:0 0 14px;display:inline-flex}
+.tw-subscribe{position:relative;width:62px;flex:0 0 62px;margin-top:-15px;margin-right:-5px}
+.tw-subscribe-img{display:block;width:62px;height:auto}
+.tw-subscribe-label{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);display:block;color:white;font-size:12px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap;pointer-events:none}
+.lab-tweet.dark .tw-subscribe-label{color:#000}
+.tw-subscribe.tw-asset-missing{height:29px;border-radius:20px;background:var(--fg)}
+.lab-tweet .tw-translation{display:flex;align-items:center;gap:4px;margin:1px 0 5px;color:var(--sub);font-size:12px;font-weight:590;line-height:1.3;white-space:nowrap;max-width:100%}
+.tw-language{overflow:hidden;text-overflow:ellipsis}
+.tw-translation-grok{width:13px;height:13px;flex:0 0 13px;display:inline-flex;align-items:center;justify-content:center;transform:translateY(.5px)}
+.lab-tweet .tw-body{position:relative;width:100%;margin:0 0 5px;padding:0;color:var(--ink-body);font-size:14px;font-weight:580;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .tw-body>div,.tw-body>p{display:block;margin:0;line-height:inherit;min-height:1em}
 .tw-body>div:not(:first-child),.tw-body>p:not(:first-child){margin-top:var(--rich-gap,.55em)}
+#studio:not(.immersive) .tw-body.empty{min-height:26px}
 #studio:not(.immersive) .tw-body.empty:not(:focus):before{content:'点击这里输入正文';color:var(--sub);font-size:14px}
 .tw-body.empty:not(:focus)>div{display:none}
-.lab-tweet .tw-meta{width:100%;padding:17px 0;font-size:14px;color:var(--sub);min-height:44px}
-.tw-actions{display:flex;align-items:center;justify-content:space-between;color:var(--sub);border-top:1px solid var(--soft);border-bottom:1px solid var(--soft);gap:8px}
-.lab-tweet .tw-actions button{display:flex;align-items:center;gap:5px;min-height:48px;min-width:0;font-size:13px;font-weight:500}
-.tw-actions svg{width:19px;height:19px;stroke-width:1.5}
+.lab-tweet .tw-rate{display:flex;align-items:center;gap:1px;margin:1px 0 15px;color:var(--sub);font-size:12px;font-weight:590;line-height:1.3;white-space:nowrap}
+.tw-rate-img{display:inline-block;width:55px;height:auto;vertical-align:middle}
+.lab-tweet .tw-rate[hidden]+.tw-meta{margin-top:16px}
+.lab-tweet .lab-media-grid{margin:10px 0 14px}
+.lab-tweet .lab-media-frame{background:#e5e5ea}
+.lab-tweet.dark .lab-media-frame{background:#16181c}
+.lab-tweet .tw-meta{position:relative;width:100%;min-height:18px;color:var(--sub);font-size:13px;font-weight:590;line-height:1.4;overflow-wrap:anywhere}
+.tw-meta-views{color:var(--fg);font-weight:590}
+.tw-actions{position:relative;display:flow-root;width:100%;margin-top:-18px;background:transparent;overflow:visible;pointer-events:none}
+.tw-actions-img{display:block;width:103%;max-width:none;height:auto;margin-left:-2%}
+.lab-tweet .tw-action-hit{position:absolute;top:30%;bottom:0;width:21%;z-index:3;pointer-events:auto;background:transparent}
+.tw-action-number{position:absolute;z-index:2;top:56.5%;color:var(--sub);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:none}
+.tw-action-fallback{display:none;position:absolute;top:50%;color:var(--sub)}
+.tw-actions.tw-asset-missing{height:66px;margin-top:0}
+.tw-actions.tw-asset-missing .tw-action-fallback{display:block}
+.tw-actions.tw-asset-missing .tw-action-number{top:54%}
+.lab-tweet .tw-bottom{position:relative;width:100%;flex:0 0 auto;margin-top:auto;background:var(--paper);line-height:0}
+.tw-bottom-label{position:absolute;z-index:1;left:12px;right:45px;top:50%;transform:translate(-6px,calc(-50% - 41px));font-size:15px;font-weight:550;letter-spacing:0;line-height:1.4;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#57616d;pointer-events:none}
+.lab-tweet.dark .tw-bottom-label{color:#929292}
+.tw-bottom.tw-asset-missing{height:58px;border-top:1px solid var(--soft)}
+.tw-bottom.tw-asset-missing .tw-bottom-label{transform:translate(-6px,-50%)}
+@media(max-width:430px){.lab-tweet{--edge:20px}}
