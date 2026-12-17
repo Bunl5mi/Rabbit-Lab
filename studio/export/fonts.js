@@ -143,19 +143,28 @@ async function chooseRules(groups,rules,log,signal,progress){
   for(const c of codes)points.add(c);
   const query=group.style+' '+group.weight+' 20px '+quoted(group.family);
   let faces;
-  progress('正在准备字重 '+group.weight+'…');
+  const fontTaskLabel=group.family+' · 字重 '+group.weight;
+  log('正在加载：'+fontTaskLabel+' · '+letters.length+' 种字符');
+  progress('正在准备 '+fontTaskLabel+'…');
   try{
    const task=document.fonts.load(query,text);
-   faces=await waitForFontTask(task,20000,20000,'字重 '+group.weight+' 加载',progress,log,signal);
+   faces=await waitForFontTask(task,20000,20000,fontTaskLabel+' 加载',progress,log,signal);
   }catch(error){
    check(signal);
-   log('× 字重 '+group.weight+'：'+error.message);
-   throw new Error('字重 '+group.weight+' 加载失败：'+error.message);
+   const reason=error.message||error.name||'未知字体加载错误';
+   log('× '+fontTaskLabel+'：'+reason);
+   const related=rules.filter(rule=>familyKey(rule.family)===familyKey(group.family)&&rangeMatches(rule.range,codes));
+   const hosts=[...new Set(related.map(rule=>{try{return new URL(rule.url).hostname;}catch{return '未知来源';}}))];
+   log('相关字体来源：'+(hosts.join('、')||'未找到匹配地址'));
+   log('相关字体声明：'+related.length+' 条');
+   if(familyKey(group.family)==='rabbit pingfang')log('建议：若使用 Kindle，可将时间与页脚改为设备苹方；正文使用苹方时也需要更换正文字体。');
+   if(familyKey(group.family)==='wenyuan sans sc flex vf')log('建议：若使用 Kindle，可将机身标志改为设备字体。');
+   throw new Error(fontTaskLabel+' 加载失败：'+reason);
   }
   check(signal);
   if(!faces.length){
    const relevant=rules.some(r=>familyKey(r.family)===familyKey(group.family)&&rangeMatches(r.range,codes));
-   if(relevant)throw new Error('没有匹配到字重 '+group.weight+' 的字体资源');
+   if(relevant)throw new Error('没有匹配到 '+fontTaskLabel+' 的字体资源');
    log('· 字重 '+group.weight+' 的字符由系统字体补充');continue;
   }
   const weights=new Set();
@@ -278,17 +287,30 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
    ensureFont('kindleSerif');ensureFont('kindleZhen');
   }
   const hasUI=Array.from(kindlePage.querySelectorAll('.kd-header,.kd-footer')).some(node=>!node.hidden&&node.textContent.trim());
-  if(hasUI&&key!=='pingfang')plans.push({font:getFont('pingfang'),kind:'kindleUI'});
-  if(kindlePage.querySelector('.kd-logo')&&key!=='wenyuan'){
+  const originalUI=kindlePage.classList.contains('kd-original-ui');
+  const originalLogo=kindlePage.classList.contains('kd-original-logo');
+  if(hasUI&&originalUI&&key!=='pingfang'){
+   ensureFont('pingfang');
+   plans.push({font:getFont('pingfang'),kind:'kindleUI'});
+  }
+  if(kindlePage.querySelector('.kd-logo')&&originalLogo&&key!=='wenyuan'){
    ensureFont('wenyuan');plans.push({font:getFont('wenyuan'),kind:'kindleLogo'});
   }
  }
- if(!system&&(!kindlePage||kindlePage.querySelector('.kd-body')?.textContent.trim()||key==='pingfang'||key==='wenyuan'))plans.push({font:pageFont,kind:'page'});
+ if(!system&&(!kindlePage||kindlePage.querySelector('.kd-body')?.textContent.trim()||(key==='pingfang'&&kindlePage.classList.contains('kd-original-ui')&&Array.from(kindlePage.querySelectorAll('.kd-header,.kd-footer')).some(node=>!node.hidden&&node.textContent.trim()))||(key==='wenyuan'&&kindlePage.classList.contains('kd-original-logo')&&kindlePage.querySelector('.kd-logo'))))plans.push({font:pageFont,kind:'page'});
  if(hasWereadNumbers)plans.push({font:numberFont,kind:'number'});
  if(hasWereadBook)plans.push({font:bookFont,kind:'book'});
  log('--- 导出字体准备 ---');
  log('页面字体：'+pageFont.label);
- if(kindlePage)log('Kindle：正文、时间页脚与机身标志独立匹配字体');
+ if(kindlePage){
+  const originalUI=kindlePage.classList.contains('kd-original-ui');
+  const originalLogo=kindlePage.classList.contains('kd-original-logo');
+  const hasLogo=!!kindlePage.querySelector('.kd-logo');
+  log('Kindle：正文、时间页脚与机身标志独立匹配字体');
+  log('阅读器信息：'+(originalUI?'原版 Rabbit PingFang · 请求 900':'设备苹方 / 系统字体，无需独立嵌入'));
+  log('机身标志：'+(!hasLogo?'纯屏幕模式，无标志':originalLogo?'原版文渊黑体 · 请求 500':'设备字体，无需独立嵌入'));
+  if(!originalUI&&key!=='pingfang')log('✓ 已跳过阅读器远程苹方 TTF');
+ }
  if(wereadPage){
   log('书名与作者：'+(hasWereadBook?'Noto Serif SC · 700':wereadPage.classList.contains('wr-original-book')?'无书名或作者文字':'跟随页面字体'));
   log('数字字体：'+(hasWereadNumbers?'Weread Number':'跟随页面字体'));

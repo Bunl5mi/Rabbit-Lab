@@ -21,7 +21,13 @@ export function render(root,d){
  const device=d.device==='device';const fixed=d.canvasMode!=='auto';
  const page=el('article','kd-page '+(device?'kd-device':'kd-screen-only'));
  if(d.font==='kindleSerif'||d.font==='kindleZhen'){ensureFont('kindleSerif');ensureFont('kindleZhen');}
- const family=ensureFont(d.font);ensureFont('pingfang');if(device)ensureFont('wenyuan');
+ const family=ensureFont(d.font);
+ const originalUI=d.uiFont==='original';
+ const originalLogo=device&&d.logoFont!=='device';
+ page.classList.toggle('kd-original-ui',originalUI);
+ page.classList.toggle('kd-original-logo',originalLogo);
+ if(originalUI)ensureFont('pingfang');
+ if(originalLogo)ensureFont('wenyuan');
  const settings={
   '--kd-ink':d.ink,'--kd-paper':d.paper,'--kd-font':family,'--kd-size':d.size+'px','--kd-weight':String(closestWeight(d.font,d.weight)),
   '--kd-line':String(d.line),'--kd-gap':d.gap+'em','--kd-indent':d.indent?'2em':'0px','--kd-align':d.align,'--kd-margin':d.margin+'px','--kd-tracking':d.tracking+'px',

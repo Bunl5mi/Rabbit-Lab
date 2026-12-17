@@ -1,4 +1,6 @@
-.kd-page{--kd-ui:'Rabbit PingFang','PingFang SC',sans-serif;position:relative;display:flex;flex-direction:column;width:430px;max-width:100%;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4b49 0%,#2c2b2a 58%,#1b1a19 100%);color:var(--kd-ink);font-family:var(--kd-ui);isolation:isolate}
+.kd-page{--kd-ui:'PingFang SC',-apple-system,BlinkMacSystemFont,'Helvetica Neue','Microsoft YaHei',sans-serif;--kd-logo-font:Arial,'Helvetica Neue',sans-serif;position:relative;display:flex;flex-direction:column;width:430px;max-width:100%;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4b49 0%,#2c2b2a 58%,#1b1a19 100%);color:var(--kd-ink);font-family:var(--kd-ui);isolation:isolate}
+.kd-page.kd-original-ui{--kd-ui:'Rabbit PingFang','PingFang SC',sans-serif}
+.kd-page.kd-original-logo{--kd-logo-font:'WenYuan Sans SC Flex VF',Arial,sans-serif}
 .kd-page,.kd-page *{box-sizing:border-box}
 .kd-page [hidden]{display:none!important}
 .kd-page .kd-photo{position:relative;display:flex;flex-direction:column;width:100%;min-height:0;flex:1 0 auto;overflow:hidden;background:#1f1f1e;transform:rotate(var(--kd-tilt));transform-origin:center;box-shadow:0 18px 38px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.22)}
@@ -31,7 +33,7 @@
 .kd-page .kd-footer{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:17px;color:#3e3e3a;font-family:var(--kd-ui);font-size:9px;font-weight:900;line-height:1;letter-spacing:0}
 .kd-page .kd-footer span{color:inherit;font:inherit;white-space:nowrap}
 .kd-page .kd-progress{margin-left:auto}
-.kd-page .kd-logo{position:absolute;z-index:3;left:50%;top:calc(100% - 36px);transform:translate(-50%,-50%);color:#514d4d;font-family:'WenYuan Sans SC Flex VF',Arial,sans-serif;font-size:22px;font-weight:500;line-height:1;letter-spacing:.2px;text-shadow:0 -.45px .45px rgba(5,5,5,.42),0 .5px .4px rgba(190,187,183,.07),0 0 .22px rgba(24,23,23,.22);-webkit-text-stroke:.1px rgba(23,22,22,.18);-webkit-text-fill-color:currentColor;-webkit-font-smoothing:antialiased;font-synthesis:none;pointer-events:none;user-select:none}
+.kd-page .kd-logo{position:absolute;z-index:3;left:50%;top:calc(100% - 36px);transform:translate(-50%,-50%);color:#514d4d;font-family:var(--kd-logo-font);font-size:22px;font-weight:500;line-height:1;letter-spacing:.2px;text-shadow:0 -.45px .45px rgba(5,5,5,.42),0 .5px .4px rgba(190,187,183,.07),0 0 .22px rgba(24,23,23,.22);-webkit-text-stroke:.1px rgba(23,22,22,.18);-webkit-text-fill-color:currentColor;-webkit-font-smoothing:antialiased;font-synthesis:none;pointer-events:none;user-select:none}
 .kd-page.kd-screen-only{background:var(--kd-paper)}
 .kd-page.kd-screen-only .kd-photo{background:var(--kd-paper);box-shadow:none;transform:none}
 .kd-page.kd-screen-only .kd-shell{padding:0;background:none;border-radius:0;box-shadow:none}

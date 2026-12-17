@@ -30,7 +30,7 @@ export default {
   material:{title:'设备质感',expandable:true,render:materialPanel},
   page:{title:'画布',render:pagePanel},
   typography:{title:'全书排版',tabs:[
-   ['字体',[chips('font','正文字体',fontChoices),chips('weight','全书基础字重',[['100','极细'],['200','纤细'],['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体'],['800','特粗'],['900','黑体']])]],
+   ['字体',[chips('font','正文字体',fontChoices),chips('weight','全书基础字重',[['100','极细'],['200','纤细'],['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体'],['800','特粗'],['900','黑体']]),chips('uiFont','时间与页脚字体',[['device','设备苹方'],['original','原版苹方']]),chips('logoFont','机身标志字体',[['original','原版字体'],['device','设备字体']])]],
    ['字号',[{...range('size','正文字号 · px',8,24,.5),presets:[10,11,12,13,14,16]}]],
    ['间距',[range('line','行高 · 倍',1,3,.01),range('gap','段距 · em',0,3,.01),range('tracking','字距 · px',-1,5,.1),range('margin','左右页边距 · px',0,100,1)]],
    ['布局',[chips('indent','首行缩进',[[true,'两字符'],[false,'不缩进']]),chips('align','正文对齐',[['left','左对齐'],['center','居中'],['right','右对齐'],['justify','两端']]),chips('vertical','纵向位置',[['top','靠上'],['center','居中'],['bottom','贴底']])]]

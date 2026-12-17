@@ -4,7 +4,7 @@ export const fontChoices=[['kindleSerif','Kindle 默认宋体'],['system','系�
 export const originalMaterial={shellGrain:22,screenGrain:5.5,light:0,reflection:0,tilt:-.15,inkSpread:.22};
 export const naturalMaterial={shellGrain:30,screenGrain:7,light:4,reflection:2.5,tilt:-.15,inkSpread:.3};
 export const defaults={
- device:'device',canvasMode:'original',autoHeight:false,height:573,
+ device:'device',canvasMode:'original',autoHeight:false,height:573,uiFont:'device',logoFont:'original',
  header:'time',headerText:'',showPage:true,page:'25',showProgress:true,progress:'16',
  ink:kindleDefaultInk,paper:kindleDefaultPaper,texture:'none',opacity:25,customTexture:'',blend:'multiply',
  font:'kindleSerif',weight:'400',size:12,line:1.68,gap:.58,tracking:0,indent:true,align:'justify',vertical:'top',margin:25,
@@ -25,6 +25,8 @@ export function normalize(data){
  if(!/^[1-9]00$/.test(d.weight))d.weight='400';
  if(!isLocalImage(d.customTexture))d.customTexture='';
  if(d.texture==='custom'&&!d.customTexture)d.texture='none';
+ d.uiFont=d.uiFont==='original'?'original':'device';
+ d.logoFont=d.logoFont==='device'?'device':'original';
  d.autoHeight=d.canvasMode==='auto';return d;
 }
 export function currentTime(){const now=new Date();return String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');}
