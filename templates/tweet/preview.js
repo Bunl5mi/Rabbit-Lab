@@ -2,6 +2,7 @@ import {icon} from '../../studio/icons.js';
 import {fillRichBody} from '../../studio/ui/rich-editor.js';
 import {isLocalImage} from '../../studio/core/images.js';
 import {ensureFont,getFont,closestWeight} from '../../studio/core/fonts.js';
+import {applyPageHeight} from '../../studio/ui/page.js';
 import {applySquircle} from '../../studio/core/squircle.js';
 import {paintMeta} from './social.js';
 import {renderMedia} from './media.js';
@@ -63,10 +64,10 @@ function renderActions(host,d){
 
 export function render(root,d){
  const page=el('article','lab-tweet'+(d.dark?' dark':''));
- page.style.minHeight=d.autoHeight===true?'0':d.height+'px';
  page.style.fontFamily=ensureFont(d.font);
  renderNavigation(page,d);
  const host=el('div','tw-content');page.append(host);
+ applyPageHeight(page,host,d);
  renderAccount(host,d);
  const translation=editable('tw-translation','translation','翻译设置','language');
  translation.hidden=!d.translation;

@@ -14,7 +14,7 @@ export default {
   date:today.getFullYear()+'/'+(today.getMonth()+1)+'/'+today.getDate(),time:pad(today.getHours())+':'+pad(today.getMinutes()),
   body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',bodyHtml:'',
   font:'system',size:16,weight:'400',line:1.55,gap:.55,tracking:0,align:'left',indent:false,
-  dark:false,height:932,autoHeight:false
+  dark:false,height:932,autoHeight:true
  },
  tools:[['components','组件','plus'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page'],['more','更多','more']],
  panels:{

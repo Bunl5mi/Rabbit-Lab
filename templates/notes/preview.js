@@ -1,5 +1,6 @@
 import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {fillRichBody} from '../../studio/ui/rich-editor.js';
+import {applyPageHeight} from '../../studio/ui/page.js';
 import {notesAssets} from './assets.js';
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(cls,key,label,text){const n=el('button',cls,text);n.type='button';n.dataset.edit=key;n.setAttribute('aria-label',label);return n;}
@@ -26,10 +27,11 @@ export function tick(root,d){
 }
 export function render(root,d){
  const page=el('article','rn-page'+(d.dark?' dark':''));
- page.style.fontFamily=ensureFont(d.font);page.style.minHeight=d.autoHeight?'0':d.height+'px';
+ page.style.fontFamily=ensureFont(d.font);
  const top=el('div','rn-top');const inner=el('div','rn-top-inner');
  inner.append(art('top',d),edit('rn-folder','folder','编辑文件夹名称',d.notesFolder.trim()||'备忘录'));top.append(inner);
  const main=el('div','rn-content');
+ applyPageHeight(page,main,d);
  if(d.showDate)main.append(edit('rn-date','date','编辑日期时间',formatDate(d)));
  if(d.notesTitle.trim())main.append(edit('rn-title','title','编辑标题',d.notesTitle.trim()));
  const body=el('div','rn-body'+(d.indent?' indented':''));

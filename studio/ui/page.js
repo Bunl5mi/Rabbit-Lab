@@ -1,5 +1,14 @@
 import {renderFields} from './fields.js';
 
+export function applyPageHeight(page,scrollArea,data){
+ if(data.autoHeight===true)return;
+ const height=Number(data.height);
+ if(!Number.isFinite(height)||height<=0)return;
+ page.classList.add('page-fixed-height');
+ page.style.height=height+'px';
+ scrollArea.dataset.pageScroll='';
+}
+
 export function createPagePanel({min=320,max=1600,step=10,presets=[430,600,780,932]}={}){
  return {
   title:'页面',
@@ -19,9 +28,9 @@ export function createPagePanel({min=320,max=1600,step=10,presets=[430,600,780,9
      button.setAttribute('aria-pressed',String(auto===value));
     }
     controls.hidden=auto;
-    hint.textContent=auto?'页面随内容自动伸缩，不保留额外空白。':'内容超过设定高度时，页面自动延伸。';
+    hint.textContent=auto?'页面随内容自动伸缩，适合截完整长图。':'画布保持设定高度，超出的内容在画布内上下滑动。';
    }
-   for(const [label,value] of [['适应内容',true],['自定义高度',false]]){
+   for(const [label,value] of [['适应内容',true],['固定高度',false]]){
     const button=document.createElement('button');
     button.type='button';button.textContent=label;
     button.onclick=()=>{
@@ -31,7 +40,7 @@ export function createPagePanel({min=320,max=1600,step=10,presets=[430,600,780,9
     buttons.push({button,value});modes.append(button);
    }
    renderFields(controls,[{
-    type:'range',key:'height',label:'最低高度 · px',min,max,step,
+    type:'range',key:'height',label:'画布高度 · px',min,max,step,
     presets:presets.filter(v=>v>=min&&v<=max)
    }],api.read(),api.change);
    container.append(heading,modes,controls,hint);

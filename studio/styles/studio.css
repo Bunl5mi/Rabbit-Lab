@@ -40,6 +40,9 @@ svg{display:block;width:20px;height:20px;flex-shrink:0}
 .sheet-head button{font-size:13px}
 .sheet-head svg{width:18px;height:18px}
 #sheet-content{overflow:auto;min-height:0;padding:5px 20px 18px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#paper>.page-fixed-height{box-sizing:border-box;min-height:0;overflow:hidden}
+#paper>.page-fixed-height>[data-page-scroll]{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#paper>.page-fixed-height>[data-page-scroll]::-webkit-scrollbar{display:none}
 .page-controls{padding:12px 0 4px}
 .page-controls>.field-title{margin-bottom:10px}
 .page-modes{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:#f1f1ee}

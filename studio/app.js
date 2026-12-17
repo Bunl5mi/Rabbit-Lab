@@ -40,9 +40,15 @@ function markSelection(){
  });
  dock.querySelectorAll('button').forEach(node=>node.classList.toggle('active',node.dataset.panel===(trail[0]||panel)));
 }
+let renderedTemplate=null;
 function draw(){
  if(rich.active)return;
+ const previous=renderedTemplate===template?paper.querySelector('[data-page-scroll]'):null;
+ const scrollTop=previous?.scrollTop||0;
  template.render(paper,state.data);
+ renderedTemplate=template;
+ const next=paper.querySelector('[data-page-scroll]');
+ if(next&&scrollTop)next.scrollTop=scrollTop;
  rich.prepare();
  $('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;
  markSelection();requestLayout();
@@ -203,6 +209,21 @@ function requestCaretReveal(){
    if(!block||block===active)return;
    rect=block.getBoundingClientRect();
    if(rect.height>area.clientHeight)return;
+  }
+  const pageScroll=active.closest('[data-page-scroll]');
+  if(pageScroll&&pageScroll.clientHeight){
+   const inner=pageScroll.getBoundingClientRect();
+   const scale=inner.height/pageScroll.offsetHeight;
+   if(scale>0){
+    const margin=Math.min(12,inner.height*.1);
+    const delta=rect.bottom>inner.bottom-margin?rect.bottom-inner.bottom+margin:rect.top<inner.top+margin?rect.top-inner.top-margin:0;
+    if(delta){
+     const before=pageScroll.scrollTop;
+     pageScroll.scrollTop+=delta/scale;
+     const moved=(pageScroll.scrollTop-before)*scale;
+     rect={top:rect.top-moved,bottom:rect.bottom-moved};
+    }
+   }
   }
   const bounds=area.getBoundingClientRect();
   const margin=Math.min(15,area.clientHeight*.1);
