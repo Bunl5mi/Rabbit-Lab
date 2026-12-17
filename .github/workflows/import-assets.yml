@@ -1,0 +1,180 @@
+name: Rabbit 素材自动迁移
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rabbit-import-assets
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.repository == 'Bunl5mi/Rabbit-Lab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 读取测试仓库
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 安装图片验证工具
+        run: |
+          python3 -m venv "$RUNNER_TEMP/image-env"
+          "$RUNNER_TEMP/image-env/bin/pip" install --quiet Pillow
+
+      - name: 下载并检查14张原始素材
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/image-env/bin/python" <<'PY'
+          from pathlib import Path
+          from io import BytesIO
+          from urllib.request import Request, urlopen
+          from PIL import Image
+          import time
+          import os
+
+          assets = {
+              'tweet/navigation.jpg': '2026/09/17/pgovDC0P.jpg',
+              'tweet/subscribe.jpg': '2026/09/17/NdHwyfz7.jpg',
+              'tweet/rate-light.jpg': '2026/08/27/kSa6IGly.jpg',
+              'tweet/rate-dark.jpg': '2026/10/05/P5DoBiS0.jpg',
+              'tweet/actions-light.png': '2026/07/01/w6x9UB9d.png',
+              'tweet/actions-dark.png': '2026/07/01/u5UTX6B5.png',
+              'tweet/comments-light.png': '2026/10/05/MWLynLs1.png',
+              'tweet/comments-dark.png': '2026/10/05/ZwFX6Zdl.png',
+              'tweet/bottom-light.jpg': '2026/09/17/2qHwT7sv.jpg',
+              'tweet/bottom-dark.jpg': '2026/09/17/Fi8uWQIC.jpg',
+              'notes/top-light.png': '2026/06/29/P6n7FTlI.png',
+              'notes/top-dark.png': '2026/06/29/ufY4vl9x.png',
+              'notes/bottom-light.png': '2026/06/29/wlHMdp4T.png',
+              'notes/bottom-dark.png': '2026/06/29/P1QCUnKR.png'
+          }
+
+          base = 'https://s3.bmp.ovh/'
+          root = Path('assets')
+          maximum = 12 * 1024 * 1024
+          prepared = {}
+          errors = []
+          records = []
+
+          def verify(name, data):
+              if not data or len(data) > maximum:
+                  raise ValueError('图片文件大小异常')
+
+              expected = 'PNG' if name.endswith('.png') else 'JPEG'
+
+              with Image.open(BytesIO(data)) as image:
+                  if image.format != expected:
+                      raise ValueError(
+                          '格式错误，预期 ' + expected +
+                          '，实际 ' + str(image.format)
+                      )
+                  width, height = image.size
+
+                  if width * height > 40000000:
+                      raise ValueError('图片尺寸过大')
+
+                  image.verify()
+
+              with Image.open(BytesIO(data)) as image:
+                  image.load()
+
+              return width, height
+
+          for name, source in assets.items():
+              path = root / name
+
+              try:
+                  if path.exists():
+                      data = path.read_bytes()
+                      width, height = verify(name, data)
+                      status = '已有素材'
+                  else:
+                      for attempt in range(3):
+                          try:
+                              request = Request(
+                                  base + source,
+                                  headers={
+                                      'User-Agent': 'Rabbit-Lab-Asset-Importer/1.0'
+                                  }
+                              )
+
+                              with urlopen(request, timeout=20) as response:
+                                  data = response.read(maximum + 1)
+
+                              width, height = verify(name, data)
+                              break
+
+                          except Exception:
+                              if attempt == 2:
+                                  raise
+                              time.sleep(2)
+
+                      prepared[name] = data
+                      status = '下载成功'
+
+                  records.append(
+                      (name, width, height, len(data), status)
+                  )
+
+                  print(
+                      f'✓ {name} | {width} × {height} | {status}'
+                  )
+
+              except Exception as error:
+                  errors.append(name)
+                  print(f'::error::{name} 下载失败：{error}')
+
+          if errors:
+              raise SystemExit(
+                  '失败素材：' + ', '.join(errors)
+              )
+
+          for name, data in prepared.items():
+              path = root / name
+              path.parent.mkdir(parents=True, exist_ok=True)
+
+              with path.open('xb') as output:
+                  output.write(data)
+
+          with open(
+              os.environ['GITHUB_STEP_SUMMARY'],
+              'a',
+              encoding='utf-8'
+          ) as report:
+              report.write('## Rabbit 素材迁移结果\n\n')
+              report.write('| 文件 | 尺寸 | 大小 | 状态 |\n')
+              report.write('|---|---|---|---|\n')
+
+              for name, width, height, size, status in records:
+                  report.write(
+                      f'| {name} | {width} × {height} | '
+                      f'{size / 1024:.1f} KB | {status} |\n'
+                  )
+
+              report.write(
+                  f'\n验证成功：{len(records)} 张，'
+                  f'新增：{len(prepared)} 张。\n'
+              )
+
+          PY
+
+      - name: 提交原始图片
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- assets/tweet assets/notes
+
+          if git diff --cached --quiet; then
+            echo '全部素材已经存在，无需更新。'
+          else
+            git commit -m 'Rabbit LAB: 迁移推文与备忘录14张原版素材'
+            git push origin HEAD:main
+          fi
