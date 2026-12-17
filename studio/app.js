@@ -132,7 +132,20 @@ function setPreview(value){
  markSelection();requestLayout();
 }
 for(const [id,symbol] of Object.entries({templates:'menu',undo:'undo',redo:'redo','zoom-in':'plus','zoom-out':'minus',fit:'fit'}))$(id).innerHTML=icon(symbol);
-$('templates').onclick=$('current-template').onclick=()=>openPanel('templates');
+function openTemplates(){
+ if(immersive)return;
+ if(rich.composing){
+  document.activeElement?.blur();
+  requestAnimationFrame(()=>{
+   if(rich.composing){toast('请先完成当前文字输入');return;}
+   openPanel('templates');
+  });
+  return;
+ }
+ if(panel==='templates'){closeSheet();return;}
+ openPanel('templates');
+}
+$('templates').onclick=$('current-template').onclick=openTemplates;
 $('sheet-done').onclick=()=>{document.activeElement?.blur();closeSheet();};
 $('sheet-back').onclick=()=>{if(trail.length){panel=trail.pop();panelDetail='';drawPanel();}else closeSheet();};
 $('undo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.undo();draw();drawPanel();toast('已撤回');};
@@ -153,10 +166,11 @@ function viewport(){
  const vv=window.visualViewport;
  const active=document.activeElement;
  const typing=!!active?.matches('#sheet input[type=text],#sheet input[type=number],#sheet textarea');
+ const editingColor=!!active?.matches('#notes-palette input[type=text]');
  const richActive=studio.classList.contains('rich-active');
  const visibleHeight=vv?vv.height:window.innerHeight;
  const zoomed=!!(vv&&Math.abs(vv.scale-1)>.02);
- const keyboard=!!(richActive&&vv&&window.innerHeight-vv.height>100);
+ const keyboard=!!(richActive&&vv&&!zoomed&&window.innerHeight-vv.height>100);
  const compact=richActive&&visibleHeight<335;
  studio.classList.toggle('typing',typing);
  studio.classList.toggle('rich-keyboard',keyboard);
@@ -166,7 +180,7 @@ function viewport(){
   studio.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';
  }else{studio.style.height='';studio.style.top='';}
  requestLayout();
- if(richActive)requestCaretReveal();
+ if(richActive&&!editingColor&&!zoomed)requestCaretReveal();
 }
 let caretFrame=0;
 function requestCaretReveal(){
@@ -174,6 +188,7 @@ function requestCaretReveal(){
  caretFrame=requestAnimationFrame(()=>{
   caretFrame=0;
   if(!rich.active||rich.composing)return;
+  if(window.visualViewport&&Math.abs(window.visualViewport.scale-1)>.02)return;
   const active=document.activeElement;
   if(!active?.isContentEditable)return;
   const selection=window.getSelection();

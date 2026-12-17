@@ -109,8 +109,7 @@ export function createRichEditor(api){
   range:()=>{remember();return valid(saved)?saved.cloneRange():null;},
   select:r=>{
    if(!valid(r))return;
-   focusEditor();const s=window.getSelection();
-   if(s){s.removeAllRanges();s.addRange(r);remember();}
+   restoreSelection(r,false);remember();
   },
   commit:merge=>{if(!editor||composing)return;modified=true;sync(merge);},
   toast:api.toast,layout:api.layout
@@ -120,6 +119,34 @@ export function createRichEditor(api){
   if(!editor)return;const s=window.getSelection();if(!s||!s.rangeCount)return;
   const range=s.getRangeAt(0);if(!valid(range))return;saved=range.cloneRange();
   for(const b of commands){let active=false;try{active=b.dataset.richCmd!=='removeFormat'&&document.queryCommandState(b.dataset.richCmd);}catch(e){}b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}
+ }
+ function restoreSelection(r,allowFocus=false){
+  if(!valid(r))return false;
+  const s=window.getSelection();if(!s)return false;
+  if(allowFocus&&document.activeElement!==editor)focusEditor();
+  try{
+   if(s.rangeCount){
+    const current=s.getRangeAt(0);
+    if(current.startContainer===r.startContainer&&current.startOffset===r.startOffset&&current.endContainer===r.endContainer&&current.endOffset===r.endOffset){saved=r.cloneRange();return true;}
+   }
+   s.removeAllRanges();s.addRange(r);saved=r.cloneRange();return true;
+  }catch(e){return false;}
+ }
+ function protectBodySize(node,enabled){
+  if(!node)return;
+  node.classList.remove('rich-size-guard');
+  node.style.removeProperty('--rich-display-size');
+  node.style.removeProperty('--rich-display-gap');
+  node.style.removeProperty('--rich-edit-base');
+  if(!enabled||!window.matchMedia('(pointer:coarse)').matches)return;
+  const size=parseFloat(node.style.fontSize)||parseFloat(getComputedStyle(node).fontSize)||16;
+  const mobileChrome=/CriOS|Chrome\//i.test(navigator.userAgent);
+  const base=mobileChrome?20:16;
+  if(size>=base)return;
+  node.style.setProperty('--rich-display-size',size+'px');
+  node.style.setProperty('--rich-display-gap',(Number(api.data().gap)||0)+'em');
+  node.style.setProperty('--rich-edit-base',base+'px');
+  node.classList.add('rich-size-guard');
  }
  function capture(){
   if(!editor)return null;
@@ -177,12 +204,18 @@ export function createRichEditor(api){
   if(editor&&mode===next){if(focus)focusEditor();return;}
   if(editor)finish(false);api.closeSheet();mode=next;
   const preview=paper.querySelector('[data-edit=body]');if(!preview){mode='';return;}
-  if(next==='inline'){attach(preview);}else{preview.removeAttribute('contenteditable');const node=document.createElement('div');fillRichBody(node,api.data());slot.replaceChildren(node);attach(node);}
+  if(next==='inline'){
+   protectBodySize(preview,true);attach(preview);
+  }else{
+   preview.removeAttribute('contenteditable');protectBodySize(preview,false);
+   const node=document.createElement('div');fillRichBody(node,api.data());slot.replaceChildren(node);attach(node);
+  }
   updateMode();if(focus)focusEditor(true);
  }
  function prepare(){
   const node=paper.querySelector('[data-edit=body]');if(!node)return;
   const enabled=!api.immersive();
+  protectBodySize(node,enabled);
   if(enabled){if(!node.isContentEditable)node.contentEditable='true';node.setAttribute('inputmode','text');node.spellcheck=false;}else{node.removeAttribute('contenteditable');node.removeAttribute('inputmode');}
   node.tabIndex=api.immersive()?-1:0;
  }
@@ -258,10 +291,14 @@ export function createRichEditor(api){
   if(e.detail)startInlineAt(node,e.clientX,e.clientY);else open();
  });
  paper.addEventListener('keydown',e=>{if(!editor&&!api.immersive()&&e.target.closest('[data-edit=body]')&&e.key==='Enter'){e.preventDefault();open();}});
+ bar.addEventListener('touchstart',e=>{
+  if(!editor||composing||e.touches.length!==1)return;
+  if(e.target.closest('[data-rich-cmd],#notes-marker,#notes-insert-image'))remember();
+ },{passive:true});
  document.addEventListener('selectionchange',remember);
  for(const b of commands){
-  b.addEventListener('pointerdown',e=>{remember();e.preventDefault();});
-  b.addEventListener('mousedown',e=>e.preventDefault());
+  b.addEventListener('pointerdown',e=>{if(composing)return;remember();if(e.cancelable)e.preventDefault();});
+  b.addEventListener('mousedown',e=>{if(e.cancelable)e.preventDefault();});
   b.addEventListener('click',()=>{
    if(!editor||composing)return;
    if(!valid(saved)){api.toast('请先点击正文中的编辑位置');return;}
@@ -271,10 +308,9 @@ export function createRichEditor(api){
     api.toast('请先选中文字再清除格式');
     return;
    }
-   focusEditor();
-   const sel=window.getSelection();
-   sel.removeAllRanges();
-   sel.addRange(r);
+   if(!restoreSelection(r,false)){
+    api.toast('选区已经变化，请重新选择文字');return;
+   }
    let ok=false;
    try{
     document.execCommand('styleWithCSS',false,false);

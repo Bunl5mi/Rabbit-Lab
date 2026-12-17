@@ -89,7 +89,14 @@ export function setupNotesTools(api){
  function remember(){const r=api.range();if(r)held=r.cloneRange();}
  function protect(b){b.addEventListener('pointerdown',e=>{if(!held||palette.hidden)remember();e.preventDefault();});b.addEventListener('mousedown',e=>e.preventDefault());}
  function closeImage(){target?.classList.remove('rn-picked');target=null;settings.hidden=true;settings.replaceChildren();}
- function closePalette(){palette.hidden=true;$('notes-marker').classList.remove('active');held=null;}
+ function closePalette(){
+  palette.hidden=true;
+  $('notes-marker').classList.remove('active');
+  $('notes-marker').setAttribute('aria-expanded','false');
+  if(palette.firstElementChild)palette.firstElementChild.hidden=false;
+  if(palette.lastElementChild&&palette.lastElementChild!==palette.firstElementChild)palette.lastElementChild.hidden=true;
+  held=null;
+ }
  function reset(){generation++;closeImage();closePalette();picker.value='';imageRange=null;owner=null;$('notes-insert-image').disabled=false;}
  function active(){return !!api.editor()&&api.enabled()&&!api.composing();}
  function apply(code){
@@ -113,12 +120,26 @@ export function setupNotesTools(api){
   }
   if(first&&last){const r=document.createRange();r.setStart(...first);r.setEnd(...last);api.select(r);}
  }
+ function toolIcon(path){return `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='${path}'/></svg>`;}
+ function iconButton(label,path,action){const b=button('',action);b.innerHTML=toolIcon(path);b.setAttribute('aria-label',label);b.title=label;protect(b);return b;}
  const colors=document.createElement('div');colors.className='rn-colors';
  for(const [name,swatch,code] of markers){
-  const b=button('',()=>apply(code));b.title=name;b.setAttribute('aria-label',name+'马克笔');
+  const b=button('',()=>{
+   colors.querySelectorAll('.rn-current').forEach(n=>n.classList.remove('rn-current'));
+   b.classList.add('rn-current');apply(code);
+  });b.title=name;b.setAttribute('aria-label',name+'马克笔');
   const dot=document.createElement('span');dot.style.backgroundColor=swatch;b.append(dot);protect(b);colors.append(b);
  }
- const custom=document.createElement('div');custom.className='rn-custom';
+ const custom=document.createElement('div');custom.className='rn-custom';custom.hidden=true;
+ const divider=document.createElement('span');divider.className='rn-palette-divider';
+ const addColor=iconButton('自定义颜色','M12 5v14M5 12h14',()=>{
+  if(!held)remember();colors.hidden=true;custom.hidden=false;api.layout();
+ });
+ const removeInk=iconButton('移除高亮','m3 14 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-8 8H9l-6-6ZM7 10l8 8M13 20h9',()=>apply(''));
+ removeInk.id='notes-clear-marker';colors.append(divider,addColor,removeInk);
+ const back=iconButton('返回预设色','m15 5-7 7 7 7',()=>{
+  custom.hidden=true;colors.hidden=false;api.layout();
+ });
  const pickerColor=document.createElement('input');pickerColor.type='color';pickerColor.value='#cf6692';pickerColor.setAttribute('aria-label','自定义颜色');
  const input=document.createElement('input');input.type='text';input.value='#cf6692';input.maxLength=7;input.spellcheck=false;input.setAttribute('aria-label','自定义色号');
  pickerColor.oninput=()=>{input.value=pickerColor.value;};
@@ -128,14 +149,15 @@ export function setupNotesTools(api){
   if(!hex.test(code)){api.toast('请输入六位颜色值');return;}
   apply(code);
  });
- protect(confirm);custom.append(pickerColor,input,confirm);palette.append(colors,custom);
- protect($('notes-marker'));protect($('notes-clear-marker'));protect($('notes-insert-image'));
+ protect(confirm);custom.append(back,pickerColor,input,confirm);palette.append(colors,custom);
+ protect($('notes-marker'));protect($('notes-insert-image'));
  $('notes-marker').onclick=()=>{
   if(!active())return;
   if(!palette.hidden){closePalette();return;}
-  remember();closeImage();palette.hidden=false;$('notes-marker').classList.add('active');api.layout();
+  remember();closeImage();colors.hidden=false;custom.hidden=true;palette.hidden=false;
+  $('notes-marker').classList.add('active');$('notes-marker').setAttribute('aria-expanded','true');api.layout();
  };
- $('notes-clear-marker').onclick=()=>apply('');
+
  $('notes-insert-image').onclick=()=>{
   if(!active())return;
   const r=api.range();if(!r){api.toast('请先点击图片插入位置');return;}
@@ -186,7 +208,14 @@ export function setupNotesTools(api){
  $('paper').addEventListener('click',imageClick,true);
  $('rich-slot').addEventListener('click',imageClick,true);
  return {
-  update(){reset();tools.hidden=!api.enabled()||!api.editor();},
+  update(){
+   reset();
+   const enabled=!!api.editor()&&api.enabled();
+   tools.hidden=!enabled;
+   $('notes-marker').hidden=!enabled;
+   $('notes-insert-image').hidden=!enabled;
+   $('rich-tool-scroll').scrollLeft=0;
+  },
   reset,
   pick:showImage
  };
