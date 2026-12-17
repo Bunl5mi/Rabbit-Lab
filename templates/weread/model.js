@@ -43,7 +43,7 @@ export const defaults={
  showRating:true,badge:'好评如潮',good:'101',average:'13',bad:'0',
  tags:[{id:'tag1',name:'治愈',count:'1'},{id:'tag2',name:'感人',count:'1'},{id:'tag3',name:'推理',count:'2'},{id:'tag4',name:'想当兔兔侠',count:'1'}],
  reviews:[{id:'review1',roleId:'',avatar:'',name:'兔兔',status:'',like:'5',comment:'',body:'我最喜欢的，是小兔子并非一个天生勇敢的勇士。它也喜欢这里的莓果派，舍不得温暖的小屋，更害怕失去那些真心对它好、却又参与了这一切的人。对它而言，视而不见并不需要做什么坏事，只需要回家，关好门，像昨天一样生活。可它已经知道，自己的“像昨天一样”，意味着另一些人的苦难也要像昨天一样。',bodyHtml:''}],
- font:'system',numberFont:'independent',size:13,weight:'400',line:1.55,gap:.4,tracking:0,align:'left',autoHeight:true,height:932
+ font:'system',bookFont:'original',numberFont:'independent',size:13,weight:'400',line:1.55,gap:.4,tracking:0,align:'left',autoHeight:true,height:932
 };
 function normalizeList(list,review){
  const seen=new Set();if(!Array.isArray(list))return [];
@@ -69,6 +69,7 @@ export function normalize(data){
  d.progress=numberText(d.progress,false,100);
  d.reviews=normalizeList(d.reviews,true);d.tags=normalizeList(d.tags,false);
  d.font=fontOptions.some(([key])=>key===d.font)?d.font:'system';
+ d.bookFont=d.bookFont==='follow'?'follow':'original';
  d.numberFont=d.numberFont==='follow'?'follow':'independent';
  d.size=clamp(d.size,8,30,13);d.line=clamp(d.line,1,3,1.55);d.gap=clamp(d.gap,0,3,.4);
  d.tracking=clamp(d.tracking,-1,5,0);d.height=clamp(d.height,320,1600,932);

@@ -258,37 +258,83 @@ async function fetchFontWithRetry(url,signal,remaining,index,total,progress,log)
 export async function prepareExportFonts({root,key,log,progress,signal}){
  const pageFont=getFont(key);
  const system=!key||systemKeys.has(key)||pageFont===getFont('system');
- const hasWereadNumbers=!!(root.matches?.('.wr-page.wr-independent')||root.querySelector?.('.wr-page.wr-independent'));
+ const wereadPage=root.matches?.('.wr-page')?root:root.querySelector?.('.wr-page');
+ const hasWereadNumbers=!!wereadPage?.classList.contains('wr-independent');
+ const hasWereadBook=!!wereadPage?.classList.contains('wr-original-book')&&Array.from(wereadPage.querySelectorAll('.wr-title,.wr-author')).some(node=>node.textContent.trim());
  const numberFont={label:'微信读书数字字体',family:"'Weread Number'"};
- const font=hasWereadNumbers?(system?numberFont:{...pageFont,label:pageFont.label+'＋微信读书数字字体',family:pageFont.family+",'Weread Number'"}):pageFont;
+ const bookFont={label:'微信读书原版宋体 Noto Serif SC',family:"'Noto Serif SC'"};
+ const plans=[];
+ if(!system)plans.push({font:pageFont,kind:'page'});
+ if(hasWereadNumbers)plans.push({font:numberFont,kind:'number'});
+ if(hasWereadBook)plans.push({font:bookFont,kind:'book'});
  log('--- 导出字体准备 ---');
- log('当前字体：'+font.label);
- if(system&&!hasWereadNumbers){
+ log('页面字体：'+pageFont.label);
+ if(wereadPage){
+  log('书名与作者：'+(hasWereadBook?'Noto Serif SC · 700':wereadPage.classList.contains('wr-original-book')?'无书名或作者文字':'跟随页面字体'));
+  log('数字字体：'+(hasWereadNumbers?'Weread Number':'跟随页面字体'));
+ }
+ if(!plans.length){
   log('✓ 使用设备系统字体，无需嵌入文件');
   return '';
  }
  if(!document.fonts||typeof document.fonts.load!=='function')throw new Error('当前浏览器不支持自定义字体检测');
+ const font={label:plans.map(item=>item.font.label).join('＋'),family:plans.map(item=>item.font.family).join(',')};
+ log('需要准备：'+font.label);
  ensureFont(key);check(signal);
- progress('正在读取 '+font.label+' 的字体声明…');
+ progress('正在读取字体声明…');
  let rules=fontRules(font);
- const missingRules=()=>!rules.length||(hasWereadNumbers&&!rules.some(r=>familyKey(r.family)==='weread number'))||(!system&&hasWereadNumbers&&!rules.some(r=>familyKey(r.family)!=='weread number'));
- for(let i=0;missingRules()&&i<48;i++){
+ function matchingRules(plan){
+  const names=new Set(plan.font.family.split(',').map(familyKey));
+  return rules.filter(rule=>names.has(familyKey(rule.family)));
+ }
+ const missingRules=()=>plans.filter(plan=>!matchingRules(plan).length);
+ for(let i=0;missingRules().length&&i<64;i++){
   if(i===24){
-   log('! 字体声明加载较慢，正在再次检查');
+   log('! 字体声明加载较慢：'+missingRules().map(plan=>plan.font.label).join('、'));
    progress('字体声明加载较慢，正在继续等待…');
    ensureFont(key);
   }
   await wait(250);check(signal);rules=fontRules(font);
  }
- if(missingRules())throw new Error(font.label+' 的字体声明不可读取，请等待字体加载后重试');
- const groups=hasWereadNumbers?[...(system?[]:collectText(root,pageFont,rules.filter(r=>familyKey(r.family)!=='weread number'))),...collectText(root,numberFont,rules.filter(r=>familyKey(r.family)==='weread number')).filter(g=>[...g.letters].some(c=>/[0-9.]/.test(c)))]:collectText(root,font,rules);
+ const missing=missingRules();
+ if(missing.length){
+  const names=missing.map(plan=>plan.font.label).join('、');
+  if(missing.some(plan=>plan.kind==='book'))throw new Error(names+' 的字体声明不可读取，请检查网络，或将书名与作者改为跟随页面');
+  throw new Error(names+' 的字体声明不可读取，请等待字体加载后重试');
+ }
+ const groups=[];
+ for(const plan of plans){
+  const relevant=matchingRules(plan);
+  let collected=collectText(root,plan.font,relevant);
+  if(plan.kind==='number'){
+   collected=collected.map(group=>({...group,letters:new Set([...group.letters].filter(c=>/[0-9.]/.test(c)))})).filter(group=>group.letters.size>0);
+  }
+  if(plan.kind==='book'){
+   if(!collected.length)throw new Error('未能识别书名与作者的原版宋体，请检查预览字体后重试');
+   const characters=new Set(collected.flatMap(group=>[...group.letters]));
+   log('✓ Noto Serif SC · 书名与作者字符种类：'+characters.size);
+  }
+  if(collected.length){
+   log('✓ '+plan.font.label+' · 使用字重 '+[...new Set(collected.map(group=>group.weight))].join('、'));
+   groups.push(...collected);
+  }else log('· '+plan.font.label+' 暂无需要嵌入的字符');
+ }
  if(!groups.length){
-  if(!root.textContent.trim()||(system&&hasWereadNumbers)){log('· 当前作品没有需要嵌入的文字');return '';}
+  if(!root.textContent.trim()||system){log('· 当前作品没有需要嵌入的文字');return '';}
   throw new Error('未能识别成品使用的字体，请重新选择字体后尝试');
  }
  log('页面使用字重：'+[...new Set(groups.map(g=>g.weight))].join('、'));
  progress('正在匹配实际使用的字体与字重…');
  const selected=await chooseRules(groups,rules,log,signal,progress);
+ if(hasWereadBook){
+  const bookRules=selected.filter(rule=>familyKey(rule.family)==='noto serif sc');
+  if(!bookRules.length)throw new Error('未匹配到 Noto Serif SC 的实际字体分片，请重新加载字体或切换为跟随页面');
+  log('✓ 微信读书原版宋体：已匹配 '+bookRules.length+' 个字体声明');
+ }
+ if(hasWereadNumbers){
+  const numberRules=selected.filter(rule=>familyKey(rule.family)==='weread number');
+  log('✓ 微信读书专用数字字体：已匹配 '+numberRules.length+' 个字体声明');
+ }
  if(!selected.length){log('· 当前字符未命中自定义字体分片，使用系统回退字体');return '';}
  const urls=[...new Set(selected.map(rule=>rule.url))];
  log('需嵌入字体文件：'+urls.length+' 个');

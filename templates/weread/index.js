@@ -45,7 +45,7 @@ export default {
   review:{title:'书评资料',expandable:true,render:reviewPanel},
   addReview:{title:'写点评',render(root,api){const b=document.createElement('button');b.type='button';b.className='wr-button primary';b.textContent='＋ 添加书评';b.onclick=()=>addReview(api);root.append(b);}},
   typography:{title:'正文排版',tabs:[
-   ['字体',[options('font','页面字体',fontOptions),options('numberFont','数字字体',[['independent','专用数字字体'],['follow','跟随页面']]),options('weight','书评字重',[['100','极细'],['200','纤细'],['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体'],['800','特粗'],['900','黑体']])]],
+   ['字体',[options('font','页面字体',fontOptions),options('bookFont','书名与作者',[['original','原版宋体'],['follow','跟随页面']]),options('numberFont','数字字体',[['independent','专用数字字体'],['follow','跟随页面']]),options('weight','书评字重',[['100','极细'],['200','纤细'],['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体'],['800','特粗'],['900','黑体']])]],
    ['字号',[{...range('size','书评字号 · px',8,30,.5),presets:[11,12,13,14,15,16]}]],
    ['间距',[range('line','行高 · 倍',1,3,.05),range('gap','段距 · em',0,3,.05),range('tracking','字距 · px',-1,5,.1)]],
    ['对齐',[options('align','书评对齐',[['left','左对齐'],['center','居中'],['right','右对齐'],['justify','两端']])]]

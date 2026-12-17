@@ -12,8 +12,10 @@
 .wr-page .wr-cover{display:flex;align-items:center;justify-content:center;position:relative;width:100%;aspect-ratio:3 / 4;overflow:hidden;border:0;background:#e9ebee;color:#a0a5ad;font-size:12px}
 .wr-page .wr-cover img,.wr-page .wr-avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
 .wr-page .wr-book-info{min-width:0;padding-top:9px}
-.wr-page .wr-title{margin:0;padding:0;color:#171d26;font-family:'Noto Serif SC',serif;font-size:18px;font-weight:700;line-height:1.4;letter-spacing:normal;overflow-wrap:anywhere}
-.wr-page .wr-author{margin-top:8px;color:#1386ed;font-family:'Noto Serif SC',serif;font-size:12px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.wr-page .wr-title{margin:0;padding:0;color:#171d26;font-family:var(--wr-font,sans-serif);font-size:18px;font-weight:700;line-height:1.4;letter-spacing:normal;overflow-wrap:anywhere}
+.wr-page .wr-author{margin-top:8px;color:#1386ed;font-family:var(--wr-font,sans-serif);font-size:12px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.wr-page.wr-original-book .wr-title,.wr-page.wr-original-book .wr-author,.wr-page.wr-original-book .wr-author span{font-family:'Noto Serif SC','Songti SC','STSong',SimSun,serif;font-weight:700}
+.wr-page .wr-author span{font-family:inherit}
 .wr-page .wr-role{color:#727983}
 .wr-page .wr-rank{display:flex;align-items:center;justify-content:flex-start;margin-top:10px;line-height:0}
 .wr-page .wr-rank img{display:block;flex:0 1 auto;width:auto;height:23px;max-width:100%;object-fit:contain;object-position:left center;pointer-events:none}

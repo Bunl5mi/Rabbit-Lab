@@ -5,6 +5,51 @@ import {fillRichBody} from '../../studio/ui/rich-editor.js';
 import {wereadAssets,wereadRanks,wereadBadges} from './assets.js';
 import {rating,readingTime,month} from './model.js';
 
+const bookFontURL='https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap';
+let bookFontSheet=null;
+let bookFontRetryAt=0;
+function loadBookFontSheet(){
+ if(bookFontSheet)return bookFontSheet;
+ if(Date.now()<bookFontRetryAt)return Promise.reject(new Error('书名字体暂时无法连接'));
+ bookFontSheet=new Promise((resolve,reject)=>{
+  const old=document.getElementById('wr-original-book-font');
+  if(old?.sheet){resolve();return;}
+  const link=old||document.createElement('link');
+  link.id='wr-original-book-font';link.rel='stylesheet';link.crossOrigin='anonymous';
+  let timer=0,settled=false;
+  const finish=error=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   link.onload=null;link.onerror=null;
+   if(error){link.remove();bookFontSheet=null;bookFontRetryAt=Date.now()+5000;reject(error);}
+   else{bookFontRetryAt=0;resolve();}
+  };
+  link.onload=()=>finish();
+  link.onerror=()=>finish(new Error('无法加载微信读书原版宋体样式'));
+  timer=setTimeout(()=>finish(new Error('微信读书原版宋体样式加载超时')),18000);
+  if(!old){link.href=bookFontURL;document.head.append(link);}
+ });
+ return bookFontSheet;
+}
+function bookText(page){
+ return Array.from(page.querySelectorAll('.wr-title,.wr-author')).map(node=>node.textContent||'').join('').trim();
+}
+async function ensureBookFont(page){
+ if(!page?.classList.contains('wr-original-book'))return;
+ const text=bookText(page);if(!text)return;
+ await loadBookFontSheet();
+ if(!document.fonts?.load)throw new Error('当前浏览器不支持字体检测');
+ const sample=Array.from(new Set(Array.from(text))).join('');
+ let timer=0;
+ try{
+  const faces=await Promise.race([
+   document.fonts.load('700 18px "Noto Serif SC"',sample),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('微信读书原版宋体加载超时')),25000);})
+  ]);
+  if(!faces.length||faces.some(face=>face.status!=='loaded'))throw new Error('微信读书原版宋体未能正确加载');
+ }finally{clearTimeout(timer);}
+}
+
+
 const smile=`<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='9'/><path d='M8 14c1.8 3 6.2 3 8 0'/><circle cx='8.5' cy='8.5' r='1.1' fill='currentColor' stroke='none'/><circle cx='15.5' cy='8.5' r='1.1' fill='currentColor' stroke='none'/></svg>`;
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(n,key,label,field=''){
@@ -112,7 +157,7 @@ export function refreshRich(page){
 }
 export function render(root,d){
  const previous=root.querySelector('.wr-tags');const tagScroll=previous?.scrollLeft||0;
- const page=el('article','wr-page'+(d.numberFont==='independent'?' wr-independent':''));
+ const page=el('article','wr-page'+(d.numberFont==='independent'?' wr-independent':'')+(d.bookFont!=='follow'?' wr-original-book':''));
  page.style.setProperty('--wr-font',ensureFont(d.font));
  const top=edit(el('header','wr-topbar'),'readers','编辑今日在读人数','todayReading');
  top.append(img(wereadAssets.topbar),el('span','wr-top-number',d.todayReading||'249'));
@@ -133,6 +178,16 @@ export function render(root,d){
  };
  page.addEventListener('load',refresh,true);page.addEventListener('error',refresh,true);
  refreshRich(page);refresh();
+ if(d.bookFont!=='follow'){
+  ensureBookFont(page).then(()=>{
+   if(!page.isConnected)return;
+   page.dataset.bookFontStatus='loaded';refresh();
+  }).catch(error=>{
+   if(!page.isConnected)return;
+   page.dataset.bookFontStatus='failed';
+   console.warn('[Bunny Doll] '+error.message);refresh();
+  });
+ }
  if(document.fonts)document.fonts.ready.then(refresh);
  if(window.ResizeObserver){
   const observer=new ResizeObserver(()=>{if(!page.isConnected){observer.disconnect();return;}refresh();});
@@ -146,6 +201,11 @@ export function tick(root,d){
 }
 export async function prepareExport(page){
  if(!page)return;
+ const bookPage=page.matches?.('.wr-page')?page:page.querySelector('.wr-page');
+ if(bookPage?.classList.contains('wr-original-book')){
+  try{await ensureBookFont(bookPage);}
+  catch(error){throw new Error('书名宋体加载失败：'+error.message+'。请稍后重试，或在排版中将书名与作者改为跟随页面。');}
+ }
  for(const body of page.querySelectorAll('.wr-body')){body.removeAttribute('contenteditable');body.classList.remove('rich-size-guard');}
  const images=Array.from(page.querySelectorAll('img'));
  for(const image of images){
