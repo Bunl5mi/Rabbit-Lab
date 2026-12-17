@@ -293,7 +293,7 @@ async function decodeExportSvg(xml,attempt,signal){
  if(signal.aborted)throw new Error('已取消');
  return image;
 }
-async function renderPNG(holder,css,width,height,scale,log,signal){
+async function renderPNG(holder,css,width,height,scale,log,signal,kindleNative=false){
  const w=width*scale,h=height*scale;
  if(w*h>12500000||h>14500||w>8192){
   const suggestion=[3,2,1].find(n=>width*n*height*n<=12500000&&height*n<=14500&&width*n<=8192);
@@ -304,13 +304,23 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  log('预计像素：'+(w*h/10000).toFixed(1)+' 万');
  const svg=document.createElementNS(NS,'svg');
  svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));
+ const logicalWidth=kindleNative?width:w;
+ const logicalHeight=kindleNative?height:h;
+ if(kindleNative){
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  svg.setAttribute('preserveAspectRatio','xMinYMin meet');
+  log('--- LAB 13.9 · Kindle 原始坐标高清导出 ---');
+  log('SVG 逻辑坐标：'+width+' × '+height);
+  log('SVG 输出像素：'+w+' × '+h);
+  log('✓ 禁用导出副本 HTML zoom');
+ }
 
  svg.style.cssText='display:block!important;width:'+w+'px!important;height:'+h+'px!important;overflow:hidden;visibility:visible;opacity:1;';
  const foreign=document.createElementNS(NS,'foreignObject');
- foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(w));foreign.setAttribute('height',String(h));
+ foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(logicalWidth));foreign.setAttribute('height',String(logicalHeight));
  foreign.style.cssText='display:block;overflow:hidden;visibility:visible;opacity:1;';
  const shell=document.createElementNS(XHTML,'div');
- shell.style.cssText='display:block;width:'+w+'px;height:'+h+'px;margin:0;padding:0;overflow:hidden;position:relative;visibility:visible;box-sizing:border-box;-webkit-text-size-adjust:100%;text-size-adjust:100%;';
+ shell.style.cssText='display:block;width:'+logicalWidth+'px;height:'+logicalHeight+'px;margin:0;padding:0;overflow:hidden;position:relative;visibility:visible;box-sizing:border-box;-webkit-text-size-adjust:100%;text-size-adjust:100%;';
  const style=document.createElementNS(XHTML,'style');
  style.textContent=css+'\n.lab-export-root,.lab-export-root *{animation:none!important;transition:none!important;caret-color:transparent!important} .lab-export-root [hidden]{display:none!important} .lab-export-root button{outline:none!important} .lab-export-root{visibility:visible!important;transform:none!important}';
  const copy=holder.cloneNode(true);
@@ -322,10 +332,10 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  if(page){page.style.visibility='visible';page.style.opacity='1';page.style.width=width+'px';}
  const magnifier=document.createElementNS(XHTML,'div');
  magnifier.style.cssText='display:block;position:relative;left:0;top:0;width:'+width+'px;height:'+height+'px;margin:0;padding:0;overflow:hidden;box-sizing:border-box;visibility:visible;opacity:1;';
- if(scale>1)magnifier.style.setProperty('zoom',String(scale));
+ if(scale>1&&!kindleNative)magnifier.style.setProperty('zoom',String(scale));
  magnifier.append(copy);
  shell.append(style,magnifier);foreign.append(shell);svg.append(foreign);
- log('渲染方式：'+(scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
+ log('渲染方式：'+(kindleNative?'Kindle 原始 HTML 坐标 · SVG viewBox '+scale+'×':scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
  const xml=new XMLSerializer().serializeToString(svg);
  log('SVG 序列化长度：'+(xml.length/1000000).toFixed(2)+' M 字符');
  if(xml.length>24000000)throw new Error('字体与图片的合计体积过大，请减少图片或改用较轻量的字体');
@@ -412,7 +422,12 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const scale=[1,2,3].includes(Number(multiplier))?Number(multiplier):1;
  log('导出实验：LAB 09 · 按需字体嵌入与高清渲染');
  log('清晰度：'+scale+'×');
- if(scale>1&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
+ const kindleNative=template.id==='kindle'&&scale>1&&new URLSearchParams(location.search).get('kindleExport')!=='legacy';
+ if(template.id==='kindle'){
+  log('Kindle 导出内核：LAB 13.9');
+  log('缩放方案：'+(kindleNative?'原始坐标与 SVG 整体缩放':scale===1?'原生 1×':'旧版 HTML zoom'));
+ }
+ if(scale>1&&!kindleNative&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
  log('模板：'+template.name);
  log('模式：'+(full?'完整长图':'当前画面'));
  log('页面：'+(fixed?'固定高度':'适应内容'));
@@ -568,7 +583,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   await frame();await delay(100);
   await frame();await frame();
   if(typeof template.prepareExport==='function'){
-   if(template.id==='kindle')progress('正在同步预览高清纸张…');
+   if(template.id==='kindle')progress('正在确认原版机身与文字排版…');
    await template.prepareExport(clone,{full,scale,data,signal,log,original});
    await frame();
    log('✓ 已重新计算模板专属排版与遮罩');
@@ -581,6 +596,6 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   if(masks)log('保留图片遮罩：'+masks+' 个');
   if(clone.classList.contains('dark'))log('保留深色主题与滤镜');
   progress('正在生成 '+scale+'× 高清 PNG…');
-  return await renderPNG(holder,css,width,height,scale,log,signal);
+  return await renderPNG(holder,css,width,height,scale,log,signal,kindleNative);
  }finally{host.remove();}
 }
