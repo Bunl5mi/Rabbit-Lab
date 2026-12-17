@@ -293,7 +293,7 @@ async function decodeExportSvg(xml,attempt,signal){
  if(signal.aborted)throw new Error('已取消');
  return image;
 }
-function prepareKindleBottomShadow(holder,copy,log){
+async function checkKindleShadows(holder,copy,scale,log,signal){
  const source=holder.querySelector('.kd-device .kd-screen');
  const screen=copy.querySelector('.kd-device .kd-screen');
  if(!source||!screen)return;
@@ -306,26 +306,75 @@ function prepareKindleBottomShadow(holder,copy,log){
   else if(c===','&&depth===0){shadows.push(value.slice(start,i).trim());start=i+1;}
  }
  shadows.push(value.slice(start).trim());
- const targets=shadows.filter(shadow=>{
-  if(!shadow.includes('inset'))return false;
-  const lengths=shadow.match(/-?(?:[0-9]+[.])?[0-9]+px/g)||[];
-  return lengths.length>=3&&parseFloat(lengths[0])===0&&parseFloat(lengths[1])===-2&&parseFloat(lengths[2])===3;
+ log('--- LAB 13.11 · Kindle 阴影方向检测 ---');
+ log('原版阴影层数：'+shadows.length);
+ let changed=0;
+ const mirrored=shadows.map(shadow=>{
+  if(!shadow.includes('inset'))return shadow;
+  const lengths=Array.from(shadow.matchAll(/-?(?:[0-9]*[.])?[0-9]+px/g));
+  if(lengths.length<3)return shadow;
+  const y=lengths[1];
+  const amount=parseFloat(y[0]);
+  if(!Number.isFinite(amount)||amount===0)return shadow;
+  changed++;
+  return shadow.slice(0,y.index)+(-amount)+'px'+shadow.slice(y.index+y[0].length);
  });
- log('--- LAB 13.10 · Kindle 屏幕底部阴影 ---');
- log('原始阴影层数：'+shadows.length);
- if(targets.length!==1){log('! 未唯一匹配底部内阴影，保留原始样式');return;}
- const remaining=shadows.filter(shadow=>shadow!==targets[0]);
- screen.style.setProperty('box-shadow',remaining.join(', '),'important');
- const edge=document.createElementNS(XHTML,'div');
- edge.setAttribute('aria-hidden','true');
- edge.className='kd-export-bottom-edge';
- edge.style.cssText='display:block;position:absolute;left:0;right:0;bottom:0;height:5px;width:100%;margin:0;padding:0;pointer-events:none;z-index:1;box-sizing:border-box;background:linear-gradient(to top,rgba(10,12,9,.15) 0px,rgba(10,12,9,.115) 1px,rgba(10,12,9,.065) 2px,rgba(10,12,9,.025) 3px,rgba(10,12,9,0) 5px);';
- screen.prepend(edge);
- log('✓ 仅替换底部负偏移内阴影');
- log('✓ 其余阴影层数：'+remaining.length);
- log('✓ 保留原版纸张、屏幕圆角及四向渐变');
+ log('垂直内阴影层数：'+changed);
+ if(shadows.length!==8||changed!==3){log('! 阴影结构与原版不同，保留 CSS 原样');return;}
+ const normal=shadows.join(', ');
+ const reverse=mirrored.join(', ');
+ const width=128*scale,height=64*scale;
+ const canvas=document.createElement('canvas');
+ canvas.width=width;canvas.height=height;
+ try{
+  if(signal.aborted)throw new Error('已取消');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)throw new Error('检测画布不可用');
+  const photo=holder.querySelector('.kd-photo');
+  const rotation=photo?getComputedStyle(photo).transform:'none';
+  const card=(x,shadow)=>`<div style='position:absolute;left:${x}px;top:8px;width:48px;height:48px;box-sizing:border-box;overflow:hidden;isolation:isolate;border-radius:4px;background:#fff;box-shadow:${shadow};transform:${rotation};transform-origin:center;'></div>`;
+  const xml=`<svg xmlns='${NS}' width='${width}' height='${height}'><foreignObject x='0' y='0' width='${width}' height='${height}'><div xmlns='${XHTML}' style='display:block;position:relative;width:${width}px;height:${height}px;overflow:hidden;'><div style='display:block;position:relative;width:128px;height:64px;zoom:${scale};background:#333;'>${card(8,normal)}${card(72,reverse)}</div></div></foreignObject></svg>`;
+  const image=await decodeExportSvg(xml,1,signal);
+  await delay(180);
+  if(signal.aborted)throw new Error('已取消');
+  if(image.naturalWidth!==width||image.naturalHeight!==height)throw new Error('检测图尺寸不一致');
+  ctx.drawImage(image,0,0,width,height);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  function brightness(cx,cy){
+   let sum=0,count=0;
+   const py=Math.min(height-1,Math.floor(cy*scale));
+   for(let px=Math.floor((cx-8)*scale);px<Math.floor((cx+8)*scale);px++){
+    const i=(py*width+px)*4;
+    if(pixels[i+3]<245)continue;
+    sum+=(pixels[i]*299+pixels[i+1]*587+pixels[i+2]*114)/1000;count++;
+   }
+   if(count<12*scale)throw new Error('检测区域未完整绘制');
+   return Math.round(sum/count);
+  }
+  const read=x=>[brightness(x,9.5),brightness(x,32),brightness(x,54.5)];
+  const a=read(32),b=read(96);
+  log('检测倍率：'+scale+'×');
+  log('原版亮度 上/中/下：'+a.join(' / '));
+  log('镜像亮度 上/中/下：'+b.join(' / '));
+  const valid=a[1]>=245&&b[1]>=245&&Math.abs(a[0]-b[2])<=25&&Math.abs(a[2]-b[0])<=25;
+  const inverted=valid&&a[0]-a[2]>=30&&b[2]-b[0]>=30;
+  const correct=valid&&a[2]-a[0]>=30&&b[0]-b[2]>=30;
+  if(inverted){
+   screen.style.setProperty('box-shadow',reverse,'important');
+   log('✓ 检测到垂直内阴影方向反转');
+   log('✓ 已对导出副本补偿三层垂直内阴影');
+  }else if(correct){
+   log('✓ 垂直内阴影方向正常，完整保留原版八层阴影');
+  }else{
+   log('! 阴影检测结果不确定，完整保留原版八层阴影');
+  }
+  log('✓ 保留原版圆角、四向渐变及机身接缝');
+ }catch(error){
+  if(signal.aborted)throw new Error('已取消');
+  log('! 方向检测未完成：'+error.message+'，保留原版阴影');
+ }finally{canvas.width=1;canvas.height=1;}
 }
-async function renderPNG(holder,css,width,height,scale,log,signal,kindleNative=false){
+async function renderPNG(holder,css,width,height,scale,log,signal){
  const w=width*scale,h=height*scale;
  if(w*h>12500000||h>14500||w>8192){
   const suggestion=[3,2,1].find(n=>width*n*height*n<=12500000&&height*n<=14500&&width*n<=8192);
@@ -336,17 +385,8 @@ async function renderPNG(holder,css,width,height,scale,log,signal,kindleNative=f
  log('预计像素：'+(w*h/10000).toFixed(1)+' 万');
  const svg=document.createElementNS(NS,'svg');
  svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));
- const logicalWidth=kindleNative?width:w;
- const logicalHeight=kindleNative?height:h;
- if(kindleNative){
-  svg.setAttribute('viewBox','0 0 '+width+' '+height);
-  svg.setAttribute('preserveAspectRatio','xMinYMin meet');
-  log('--- LAB 13.9 · Kindle 原始坐标高清导出 ---');
-  log('SVG 逻辑坐标：'+width+' × '+height);
-  log('SVG 输出像素：'+w+' × '+h);
-  log('✓ 禁用导出副本 HTML zoom');
- }
-
+ const logicalWidth=w;
+ const logicalHeight=h;
  svg.style.cssText='display:block!important;width:'+w+'px!important;height:'+h+'px!important;overflow:hidden;visibility:visible;opacity:1;';
  const foreign=document.createElementNS(NS,'foreignObject');
  foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(logicalWidth));foreign.setAttribute('height',String(logicalHeight));
@@ -363,16 +403,16 @@ async function renderPNG(holder,css,width,height,scale,log,signal,kindleNative=f
  const page=copy.firstElementChild;
  if(page){page.style.visibility='visible';page.style.opacity='1';page.style.width=width+'px';}
  if(page?.classList.contains('kd-device')){
-  const shadowMode=new URLSearchParams(location.search).get('kindleShadow');
-  if(shadowMode!=='original')prepareKindleBottomShadow(holder,copy,log);
-  else log('Kindle 阴影：使用原始 CSS 对照模式');
+  await checkKindleShadows(holder,copy,scale,log,signal);
+  if(signal.aborted)throw new Error('已取消');
+  log('✓ 已移除实验性底部替换渐变');
  }
  const magnifier=document.createElementNS(XHTML,'div');
  magnifier.style.cssText='display:block;position:relative;left:0;top:0;width:'+width+'px;height:'+height+'px;margin:0;padding:0;overflow:hidden;box-sizing:border-box;visibility:visible;opacity:1;';
- if(scale>1&&!kindleNative)magnifier.style.setProperty('zoom',String(scale));
+ if(scale>1)magnifier.style.setProperty('zoom',String(scale));
  magnifier.append(copy);
  shell.append(style,magnifier);foreign.append(shell);svg.append(foreign);
- log('渲染方式：'+(kindleNative?'Kindle 原始 HTML 坐标 · SVG viewBox '+scale+'×':scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
+ log('渲染方式：'+(scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
  const xml=new XMLSerializer().serializeToString(svg);
  log('SVG 序列化长度：'+(xml.length/1000000).toFixed(2)+' M 字符');
  if(xml.length>24000000)throw new Error('字体与图片的合计体积过大，请减少图片或改用较轻量的字体');
@@ -459,12 +499,16 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const scale=[1,2,3].includes(Number(multiplier))?Number(multiplier):1;
  log('导出实验：LAB 09 · 按需字体嵌入与高清渲染');
  log('清晰度：'+scale+'×');
- const kindleNative=template.id==='kindle'&&scale>1&&new URLSearchParams(location.search).get('kindleExport')!=='legacy';
  if(template.id==='kindle'){
-  log('Kindle 导出内核：LAB 13.10');
-  log('缩放方案：'+(kindleNative?'原始坐标与 SVG 整体缩放':scale===1?'原生 1×':'旧版 HTML zoom'));
+  log('Kindle 导出内核：LAB 13.11');
+  log('缩放方案：'+(scale===1?'原生 1×':'HTML zoom '+scale+'×'));
+  log('材质方案：原版 CSS 与阴影方向自动检测');
+  log('纸张参数：'+data.texture+' · '+data.opacity+'% · '+data.paper);
+  log('屏幕颗粒：'+data.screenGrain+'% · 机身磨砂：'+data.shellGrain+'%');
+  log('环境光：'+data.light+'% · 反射：'+data.reflection+'%');
+  log('设备倾斜：'+data.tilt+'deg');
  }
- if(scale>1&&!kindleNative&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
+ if(scale>1&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
  log('模板：'+template.name);
  log('模式：'+(full?'完整长图':'当前画面'));
  log('页面：'+(fixed?'固定高度':'适应内容'));
@@ -633,6 +677,6 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   if(masks)log('保留图片遮罩：'+masks+' 个');
   if(clone.classList.contains('dark'))log('保留深色主题与滤镜');
   progress('正在生成 '+scale+'× 高清 PNG…');
-  return await renderPNG(holder,css,width,height,scale,log,signal,kindleNative);
+  return await renderPNG(holder,css,width,height,scale,log,signal);
  }finally{host.remove();}
 }
