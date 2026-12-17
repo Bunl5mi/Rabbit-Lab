@@ -1,0 +1,26 @@
+import {icon} from '../../studio/icons.js';
+export function render(root,d){
+ const fonts={system:'-apple-system,BlinkMacSystemFont,PingFang SC,sans-serif',serif:'Songti SC,SimSun,serif',mono:'monospace'};
+ const page=document.createElement('article');
+ page.className='lab-tweet'+(d.dark?' dark':'');
+ page.style.minHeight=d.height+'px';
+ page.innerHTML=`<div class='tw-nav'>${icon('back')}<strong>帖子</strong>${icon('more')}</div><div class='tw-head'><button class='tw-avatar' data-edit='account' aria-label='编辑账号'></button><button class='tw-info' data-edit='account'><span class='tw-name'></span><span class='tw-handle'></span></button><span class='tw-subscribe'>订阅</span></div><button class='tw-translation' data-edit='translation'></button><button class='tw-body' data-edit='body'></button><button class='tw-rate' data-edit='translation'>评价此翻译　♡　♧</button><button class='tw-meta' data-edit='meta'></button><div class='tw-actions'></div>`;
+ const q=s=>page.querySelector(s);
+ q('.tw-avatar').textContent=Array.from(d.name.trim())[0]||'兔';
+ q('.tw-name').textContent=d.name||'用户名';
+ if(d.verified){const badge=document.createElement('span');badge.className='tw-badge';badge.innerHTML=icon('check');q('.tw-name').append(badge);}
+ q('.tw-handle').textContent='@'+(d.handle.trim().replace(/^@+/,'')||'username');
+ q('.tw-translation').hidden=!d.translation;
+ q('.tw-translation').textContent='由 Grok 翻译自'+(d.language.trim()||'英语');
+ q('.tw-rate').hidden=!d.rate;
+ const body=q('.tw-body');
+ body.style.fontFamily=fonts[d.font]||fonts.system;body.style.fontSize=d.size+'px';body.style.lineHeight=d.line;body.style.fontWeight=d.weight;
+ if(!d.body.trim()){body.classList.add('empty');body.setAttribute('aria-label','编辑正文');}
+ d.body.split('\n').forEach((line,index)=>{const p=document.createElement('span');p.textContent=line||'\u00a0';if(index)p.style.marginTop=d.gap+'em';body.append(p);});
+ q('.tw-meta').textContent=[d.time,d.date,d.views?d.views+' 次查看':''].filter(Boolean).join(' · ');
+ for(const [key,symbol,label] of [['reply','comment','回复'],['retweet','retweet','转发'],['like','heart','点赞'],['bookmark','bookmark','书签']]){
+  const button=document.createElement('button');button.dataset.edit='metrics';button.dataset.field=key;button.setAttribute('aria-label','编辑'+label);button.innerHTML=icon(symbol);button.append(document.createTextNode(d[key]));q('.tw-actions').append(button);
+ }
+ const share=document.createElement('span');share.innerHTML=icon('share');q('.tw-actions').append(share);
+ root.replaceChildren(page);
+}

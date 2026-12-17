@@ -1,0 +1,7 @@
+import tweet from '../templates/tweet/index.js';
+export const templates=new Map();
+export function registerTemplate(template){
+ if(!template.id||templates.has(template.id))throw new Error('模板标识无效或重复');
+ templates.set(template.id,template);
+}
+registerTemplate(tweet);

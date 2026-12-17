@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang='zh-CN'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
+<meta name='theme-color' content='#f7f7f5'>
+<title>Rabbit Studio · LAB</title>
+<link rel='stylesheet' href='./studio/styles/studio.css'>
+<link rel='stylesheet' href='./templates/tweet/preview.css'>
+</head>
+<body>
+<div id='studio'>
+<header class='topbar'>
+<button id='templates' aria-label='切换模板'></button>
+<div class='brand'>RABBIT <sup>LAB</sup></div>
+<div class='top-actions'>
+<button id='undo' aria-label='撤回' disabled></button>
+<button id='redo' aria-label='重做' disabled></button>
+<button class='preview-button' id='preview'>预览</button>
+</div>
+</header>
+<div class='workspace-label'>
+<button id='current-template'></button>
+<span id='save-status'>本机测试草稿</span>
+</div>
+<main id='stage'>
+<div id='paper-wrap'><div id='paper'></div></div>
+</main>
+<div class='zoom-bar'>
+<button id='zoom-out' aria-label='缩小'></button>
+<button id='zoom-value'>100%</button>
+<button id='zoom-in' aria-label='放大'></button>
+<span></span>
+<button id='fit' aria-label='适应宽度'></button>
+</div>
+<section id='sheet' hidden aria-label='编辑面板'>
+<div class='sheet-head'><button id='sheet-back' aria-label='返回'></button><strong id='sheet-title'></strong><button id='sheet-done'>完成</button></div>
+<div id='sheet-content'></div>
+</section>
+<nav id='dock' aria-label='工作室操作栏'></nav>
+<button id='exit-preview' hidden>返回编辑</button>
+</div>
+<div id='toast' role='status'></div>
+<script type='module' src='./studio/app.js'></script>
+</body>
+</html>
