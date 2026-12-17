@@ -1,0 +1,46 @@
+name: Rabbit 通用素材同步
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rabbit-import-assets
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Bunl5mi/Rabbit-Lab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 读取测试仓库
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 准备图片验证工具
+        run: |
+          python3 -m venv "$RUNNER_TEMP/image-env"
+          "$RUNNER_TEMP/image-env/bin/pip" install --quiet Pillow
+
+      - name: 下载并验证素材清单
+        run: |
+          "$RUNNER_TEMP/image-env/bin/python" tools/sync-assets.py
+
+      - name: 提交新增素材
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          if git diff --cached --quiet; then
+            echo '所有素材已经存在，无需更新。'
+          else
+            git commit -m 'Rabbit LAB: 同步新增原版素材'
+            git push origin HEAD:main
+          fi
