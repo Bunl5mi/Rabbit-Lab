@@ -11,6 +11,10 @@ import subprocess
 import tempfile
 
 BASE = 'https://s3.bmp.ovh/'
+GALLERY_SOURCES = {
+    'gallery/IMG_2869.png': ('kindle/paper-warm.png', 'https://bunl5mi.github.io/gallery/images/IMG_2869.png'),
+    'gallery/IMG_2870.png': ('kindle/paper-gray.png', 'https://bunl5mi.github.io/gallery/images/IMG_2870.png')
+}
 ROOT = Path('assets')
 MAX_FILE = 12 * 1024 * 1024
 MAX_TOTAL = 120 * 1024 * 1024
@@ -40,7 +44,9 @@ def verify(name, data):
     return width, height
 
 def download(source):
-    request = Request(BASE + source, headers={'User-Agent': 'Rabbit-Lab-Asset-Importer/2.0'})
+    gallery = GALLERY_SOURCES.get(source)
+    url = gallery[1] if gallery else BASE + source
+    request = Request(url, headers={'User-Agent': 'Rabbit-Lab-Asset-Importer/2.0'})
     with opener.open(request, timeout=20) as response:
         return response.read(MAX_FILE + 1)
 
@@ -71,7 +77,13 @@ def read_manifest():
         for filename, source in entries.items():
             if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}\.(?:png|jpg|jpeg|webp)', filename):
                 raise ValueError('素材文件名无效：' + filename)
-            if not isinstance(source, str) or not re.fullmatch(r'[0-9]{4}/[0-9]{2}/[0-9]{2}/[a-zA-Z0-9_-]{1,128}\.(?:png|jpg|jpeg|webp)', source):
+            if not isinstance(source, str):
+                raise ValueError('素材来源必须为字符串：' + filename)
+            gallery = GALLERY_SOURCES.get(source)
+            if gallery is not None:
+                if gallery[0] != folder + '/' + filename:
+                    raise ValueError('Gallery 素材与目标文件不匹配：' + filename)
+            elif not re.fullmatch(r'[0-9]{4}/[0-9]{2}/[0-9]{2}/[a-zA-Z0-9_-]{1,128}\.(?:png|jpg|jpeg|webp)', source):
                 raise ValueError('素材来源路径无效：' + filename)
             path = directory / filename
             if path.is_symlink():
@@ -82,6 +94,8 @@ def read_manifest():
     return records
 
 DISPLAY_RULES = {
+    'kindle/paper-warm.png': ('Kindle 暖色硫酸纸', 'width', 430),
+    'kindle/paper-gray.png': ('Kindle 灰色硫酸纸', 'width', 430),
     'weread/topbar.jpg': ('顶部导航栏', 'width', 430),
     'weread/bottom-bar.jpg': ('底部阅读栏', 'width', 430),
     'weread/progress.jpg': ('阅读进度图标', 'height', 11),
@@ -147,6 +161,19 @@ def write_density_report(report, results):
     report.write('|---|---|---|---|---|---|---|\n')
     for key, label, width, height, direction, logical, target, density, sampling, level in rows:
         report.write(f'| {label} | {width} × {height} | {direction} {logical:g}px | {direction} {target}px | {density:.2f}× | {sampling} | {level} |\n')
+    kindle = [row for row in rows if row[0].startswith('kindle/')]
+    if kindle:
+        report.write('\n### Kindle · 原版硫酸纸纹理\n\n')
+        report.write('按完整 430px 画布宽度保守估算。实际屏幕宽度小于整机宽度，纹理最终清晰度还取决于高度、裁切方式及原始颗粒。\n\n')
+        for row in kindle:
+            key, label, width, height, direction, logical, target, density, sampling, level = row
+            path = ROOT / key
+            with Image.open(path) as image:
+                alpha = 'A' in image.getbands() or 'transparency' in image.info
+                mode = image.mode
+            decoded = width * height * 4 / 1048576
+            report.write(f'- {label}：{width} × {height} px，颜色模式 {mode}，透明通道或透明色：{"有" if alpha else "无"}，估算 RGBA 解码内存 {decoded:.2f} MB。\n')
+        report.write('\n两张纹理均保留源文件，不进行重新编码、锐化或尺寸压缩。\n')
     weread = [row for row in rows if row[0].startswith('weread/')]
     if weread:
         enough = sum(row[7] >= 3 for row in weread)
