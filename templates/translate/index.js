@@ -1,10 +1,9 @@
 import {render,prepareExport} from './preview.js';
 import {fontOptions} from '../../studio/core/fonts.js';
 import {createPagePanel} from '../../studio/ui/page.js';
-import {renderContent,textPanel,renderAssets} from './editor.js';
+import {renderContent,textPanel} from './editor.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label)=>({key,label,type:'toggle'});
-const link=(label,to)=>({label,to,type:'link'});
 const range=(key,label,min,max,step)=>({key,label,type:'range',min,max,step});
 const choices=(key,label,options)=>({key,label,type:'chips',options});
 function typeFields(prefix){
@@ -26,7 +25,7 @@ export default {
   font:'system',weight:'600',dark:false,native:false,
   sourceSize:23,sourceLine:1.3,sourceGap:.45,sourceTracking:0,sourceAlign:'left',sourceShrink:true,
   resultSize:23,resultLine:1.3,resultGap:.45,resultTracking:0,resultAlign:'left',resultShrink:true,
-  height:600,autoHeight:true,assetRevision:0
+  height:600,autoHeight:true
  },
  tools:[['components','内容','plus'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page'],['more','更多','more']],
  panels:{
@@ -42,7 +41,6 @@ export default {
   ]},
   appearance:{title:'外观',fields:[toggle('dark','深色模式'),toggle('native','原生色彩'),{type:'hint',label:'原生色彩使用青色译文、播放按钮及对应的原版底部图标。'}]},
   page:createPagePanel(),
-  assets:{title:'原版素材',expandable:true,render:renderAssets},
-  more:{title:'更多',fields:[link('原版素材','assets'),{type:'hint',label:'点击标题、语言或正文即可编辑。原文和译文可以分别排版，长文本默认自动缩小 6px。'}]}
+  more:{title:'更多',fields:[{type:'hint',label:'点击标题、语言或正文即可编辑。原文和译文可以分别排版，长文本默认自动缩小 6px。'},{type:'hint',label:'在内容面板中可以一键交换原文、译文及语言名称。'}]}
  }
 };

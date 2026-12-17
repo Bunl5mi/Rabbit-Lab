@@ -448,8 +448,8 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  if(translationArt){
   progress('正在准备翻译原版素材…');
   const loaded=await timeout(translationArt.rabbitTranslateReady||Promise.resolve(false),18000,'翻译底部素材加载超时');
-  if(!loaded)throw new Error('翻译底部素材加载失败，请在更多 → 原版素材中检查');
-  log('✓ 苹果翻译底部素材已加载');
+  if(!loaded)throw new Error('翻译底部仓库素材加载失败，请等待部署完成后刷新重试');
+  log('✓ 苹果翻译底部仓库素材已加载：'+translationArt.dataset.translateAsset);
  }
  const pieces=Array.from(original.querySelectorAll('img[data-asset-icon]')).filter(img=>!img.closest('[hidden]'));
  if(pieces.length){
@@ -513,7 +513,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   if(signal.aborted)throw new Error('已取消');
   log('素材：成功 '+ok+'，失败 '+failed+'，隐藏 '+skipped);
   if(failed){
-   if(template.id==='translate')throw new Error('翻译原版素材无法嵌入，请在更多 → 原版素材中导入对应 PNG');
+   if(template.id==='translate')throw new Error('翻译原版素材嵌入失败，请刷新后重试或复制检测报告');
    throw new Error('有 '+failed+' 张素材未能嵌入，请复制检测报告');
   }
   progress('正在确认图片解码状态…');
