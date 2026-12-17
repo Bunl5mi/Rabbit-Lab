@@ -46,6 +46,16 @@ LAB 01 使用 rabbitLabDraft:v1: 加模板 id 存储平面基础字段。历史�
 - templates/tweet/social.js：集中维护主推文与评论的互动生成算法。
 - 当前图片和评论仍保存在 LAB 本地草稿中，后续应将大图片资源迁入独立 IndexedDB 资源库。
 
+## 公共表单条件显示
+
+公共 renderFields 支持 visibleWhen，例如 `{type:'text',key:'language',label:'翻译源语言',visibleWhen:{translation:true}}`。
+
+- 条件字段与控制字段应在同一次 renderFields 调用中传入。
+- 多个条件同时满足时显示。
+- 隐藏时不清空原有数据。
+- 支持输入框、开关、下拉菜单、数值控件、链接和说明文字。
+- 组件首页优先使用统一的导航入口，具体开关放入对应功能的二级面板，避免重复配置。
+
 ## 发布约定
 
 测试仓库 Bunl5mi/Rabbit-Lab。正式仓库 Bunl5mi/Rabbit。测试阶段只提交 LAB 仓库。正式发布前需要验证旧草稿、旧收藏、酒馆通信及回退机制。

@@ -17,10 +17,21 @@ export default {
   crop:{title:'调整图片',render:renderCropPanel,expandable:true},
   comments:{title:'评论区',render:renderCommentsPanel,expandable:true},
   comment:{title:'编辑评论',render:renderCommentPanel,expandable:true},
-  components:{title:'组件',fields:[link('推文图片','media'),link('评论区','comments'),toggle('verified','蓝 V 认证'),toggle('translation','显示翻译提示','translation'),toggle('rate','显示评价此翻译'),link('账号资料','account'),link('发布时间与浏览量','meta'),link('互动数据','metrics')]},
+  components:{title:'组件',expandable:true,fields:[
+   link('账号资料','account'),
+   link('翻译设置','translation'),
+   link('推文图片','media'),
+   link('评论区','comments'),
+   link('发布时间与浏览量','meta'),
+   link('互动数据','metrics')
+  ]},
   account:{title:'账号资料',render:renderProfile},
 
-  translation:{title:'翻译提示',fields:[toggle('translation','显示翻译提示'),text('language','翻译源语言'),toggle('rate','显示评价此翻译')]},
+  translation:{title:'翻译设置',fields:[
+   toggle('translation','显示翻译提示'),
+   {...text('language','翻译源语言'),visibleWhen:{translation:true}},
+   toggle('rate','显示评价此翻译')
+  ]},
   meta:{title:'发布时间与浏览量',render:renderTime},
   metrics:{title:'互动数据',render:renderMetrics},
   typography:{title:'正文排版',tabs:[
