@@ -45,3 +45,4 @@
 .kd-page.kd-material-shared.kd-screen-only .kd-screen{box-shadow:none}
 .kd-page.kd-material-shared .kd-screen:before{content:none;display:none;background-image:none}
 .kd-page.kd-material-shared .kd-texture{opacity:0!important}
+.kd-page.kd-frame-export .kd-screen:after{content:none!important;display:none!important;background:none!important}

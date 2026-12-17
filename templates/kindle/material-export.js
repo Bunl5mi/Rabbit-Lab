@@ -162,6 +162,77 @@ async function encode(canvas){
   reader.onerror=()=>reject(new Error('高清纸张读取失败'));reader.readAsDataURL(blob);
  }),12000,'高清纸张读取超时');
 }
+function frameGradient(ctx,w,h,x1,y1,x2,y2,stops){
+ const gradient=ctx.createLinearGradient(x1,y1,x2,y2);
+ for(const [position,color] of stops)gradient.addColorStop(position,color);
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+}
+function frameShading(ctx,w,h,s){
+ ctx.save();ctx.beginPath();rounded(ctx,0,0,w,h,4*s);ctx.clip();
+ frameGradient(ctx,w,h,0,0,5*s,0,[[0,'rgba(8,10,8,.072)'],[1,'rgba(8,10,8,0)']]);
+ frameGradient(ctx,w,h,0,h,0,h-5*s,[[0,'rgba(8,10,8,.065)'],[1,'rgba(8,10,8,0)']]);
+ frameGradient(ctx,w,h,w,0,w-8*s,0,[[0,'rgba(7,9,7,.115)'],[.375,'rgba(10,12,9,.038)'],[1,'rgba(10,12,9,0)']]);
+ frameGradient(ctx,w,h,0,0,0,30*s,[[0,'rgba(6,8,6,.22)'],[5/30,'rgba(10,12,9,.13)'],[11/30,'rgba(10,12,9,.075)'],[18/30,'rgba(10,12,9,.035)'],[24/30,'rgba(10,12,9,.012)'],[1,'rgba(10,12,9,0)']]);
+ ctx.restore();
+}
+function frameOutline(ctx,w,h,s,pad){
+ ctx.save();ctx.translate(pad,pad);
+ ctx.beginPath();rounded(ctx,-s,0,w+2*s,h+1.35*s,5*s);rounded(ctx,0,0,w,h,4*s);
+ ctx.fillStyle='rgba(255,255,255,.045)';ctx.fill('evenodd');
+ ctx.beginPath();rounded(ctx,-s,-s,w+2*s,h+2*s,5*s);rounded(ctx,0,0,w,h,4*s);
+ ctx.fillStyle='rgba(3,4,3,.96)';ctx.fill('evenodd');
+ ctx.restore();
+}
+async function composeKindleFrame(page,screen,s,signal,log){
+ if(!page.classList.contains('kd-device'))return;
+ const shell=page.querySelector('.kd-shell');
+ const photo=page.querySelector('.kd-photo');
+ if(!shell||!photo)throw new Error('Kindle 机身结构异常');
+ check(signal);
+ const oldTransform=photo.style.getPropertyValue('transform');
+ const oldPriority=photo.style.getPropertyPriority('transform');
+ let screenRect,shellRect;
+ try{
+  photo.style.setProperty('transform','none','important');
+  screenRect=screen.getBoundingClientRect();
+  shellRect=shell.getBoundingClientRect();
+ }finally{
+  if(oldTransform)photo.style.setProperty('transform',oldTransform,oldPriority);else photo.style.removeProperty('transform');
+ }
+ const width=screenRect.width,height=screenRect.height;
+ const left=screenRect.left-shellRect.left,top=screenRect.top-shellRect.top;
+ if(!(width>0&&height>0))throw new Error('Kindle 边框尺寸异常');
+ const w=Math.round(width*s),h=Math.round(height*s),pad=2*s;
+ const cw=w+2*pad,ch=h+2*pad;
+ if(cw*ch>12500000||cw>8192||ch>14500)throw new Error('Kindle 边框画布过大，请降低倍率');
+ const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;
+ let src;
+ try{
+  const ctx=canvas.getContext('2d',{alpha:true});
+  if(!ctx)throw new Error('无法建立 Kindle 边框画布');
+  frameOutline(ctx,w,h,s,pad);
+  ctx.save();ctx.translate(pad,pad);frameShading(ctx,w,h,s);ctx.restore();
+  check(signal);src=await encode(canvas);
+ }finally{canvas.width=1;canvas.height=1;}
+ check(signal);
+ const frame=await load(src);
+ check(signal);
+ if(frame.naturalWidth!==cw||frame.naturalHeight!==ch)throw new Error('Kindle 边框解码尺寸不一致');
+ frame.className='kd-export-frame';frame.alt='';frame.draggable=false;
+ frame.setAttribute('aria-hidden','true');
+ frame.style.cssText='display:block;position:absolute;pointer-events:none;user-select:none;max-width:none;max-height:none;object-fit:fill;margin:0;padding:0;border:0;z-index:4;opacity:1;mix-blend-mode:normal;';
+ frame.style.left=(left-2)+'px';frame.style.top=(top-2)+'px';
+ frame.style.width=(width+4)+'px';frame.style.height=(height+4)+'px';
+ shell.querySelectorAll('.kd-export-frame').forEach(node=>node.remove());
+ shell.append(frame);
+ screen.style.setProperty('box-shadow','none','important');
+ page.classList.add('kd-frame-export');
+ log('--- LAB 13.5 · Kindle 实体边框 ---');
+ log('屏幕位置：'+left.toFixed(3)+' / '+top.toFixed(3));
+ log('屏幕尺寸：'+width.toFixed(3)+' × '+height.toFixed(3));
+ log('边框画布：'+cw+' × '+ch);
+ log('✓ 黑色接缝、下沿反光、四向渐变已绘制');
+}
 export async function composeKindlePaper(page,{scale=1,data,signal,log=()=>{},original}={}){
  check(signal);
  const screen=page.querySelector('.kd-screen');
@@ -192,5 +263,6 @@ export async function composeKindlePaper(page,{scale=1,data,signal,log=()=>{},or
  image.className='kd-export-paper';image.alt='';image.draggable=false;image.loading='eager';image.decoding='sync';image.setAttribute('aria-hidden','true');
  screen.querySelectorAll('img.kd-texture').forEach(node=>node.remove());
  screen.prepend(image);activate(page);
+ await composeKindleFrame(page,screen,s,signal,log);
  log('✓ 共用高清纸张已嵌入');
 }
