@@ -306,7 +306,7 @@ async function checkKindleShadows(holder,copy,scale,log,signal){
   else if(c===','&&depth===0){shadows.push(value.slice(start,i).trim());start=i+1;}
  }
  shadows.push(value.slice(start).trim());
- log('--- LAB 13.11 · Kindle 阴影方向检测 ---');
+ log('--- LAB 13.12 · Kindle 阴影方向初检 ---');
  log('原版阴影层数：'+shadows.length);
  let changed=0;
  const mirrored=shadows.map(shadow=>{
@@ -323,6 +323,7 @@ async function checkKindleShadows(holder,copy,scale,log,signal){
  if(shadows.length!==8||changed!==3){log('! 阴影结构与原版不同，保留 CSS 原样');return;}
  const normal=shadows.join(', ');
  const reverse=mirrored.join(', ');
+ let compensated=false;
  const width=128*scale,height=64*scale;
  const canvas=document.createElement('canvas');
  canvas.width=width;canvas.height=height;
@@ -361,6 +362,7 @@ async function checkKindleShadows(holder,copy,scale,log,signal){
   const correct=valid&&a[2]-a[0]>=30&&b[0]-b[2]>=30;
   if(inverted){
    screen.style.setProperty('box-shadow',reverse,'important');
+   compensated=true;
    log('✓ 检测到垂直内阴影方向反转');
    log('✓ 已对导出副本补偿三层垂直内阴影');
   }else if(correct){
@@ -373,8 +375,121 @@ async function checkKindleShadows(holder,copy,scale,log,signal){
   if(signal.aborted)throw new Error('已取消');
   log('! 方向检测未完成：'+error.message+'，保留原版阴影');
  }finally{canvas.width=1;canvas.height=1;}
+ return {normal,reverse,compensated,outer:shadows.filter(item=>!item.includes('inset'))};
 }
-async function renderPNG(holder,css,width,height,scale,log,signal){
+async function inspectKindleEdges(holder,svg,ctx,scale,mode,log,signal,progress,wait){
+ log('--- LAB 13.12 · Kindle 成品光影检测 ---');
+ if(!mode||mode.outer.length!==2){log('! 原版阴影结构不符合检测条件');return;}
+ const canvas=ctx.canvas,w=canvas.width,h=canvas.height;
+ if(w*h>3000000){log('! 为保护手机内存，跳过大尺寸光影对照');return;}
+ const screen=holder.querySelector('.kd-device .kd-screen');
+ const photo=holder.querySelector('.kd-photo');
+ const copy=svg.querySelector('.kd-device .kd-screen');
+ const style=svg.getElementsByTagNameNS(XHTML,'style')[0];
+ if(!screen||!photo||!copy||!style)throw new Error('未找到成品检测区域');
+ const root=holder.getBoundingClientRect(),rect=screen.getBoundingClientRect();
+ const computed=getComputedStyle(screen);
+ const sw=parseFloat(computed.width),sh=parseFloat(computed.height);
+ const cx=rect.left-root.left+rect.width/2,cy=rect.top-root.top+rect.height/2;
+ const transform=getComputedStyle(photo).transform;
+ const matrix=transform==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(transform);
+ if(!(sw>90&&sh>90&&Number.isFinite(cx)&&Number.isFinite(cy)))throw new Error('屏幕测量异常');
+ const angle=Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+ log('实测屏幕：'+sw.toFixed(3)+' × '+sh.toFixed(3)+' px');
+ log('屏幕中心：'+cx.toFixed(3)+' / '+cy.toFixed(3));
+ log('实测倾斜：'+angle.toFixed(4)+'deg');
+ log('成品方向：'+(mode.compensated?'三层垂直内阴影已补偿':'原版 CSS'));
+ const depths=[-3.5,1.5,2.5,3.5,5.5,8.5,12.5,18.5,24.5,32.5];
+ const names=['上','下','左','右'];
+ function point(side,d,t){
+  const x=side<2?(t-.5)*sw:side===2?-sw/2+d:sw/2-d;
+  const y=side<2?(side===0?-sh/2+d:sh/2-d):(t-.5)*sh;
+  return [Math.floor((cx+matrix.a*x+matrix.c*y)*scale),Math.floor((cy+matrix.b*x+matrix.d*y)*scale)];
+ }
+ const regions=names.map((name,side)=>{
+  const rows=depths.map(d=>Array.from({length:61},(_,i)=>point(side,d,.2+.6*i/60)));
+  const points=rows.flat();
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  const x=Math.min(...xs),y=Math.min(...ys);
+  const width=Math.max(...xs)-x+1,height=Math.max(...ys)-y+1;
+  if(x<0||y<0||x+width>w||y+height>h)throw new Error(name+'边采样超出成品范围');
+  return {name,rows,x,y,width,height};
+ });
+ function median(values){
+  const a=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(a.length<40)throw new Error('有效采样像素不足');
+  return a[Math.floor(a.length/2)];
+ }
+ function read(){
+  return regions.map(region=>{
+   const {x,y,width,height,rows}=region;
+   const bytes=ctx.getImageData(x,y,width,height).data;
+   return rows.map(row=>row.map(([px,py])=>{
+    const i=((py-y)*width+px-x)*4;
+    if(bytes[i+3]<245)return NaN;
+    return (bytes[i]*299+bytes[i+1]*587+bytes[i+2]*114)/1000;
+   }));
+  });
+ }
+ function show(label,values){
+  log(label);
+  values.forEach((rows,i)=>log(names[i]+'：'+rows.map(row=>median(row).toFixed(1)).join(' / ')));
+ }
+ function difference(values,base){
+  return values.map((rows,i)=>rows.map((row,j)=>row.map((value,k)=>value-base[i][j][k])));
+ }
+ function check(){if(signal.aborted)throw new Error('已取消');}
+ check();
+ const original=read();
+ log('距离边缘（逻辑 px）：'+depths.join(' / '));
+ log('负数为机身，正数为屏幕内部；亮度越低越暗');
+ show('A · 实际保存成品亮度',original);
+ const contrast=original.map(rows=>median(rows[9])-median(rows[0]));
+ log('屏幕与机身亮度差：'+contrast.map(v=>v.toFixed(1)).join(' / '));
+ if(contrast.some(v=>v<35))throw new Error('屏幕边缘定位可信度不足');
+ const oldStyle=copy.getAttribute('style');
+ const oldCSS=style.textContent;
+ function restore(){
+  if(oldStyle===null)copy.removeAttribute('style');else copy.setAttribute('style',oldStyle);
+  style.textContent=oldCSS;
+ }
+ const variants=[
+  {name:'B · '+(mode.compensated?'恢复原版方向':'切换为补偿方向'),apply:()=>copy.style.setProperty('box-shadow',mode.compensated?mode.normal:mode.reverse,'important')},
+  {name:'C · 仅关闭六层内阴影',apply:()=>copy.style.setProperty('box-shadow',mode.outer.join(', '),'important')},
+  {name:'D · 仅关闭四向渐变',apply:()=>{style.textContent=oldCSS+' .lab-export-root .kd-device .kd-screen::after{display:none!important}';}}
+ ];
+ try{
+  for(let i=0;i<variants.length;i++){
+   check();restore();
+   const variant=variants[i];
+   progress('正在检测 Kindle 屏幕光影 '+(i+1)+' / 3…');
+   variant.apply();
+   let source=new XMLSerializer().serializeToString(svg);
+   if(source.length>10000000)throw new Error('对照图资源超过手机检测限制');
+   let image=await decodeExportSvg(source,20+i,signal);
+   source='';
+   check();await delay(wait);check();
+   if(image.naturalWidth!==w||image.naturalHeight!==h)throw new Error('对照图解码尺寸异常');
+   ctx.clearRect(0,0,w,h);
+   ctx.drawImage(image,0,0,w,h);
+   image=null;
+   const summary=inspectCanvas(canvas);
+   const coverage=summary.opaque/(Math.min(180,w)*Math.min(900,h));
+   if(summary.blank||coverage<.98)throw new Error('对照图未完整绘制');
+   const values=read();
+   const delta=difference(values,original);
+   const reference=delta.map(rows=>median(rows[9].map(v=>Math.abs(v))));
+   show(variant.name+' · 实际亮度',values);
+   log('内部参考区变化：'+reference.map(v=>v.toFixed(1)).join(' / '));
+   if(reference.some(v=>v>5)){log('! 参考区变化较大，本组结果仅供参考');}
+   show(variant.name+' · 与 A 亮度差',delta);
+   await frame();
+  }
+  log('✓ 光影对照完成，正差代表对照图更亮');
+  log('✓ 对照图未写入保存文件');
+ }finally{restore();}
+}
+async function renderPNG(holder,css,width,height,scale,log,signal,edgeProgress=null){
  const w=width*scale,h=height*scale;
  if(w*h>12500000||h>14500||w>8192){
   const suggestion=[3,2,1].find(n=>width*n*height*n<=12500000&&height*n<=14500&&width*n<=8192);
@@ -402,8 +517,9 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  copy.style.margin='0';copy.style.padding='0';
  const page=copy.firstElementChild;
  if(page){page.style.visibility='visible';page.style.opacity='1';page.style.width=width+'px';}
+ let kindleShadowMode=null;
  if(page?.classList.contains('kd-device')){
-  await checkKindleShadows(holder,copy,scale,log,signal);
+  kindleShadowMode=await checkKindleShadows(holder,copy,scale,log,signal);
   if(signal.aborted)throw new Error('已取消');
   log('✓ 已移除实验性底部替换渐变');
  }
@@ -487,10 +603,22 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
    canvas.toBlob(value=>value?resolve(value):reject(new Error('PNG 编码失败')),'image/png');
   }),20000,'PNG 编码超时');
   log('✓ PNG 已生成：'+w+' × '+h);
+  if(edgeProgress&&page?.classList.contains('kd-device')){
+   image=null;
+   try{
+    if(xml.length>10000000)log('! 资源较大，已跳过成品光影对照');
+    else await inspectKindleEdges(holder,svg,ctx,scale,kindleShadowMode,log,signal,edgeProgress,hasEmbeddedFonts?850:450);
+   }catch(error){
+    if(signal.aborted)throw new Error('已取消');
+    log('! 光影检测未完成：'+error.message);
+    log('✓ 已保留检测前生成的 PNG');
+   }
+   if(signal.aborted)throw new Error('已取消');
+  }
   return {blob,width:w,height:h};
  }finally{canvas.width=1;canvas.height=1;}
 }
-export async function capture({paper,template,data,full,log,progress,signal,multiplier=3}){
+export async function capture({paper,template,data,full,log,progress,signal,multiplier=3,edgeTest=false}){
  const original=paper.firstElementChild;
  if(!original)throw new Error('没有找到成品');
  const width=template.width;
@@ -500,7 +628,8 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  log('导出实验：LAB 09 · 按需字体嵌入与高清渲染');
  log('清晰度：'+scale+'×');
  if(template.id==='kindle'){
-  log('Kindle 导出内核：LAB 13.11');
+  log('Kindle 导出内核：LAB 13.12');
+  log('成品光影检测：'+(edgeTest?'开启':'关闭'));
   log('缩放方案：'+(scale===1?'原生 1×':'HTML zoom '+scale+'×'));
   log('材质方案：原版 CSS 与阴影方向自动检测');
   log('纸张参数：'+data.texture+' · '+data.opacity+'% · '+data.paper);
@@ -677,6 +806,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   if(masks)log('保留图片遮罩：'+masks+' 个');
   if(clone.classList.contains('dark'))log('保留深色主题与滤镜');
   progress('正在生成 '+scale+'× 高清 PNG…');
-  return await renderPNG(holder,css,width,height,scale,log,signal);
+  const edgeProgress=edgeTest&&template.id==='kindle'&&!full&&fixed&&scale===3&&clone.classList.contains('kd-device')?progress:null;
+  return await renderPNG(holder,css,width,height,scale,log,signal,edgeProgress);
  }finally{host.remove();}
 }

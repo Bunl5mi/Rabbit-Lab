@@ -1,4 +1,4 @@
-import {capture} from './capture.js?v=1311';
+import {capture} from './capture.js?v=1312';
 import {createImageViewer} from './viewer.js';
 import {icon} from '../icons.js';
 
@@ -42,7 +42,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  const box=el('div','re-box');
  const header=el('div','re-head');
  const title=el('strong','','导出图片');
- if(template.id==='kindle')title.textContent='导出图片 · 13.11';
+ if(template.id==='kindle')title.textContent='导出图片 · 13.12';
  title.id='rabbit-export-title';title.tabIndex=-1;
  title.setAttribute('autofocus','');title.setAttribute('role','heading');title.setAttribute('aria-level','2');
  dialog.setAttribute('aria-labelledby',title.id);
@@ -67,11 +67,19 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  const quality=el('div','re-quality');
  quality.setAttribute('role','group');quality.setAttribute('aria-label','图片清晰度');
  const qualityButtons=[];
+ const edgeAvailable=template.id==='kindle'&&paper.firstElementChild?.matches('.kd-device.page-fixed-height');
+ const edgeRow=el('label');
+ const edgeBox=el('input');edgeBox.type='checkbox';edgeBox.checked=false;
+ edgeBox.style.cssText='width:15px;height:15px;margin:0;accent-color:#333;flex-shrink:0;';
+ edgeRow.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 0 12px;font-size:12px;line-height:1.5;color:#555;cursor:pointer;';
+ edgeRow.append(edgeBox,el('span','','同时检测屏幕光影（耗时较长）'));
  const info=el('div','re-info');
  const resolution=el('strong');
  info.setAttribute('aria-label','预计输出尺寸');info.setAttribute('aria-live','polite');
  info.append(resolution,el('span','re-format','PNG'));
  function updateResolution(){
+  edgeRow.hidden=!edgeAvailable||full||multiplier!==3;
+  if(edgeRow.hidden)edgeBox.checked=false;
   const page=paper.firstElementChild;
   const fixed=!!page?.querySelector('[data-page-scroll]');
   const w=template.width*multiplier;
@@ -171,6 +179,8 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  },'re-copy');
  details.append(summary,report,copy);
  body.append(label,modes,description,qualityLabel,quality,info,generate,progressLine,status,reopen,details);
+ if(edgeAvailable)body.insertBefore(edgeRow,generate);
+ edgeBox.addEventListener('change',()=>{if(!busy){clearResult();details.hidden=true;status.textContent='';generate.textContent='生成图片';}});
  box.append(ornament,header,body);dialog.append(box,preview);document.body.append(dialog);
  function clearResult(){
   if(viewing&&!closed)showSettings();
@@ -202,12 +212,14 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
   controller=new AbortController();
   log('Bunny Doll · 本地导出检测');
   log('工作室入口：'+(appVersion||'未识别旧版'));
-  log('导出界面模块：LAB 13.11');
+  log('导出界面模块：LAB 13.12');
   if(template.id==='kindle')log('Kindle 模板模块：'+(template.runtimeVersion||'未识别旧版'));
   log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
   const progress=text=>{if(!closed)status.textContent=text;};
   try{
-   const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier});
+   const edgeTest=!!(edgeAvailable&&!edgeRow.hidden&&edgeBox.checked);
+   edgeBox.disabled=true;
+   const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier,edgeTest});
    if(closed)return;
    result=output;url=URL.createObjectURL(output.blob);
    image.width=output.width;image.height=output.height;image.src=url;
@@ -224,6 +236,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
    summary.textContent='导出检测报告';details.hidden=false;details.open=true;generate.textContent='重新尝试';
   }finally{
    busy=false;generate.disabled=false;current.disabled=false;long.disabled=false;
+   edgeBox.disabled=false;
    progressLine.hidden=true;dialog.removeAttribute('aria-busy');
    for(const item of qualityButtons)item.button.disabled=false;
   }
