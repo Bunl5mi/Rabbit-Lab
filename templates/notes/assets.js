@@ -1,7 +1,16 @@
+const assetUrl=name=>new URL('../../assets/notes/'+name,import.meta.url).href;
+
 export const notesAssets={
- top:{light:'https://s3.bmp.ovh/2026/06/29/P6n7FTlI.png',dark:'https://s3.bmp.ovh/2026/06/29/ufY4vl9x.png'},
- bottom:{light:'https://s3.bmp.ovh/2026/06/29/wlHMdp4T.png',dark:'https://s3.bmp.ovh/2026/06/29/P1QCUnKR.png'}
+ top:{
+  light:assetUrl('top-light.png'),
+  dark:assetUrl('top-dark.png')
+ },
+ bottom:{
+  light:assetUrl('bottom-light.png'),
+  dark:assetUrl('bottom-dark.png')
+ }
 };
+
 export const markers=[
  ['灰','#cbd5e1','#64748b','rgba(148,163,184,.22)'],
  ['豆沙','#e8cccc','#a35f63','rgba(190,130,130,.18)'],

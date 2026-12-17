@@ -1,21 +1,23 @@
+const assetUrl=name=>new URL('../../assets/tweet/'+name,import.meta.url).href;
+
 export const tweetAssets={
- navigation:'https://s3.bmp.ovh/2026/09/17/pgovDC0P.jpg',
- subscribe:'https://s3.bmp.ovh/2026/09/17/NdHwyfz7.jpg',
+ navigation:assetUrl('navigation.jpg'),
+ subscribe:assetUrl('subscribe.jpg'),
  rate:{
-  light:'https://s3.bmp.ovh/2026/08/27/kSa6IGly.jpg',
-  dark:'https://s3.bmp.ovh/2026/10/05/P5DoBiS0.jpg'
+  light:assetUrl('rate-light.jpg'),
+  dark:assetUrl('rate-dark.jpg')
  },
  actions:{
-  light:'https://s3.bmp.ovh/2026/07/01/w6x9UB9d.png',
-  dark:'https://s3.bmp.ovh/2026/07/01/u5UTX6B5.png'
+  light:assetUrl('actions-light.png'),
+  dark:assetUrl('actions-dark.png')
  },
  comments:{
-  light:'https://s3.bmp.ovh/2026/10/05/MWLynLs1.png',
-  dark:'https://s3.bmp.ovh/2026/10/05/ZwFX6Zdl.png'
+  light:assetUrl('comments-light.png'),
+  dark:assetUrl('comments-dark.png')
  },
  bottom:{
-  light:'https://s3.bmp.ovh/2026/09/17/2qHwT7sv.jpg',
-  dark:'https://s3.bmp.ovh/2026/09/17/Fi8uWQIC.jpg'
+  light:assetUrl('bottom-light.jpg'),
+  dark:assetUrl('bottom-dark.jpg')
  }
 };
 
