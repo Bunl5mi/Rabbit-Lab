@@ -25,7 +25,7 @@ svg{display:block;width:20px;height:20px;flex-shrink:0}
 #paper{width:430px;position:absolute;top:0;left:0;transform-origin:top left;background:white;min-height:1px}
 #paper [data-edit]{cursor:pointer;touch-action:manipulation;outline-offset:3px}
 #paper [data-edit]:active{outline:1px dashed #999}
-#paper [data-edit].selected{outline:1px dashed #999}
+#paper [data-edit].selected{outline:1px dashed #b6b7b2}
 .zoom-bar{justify-content:center;gap:3px;height:44px;color:#696a66;font-size:12px;font-variant-numeric:tabular-nums}
 .zoom-bar svg{width:16px;height:16px}
 .zoom-bar span{width:1px;height:13px;background:#d8d8d4;margin:0 8px}

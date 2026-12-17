@@ -26,9 +26,16 @@ export function createState(id,defaults,onStatus){
   if(!merge||lastKey!==k||now-lastTime>700){past.push({...data});if(past.length>40)past.shift();}
   lastKey=merge?k:'';lastTime=now;future=[];data={...data,[k]:v};queue();
  }
+ function setBody(body,bodyHtml,merge=false){
+  if(!Object.hasOwn(defaults,'bodyHtml'))return;
+  if(data.body===body&&data.bodyHtml===bodyHtml)return;
+  const now=Date.now();
+  if(!merge||lastKey!=='__body'||now-lastTime>700){past.push({...data});if(past.length>40)past.shift();}
+  data={...data,body,bodyHtml};future=[];lastKey=merge?'__body':'';lastTime=now;queue();
+ }
  function move(from,to){
   if(!from.length)return;
   to.push({...data});data=from.pop();lastKey='';queue();
  }
- return {get data(){return data;},set,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush(){if(timer!==null)save();}};
+ return {get data(){return data;},set,setBody,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush(){if(timer!==null)save();}};
 }

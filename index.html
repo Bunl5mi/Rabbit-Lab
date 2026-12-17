@@ -7,6 +7,7 @@
 <title>Rabbit Studio · LAB</title>
 <link rel='stylesheet' href='./studio/styles/studio.css'>
 <link rel='stylesheet' href='./templates/tweet/preview.css'>
+<link rel='stylesheet' href='./studio/styles/rich-editor.css'>
 </head>
 <body>
 <div id='studio'>
@@ -36,6 +37,21 @@
 <section id='sheet' hidden aria-label='编辑面板'>
 <div class='sheet-head'><button id='sheet-back' aria-label='返回'></button><strong id='sheet-title'></strong><button id='sheet-done'>完成</button></div>
 <div id='sheet-content'></div>
+</section>
+<section id='rich-workbench' hidden>
+<div id='rich-heading'><strong>正文编辑</strong><button id='rich-collapse' type='button'>收起</button></div>
+<div id='rich-slot'></div>
+<div id='rich-toolbar' aria-label='正文格式工具栏'>
+<button type='button' data-rich-cmd='bold' aria-label='粗体'><b>B</b></button>
+<button type='button' data-rich-cmd='italic' aria-label='斜体'><i>I</i></button>
+<button type='button' data-rich-cmd='underline' aria-label='下划线'><u>U</u></button>
+<button type='button' data-rich-cmd='strikeThrough' aria-label='删除线'><s>S</s></button>
+<span class='rich-divider'></span>
+<button type='button' data-rich-cmd='removeFormat' aria-label='清除格式'>Tₓ</button>
+<button type='button' id='rich-type' aria-label='正文排版'>Aa</button>
+<button type='button' id='rich-expand' aria-label='专注编辑'></button>
+<button type='button' id='rich-done'>完成</button>
+</div>
 </section>
 <nav id='dock' aria-label='工作室操作栏'></nav>
 <button id='exit-preview' hidden>返回编辑</button>

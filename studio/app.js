@@ -1,3 +1,4 @@
+import {createRichEditor} from './ui/rich-editor.js';
 import {templates} from './registry.js';
 import {createState} from './core/state.js';
 import {renderFields} from './ui/fields.js';
@@ -6,6 +7,10 @@ const $=id=>document.getElementById(id);
 const studio=$('studio'),stage=$('stage'),paper=$('paper'),wrap=$('paper-wrap'),sheet=$('sheet'),content=$('sheet-content'),dock=$('dock');
 let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFrame=0,toastTimer;
 function toast(text){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800);}
+const rich=createRichEditor({
+ data:()=>state.data,immersive:()=>immersive,closeSheet,openPanel,draw,toast,viewport,layout:requestLayout,
+ save:(body,html,merge)=>{state.setBody(body,html,merge);$('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;}
+});
 function layout(){
  layoutFrame=0;
  const space=stage.clientWidth-(immersive?0:28);
@@ -20,7 +25,9 @@ function markSelection(){
  dock.querySelectorAll('button').forEach(node=>node.classList.toggle('active',node.dataset.panel===(trail[0]||panel)));
 }
 function draw(){
+ if(rich.active)return;
  template.render(paper,state.data);
+ rich.prepare();
  $('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;
  markSelection();requestLayout();
 }
@@ -33,7 +40,7 @@ function drawPanel(){
  if(panel==='templates'){
   $('sheet-title').textContent='选择模板';content.replaceChildren();
   for(const item of templates.values()){const b=document.createElement('button');b.className='action-row';b.textContent=item.name;if(item===template)b.insertAdjacentHTML('beforeend',icon('check'));b.onclick=()=>{if(item!==template)activate(item);else closeSheet();};content.append(b);}
-  const note=document.createElement('p');note.className='hint';note.textContent='LAB 01 当前开放推文体验。其他模板将在后续测试中加入。';content.append(note);
+  const note=document.createElement('p');note.className='hint';note.textContent='LAB 02 · 就地编辑体验。其他模板将在后续测试中加入。';content.append(note);
  }else{
   const config=template.panels[panel];if(!config){closeSheet();return;}
   $('sheet-title').textContent=config.title;
@@ -42,6 +49,9 @@ function drawPanel(){
  markSelection();requestLayout();
 }
 function openPanel(key,nested=false,field=''){
+ if(immersive)return;
+ if(key==='body'){rich.open();return;}
+ if(rich.active)rich.finish();
  if(immersive)return;
  if(nested&&panel&&panel!==key)trail.push(panel);else if(!nested)trail=[];
  panel=key;drawPanel();
@@ -54,6 +64,7 @@ function openPanel(key,nested=false,field=''){
  });
 }
 function activate(item){
+ if(rich.active)rich.finish(false);
  if(state)state.flush();template=item;
  $('save-status').textContent='本机测试草稿';
  state=createState(template.id,template.defaults,text=>$('save-status').textContent=text);
@@ -64,7 +75,8 @@ function activate(item){
 }
 function revealExit(){clearTimeout(exitTimer);$('exit-preview').hidden=false;exitTimer=setTimeout(()=>$('exit-preview').hidden=true,2200);}
 function setPreview(value){
- document.activeElement?.blur();closeSheet();immersive=value;studio.classList.toggle('immersive',value);
+ if(rich.active)rich.finish();
+ document.activeElement?.blur();closeSheet();immersive=value;studio.classList.toggle('immersive',value);rich.prepare();
  clearTimeout(exitTimer);$('exit-preview').hidden=!value;
  if(value){revealExit();stage.scrollTop=0;stage.scrollLeft=0;}
  markSelection();requestLayout();
@@ -73,8 +85,8 @@ for(const [id,symbol] of Object.entries({templates:'menu',undo:'undo',redo:'redo
 $('templates').onclick=$('current-template').onclick=()=>openPanel('templates');
 $('sheet-done').onclick=()=>{document.activeElement?.blur();closeSheet();};
 $('sheet-back').onclick=()=>{if(trail.length){panel=trail.pop();drawPanel();}else closeSheet();};
-$('undo').onclick=()=>{state.undo();draw();drawPanel();toast('已撤回');};
-$('redo').onclick=()=>{state.redo();draw();drawPanel();toast('已重做');};
+$('undo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.undo();draw();drawPanel();toast('已撤回');};
+$('redo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.redo();draw();drawPanel();toast('已重做');};
 $('preview').onclick=()=>setPreview(true);$('exit-preview').onclick=()=>setPreview(false);
 $('zoom-out').onclick=()=>{zoom=Math.max(.5,Math.round((zoom-.1)*10)/10);requestLayout();};
 $('zoom-in').onclick=()=>{zoom=Math.min(1.5,Math.round((zoom+.1)*10)/10);requestLayout();};
@@ -84,21 +96,23 @@ stage.addEventListener('pointerdown',e=>{startPoint={x:e.clientX,y:e.clientY};},
 stage.addEventListener('click',e=>{
  if(e.detail&&startPoint&&Math.hypot(e.clientX-startPoint.x,e.clientY-startPoint.y)>12)return;
  if(immersive){if($('exit-preview').hidden)revealExit();else $('exit-preview').hidden=true;return;}
- const target=e.target.closest('[data-edit]');if(!target){closeSheet();return;}
+ const target=e.target.closest('[data-edit]');if(!target){if(rich.active)rich.finish();closeSheet();return;}
  openPanel(target.dataset.edit,false,target.dataset.field||'');
 });
 function viewport(){
  const vv=window.visualViewport;
  const typing=!!document.activeElement?.matches('#sheet input[type=text],#sheet input[type=number],#sheet textarea');
  studio.classList.toggle('typing',typing);
+ studio.classList.toggle('rich-keyboard',!!(vv&&window.innerHeight-vv.height>120));
  if(vv&&Math.abs(vv.scale-1)<.01){studio.style.height=vv.height+'px';studio.style.top=vv.offsetTop+'px';}
  else{studio.style.height='';studio.style.top='';}
  requestLayout();
 }
 document.addEventListener('focusin',viewport);document.addEventListener('focusout',()=>requestAnimationFrame(viewport));
 window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);window.addEventListener('resize',viewport);
-window.addEventListener('pagehide',()=>state.flush());document.addEventListener('visibilitychange',()=>{if(document.hidden)state.flush();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(immersive)setPreview(false);else closeSheet();}});
+function flushCurrent(){rich.flush();state.flush();}
+window.addEventListener('pagehide',flushCurrent);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCurrent();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(immersive)setPreview(false);else if(rich.active)rich.finish();else closeSheet();}});
 activate(templates.values().next().value);viewport();
 if(window.ResizeObserver){const observer=new ResizeObserver(requestLayout);observer.observe(paper);observer.observe(stage);}
 if(document.fonts)document.fonts.ready.then(requestLayout);
