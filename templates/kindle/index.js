@@ -2,13 +2,13 @@ import {toolbox} from '../../studio/ui/toolbox.js';
 import {defaults,normalize,fontChoices} from './model.js';
 import {richExtension} from './rich.js';
 import {paperPanel,materialPanel,layoutPanel,pagePanel,contentTools} from './editor.js';
-import {render,refreshRich,tick,prepareExport} from './preview.js?v=137';
+import {render,refreshRich,tick,prepareExport} from './preview.js?v=138';
 const text=(key,label)=>({type:'text',key,label});
 const toggle=(key,label)=>({type:'toggle',key,label});
 const chips=(key,label,options)=>({type:'chips',key,label,options});
 const range=(key,label,min,max,step)=>({type:'range',key,label,min,max,step});
 export default {
- id:'kindle',name:'Kindle',runtimeVersion:'13.7',width:430,defaults,normalize,render,tick,prepareExport,refreshRich,richExtension,
+ id:'kindle',name:'Kindle',runtimeVersion:'13.8',width:430,defaults,normalize,render,tick,prepareExport,refreshRich,richExtension,
  templateIcon:'note',exportStyles:['/templates/kindle/preview.css'],
  modes:{key:'device',items:[['device','整机'],['screen','屏幕']],select:(api,value)=>api.patch({device:value})},
  richFields:{body:{textKey:'body',htmlKey:'bodyHtml',label:'Kindle 正文',gapKey:'gap'}},

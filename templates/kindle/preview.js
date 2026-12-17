@@ -2,7 +2,7 @@ import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {kindleTextures} from './assets.js';
 import {currentTime,pageText,progressText} from './model.js';
 import {fillKindle,placeholders} from './rich.js';
-import {startKindleMaterial,stopKindleMaterial,composeKindlePaper} from './material-export.js?v=137';
+
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(node,key,label,field=''){
  node.dataset.edit=key;if(field)node.dataset.field=field;node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',label);
@@ -60,14 +60,12 @@ export function render(root,d){
  screen.append(reader,light,reflection);shell.append(screen);
  if(device){const logo=el('div','kd-logo','kindle');logo.setAttribute('aria-hidden','true');shell.append(logo);}
  photo.append(shell);page.append(photo);
- const previous=root.firstElementChild;
- if(previous?.classList.contains('kd-page'))stopKindleMaterial(previous);
  root.replaceChildren(page);
  refreshRich(page);
- startKindleMaterial(page,{...d});
 }
-export async function prepareExport(page,{full,scale=1,data,signal,log,original}={}){
- log?.('Kindle 预览模块：LAB 13.7');
+export async function prepareExport(page,{full,signal,log}={}){
+ log?.('Kindle 预览模块：LAB 13.8 · 原版 CSS 材质');
+ if(signal?.aborted)throw new Error('已取消');
  const body=page.querySelector('.kd-body');
  if(body){
   body.removeAttribute('contenteditable');body.classList.remove('empty','rich-size-guard');
@@ -89,5 +87,8 @@ export async function prepareExport(page,{full,scale=1,data,signal,log,original}
  await new Promise(resolve=>requestAnimationFrame(resolve));
  const reader=page.querySelector('.kd-reader');
  if(!reader||!reader.offsetWidth||!page.offsetHeight)throw new Error('Kindle 导出副本尺寸异常，请重新打开模板后重试');
- await composeKindlePaper(page,{scale,data,signal,log,original});
+ if(signal?.aborted)throw new Error('已取消');
+ log?.('✓ 保留原版 Kindle 机身与屏幕样式');
+ log?.('✓ 使用原始硫酸纸与 CSS 阴影');
+ log?.('✓ 已停用实验性 Canvas 材质合成');
 }

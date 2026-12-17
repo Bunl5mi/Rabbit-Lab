@@ -40,11 +40,4 @@
 .kd-page.kd-screen-only .kd-shell:before,.kd-page.kd-screen-only .kd-screen:after{display:none}
 .kd-page.kd-screen-only .kd-screen{border-radius:0;box-shadow:none}
 .kd-page:not(.page-fixed-height) .kd-screen{min-height:145px}
-.kd-page .kd-paper-canvas,.kd-page .kd-export-paper{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:fill;z-index:1;pointer-events:none;user-select:none;-webkit-user-drag:none;opacity:1;mix-blend-mode:normal}
-.kd-page.kd-material-shared .kd-screen{background:var(--kd-paper);box-shadow:0 0 0 1px rgba(3,4,3,.96),0 1px 0 rgba(255,255,255,.045)}
-.kd-page.kd-device.kd-material-shared .kd-screen{background:#101110}
-.kd-page.kd-device.kd-material-shared:not(.kd-frame-export) .kd-screen:after{border-radius:inherit;box-shadow:inset 0 .35px 0 rgba(3,4,3,.85)}
-.kd-page.kd-material-shared.kd-screen-only .kd-screen{box-shadow:none}
-.kd-page.kd-material-shared .kd-screen:before{content:none;display:none;background-image:none}
-.kd-page.kd-material-shared .kd-texture{opacity:0!important}
-.kd-page.kd-frame-export .kd-screen:after{content:none!important;display:none!important;background:none!important}
+
