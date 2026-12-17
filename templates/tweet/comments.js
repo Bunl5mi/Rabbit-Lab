@@ -162,6 +162,7 @@ export function renderComments(root,data){
   actions.append(tweetImage('comments',data.dark,'lab-tw-comment-actions-img'));
   for(const [key,symbol,x] of [['reply','comment',6.5],['retweet','retweet',28],['like','heart',49],['views','views',70]]){
    const count=el('span','lab-tw-comment-count',c[key]);count.style.left=x+'%';
+   count.style.translate='0 -1.5px';
    const fallback=el('span','lab-tw-comment-fallback');fallback.style.left=(x-6)+'%';fallback.innerHTML=icon(symbol);
    actions.append(count,fallback);
   }

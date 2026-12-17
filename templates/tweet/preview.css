@@ -46,7 +46,7 @@
 .tw-actions{position:relative;display:flow-root;width:100%;margin-top:-18px;background:transparent;overflow:visible;pointer-events:none}
 .tw-actions-img{display:block;width:103%;max-width:none;height:auto;margin-left:-2%}
 .lab-tweet .tw-action-hit{position:absolute;top:30%;bottom:0;width:21%;z-index:3;pointer-events:auto;background:transparent}
-.tw-action-number{position:absolute;z-index:2;top:56.5%;color:var(--sub);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:none}
+.tw-action-number{position:absolute;z-index:2;top:calc(56.5% - 1px);color:var(--sub);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:none}
 .tw-action-fallback{display:none;position:absolute;top:50%;color:var(--sub)}
 .tw-actions.tw-asset-missing{height:66px;margin-top:0}
 .tw-actions.tw-asset-missing .tw-action-fallback{display:block}

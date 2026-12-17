@@ -50,8 +50,19 @@ async function embedImage(src){
   throw error;
  }finally{clearTimeout(timer);}
 }
-function readStyles(log){
+function readStyles(log,templateId){
  const result=[];
+ const wanted=templateId==='tweet'?['/templates/tweet/preview.css','/templates/tweet/comments.css','/studio/styles/media.css']:['/templates/notes/preview.css'];
+ result.push(`
+  .lab-export-root,.lab-export-root *{box-sizing:border-box;-webkit-text-size-adjust:100%}
+  .lab-export-root{display:block;position:relative;margin:0;padding:0;background:transparent;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',Arial,sans-serif;font-size:16px;line-height:normal;color:#222}
+  .lab-export-root button{font:inherit;color:inherit;appearance:none;-webkit-appearance:none;background:none;border:0;border-radius:0;padding:0;margin:0;min-width:0;min-height:0;box-shadow:none;text-align:inherit}
+  .lab-export-root img{border:0}
+  .lab-export-root svg{display:block;overflow:visible}
+  .lab-export-root [hidden]{display:none!important}
+  .lab-export-root h1,.lab-export-root h2,.lab-export-root p{margin:0;padding:0}
+  .lab-export-root>.page-fixed-height{box-sizing:border-box;min-height:0;overflow:hidden}
+ `);
  let count=0;
  function walk(rules){
   for(const rule of Array.from(rules)){
@@ -67,9 +78,10 @@ function readStyles(log){
   }
  }
  for(const sheet of Array.from(document.styleSheets)){
-  if(sheet.disabled)continue;
-  if(sheet.href&&new URL(sheet.href,location.href).origin!==location.origin)continue;
-  try{walk(sheet.cssRules);count++;}catch{log('! 一个样式表不可读取');}
+  if(sheet.disabled||!sheet.href)continue;
+  const url=new URL(sheet.href,location.href);
+  if(url.origin!==location.origin||!wanted.some(path=>url.pathname.endsWith(path)))continue;
+  try{walk(sheet.cssRules);count++;log('✓ 成品样式：'+url.pathname.split('/').pop());}catch{log('! 成品样式表不可读取');}
  }
  if(!count||!result.length)throw new Error('无法读取本地成品样式');
  log('✓ 本地样式表：'+count+' 份');
@@ -119,43 +131,123 @@ function loadSvg(url){
   img.onerror=()=>reject(new Error('浏览器无法解析 SVG 成品'));img.src=url;
  }),15000,'SVG 渲染超时');
 }
+function inspectCanvas(canvas){
+ const check=document.createElement('canvas');
+ check.width=Math.min(180,canvas.width);
+ check.height=Math.min(900,canvas.height);
+ const ctx=check.getContext('2d',{willReadFrequently:true});
+ if(!ctx)throw new Error('无法建立像素检测画布');
+ try{
+  ctx.drawImage(canvas,0,0,check.width,check.height);
+  const data=ctx.getImageData(0,0,check.width,check.height).data;
+  let opaque=0,min=255,max=0;
+  const colors=new Map();
+  for(let i=0;i<data.length;i+=4){
+   if(data[i+3]<32)continue;
+   opaque++;
+   const r=data[i],g=data[i+1],b=data[i+2];
+   const light=(r*299+g*587+b*114)/1000;
+   min=Math.min(min,light);max=Math.max(max,light);
+   const key=(r>>4)*256+(g>>4)*16+(b>>4);
+   colors.set(key,(colors.get(key)||0)+1);
+  }
+  let dominant=0;
+  for(const count of colors.values())dominant=Math.max(dominant,count);
+  const different=opaque-dominant;
+  return {opaque,colors:colors.size,contrast:Math.round(max-min),different,blank:opaque===0||colors.size<2||(max-min<3&&different<12)};
+ }finally{check.width=1;check.height=1;}
+}
+async function runDiagnostics(log,signal){
+ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ if(!ctx)throw new Error('当前浏览器无法创建检测画布');
+ const results={};
+ function sample(x,y){return ctx.getImageData(x,y,1,1).data;}
+ function red(p){return p[3]>200&&p[0]>180&&p[1]<100&&p[2]<100;}
+ function green(p){return p[3]>200&&p[0]<120&&p[1]>140&&p[2]<150;}
+ function report(key,label,ok){results[key]=ok;log((ok?'✓ ':'× ')+label);}
+ async function test(key,label,content,verify){
+  if(signal.aborted)throw new Error('已取消');
+  try{
+   const xml=`<svg xmlns='${NS}' width='96' height='64' viewBox='0 0 96 64'>${content}</svg>`;
+   const image=await loadSvg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml));
+   if(image.decode)await image.decode().catch(()=>{});
+   await delay(180);
+   ctx.clearRect(0,0,96,64);ctx.drawImage(image,0,0,96,64);
+   let ok=verify();
+   if(!ok){await delay(350);ctx.clearRect(0,0,96,64);ctx.drawImage(image,0,0,96,64);ok=verify();}
+   report(key,label,ok);
+  }catch(error){results[key]=false;log('× '+label+'：'+error.name);}
+ }
+ function html(content){return `<foreignObject x='0' y='0' width='96' height='64'><div xmlns='${XHTML}' style='display:block;width:96px;height:64px;margin:0;padding:0;'>${content}</div></foreignObject>`;}
+ try{
+  log('--- 浏览器渲染能力检测 ---');
+  ctx.fillStyle='#e83232';ctx.fillRect(0,0,96,64);
+  report('canvas','Canvas 基础绘制',red(sample(24,24)));
+  const png=canvas.toDataURL('image/png');
+  await test('svg','普通 SVG 绘制',`<rect width='96' height='64' fill='#e83232'/>`,()=>red(sample(24,24)));
+  await test('html','SVG 内嵌 HTML 色块',html(`<div style='width:96px;height:64px;background:#20c060'></div>`),()=>green(sample(24,24)));
+  await test('text','SVG 内嵌 HTML 文字',html(`<div style='width:96px;height:64px;background:#fff;color:#000;font:32px Arial;line-height:64px;'>ABC</div>`),()=>{
+   const bytes=ctx.getImageData(0,0,96,64).data;let dark=0,light=0;
+   for(let i=0;i<bytes.length;i+=4){if(bytes[i+3]<200)continue;if(bytes[i]<80)dark++;if(bytes[i]>220)light++;}
+   return dark>30&&light>500;
+  });
+  await test('png','SVG 内嵌 PNG 图片',html(`<img src='${png}' style='display:block;width:96px;height:64px;'/>`),()=>red(sample(24,24)));
+  log('--- 成品导出检测 ---');
+  return results;
+ }finally{canvas.width=1;canvas.height=1;}
+}
 async function renderPNG(holder,css,width,height,scale,log,signal){
  const w=width*scale,h=height*scale;
  if(w*h>12500000||h>14500||w>8192)throw new Error('图片过长，超过本次实验的安全尺寸，请尝试当前画面');
  const svg=document.createElementNS(NS,'svg');
  svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));svg.setAttribute('viewBox','0 0 '+width+' '+height);
+ svg.setAttribute('preserveAspectRatio','none');
+ svg.style.cssText='display:block!important;width:'+w+'px!important;height:'+h+'px!important;overflow:hidden;visibility:visible;opacity:1;';
  const foreign=document.createElementNS(NS,'foreignObject');
  foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(width));foreign.setAttribute('height',String(height));
  const shell=document.createElementNS(XHTML,'div');
  shell.style.cssText='display:block;width:'+width+'px;height:'+height+'px;margin:0;padding:0;overflow:hidden;position:relative;visibility:visible;box-sizing:border-box;';
  const style=document.createElementNS(XHTML,'style');
  style.textContent=css+'\n.lab-export-root,.lab-export-root *{animation:none!important;transition:none!important;caret-color:transparent!important} .lab-export-root [hidden]{display:none!important} .lab-export-root button{outline:none!important} .lab-export-root{visibility:visible!important;transform:none!important}';
- shell.append(style,holder.cloneNode(true));foreign.append(shell);svg.append(foreign);
+ const copy=holder.cloneNode(true);
+ copy.style.visibility='visible';copy.style.opacity='1';
+ copy.style.position='relative';copy.style.left='0';copy.style.top='0';
+ copy.style.width=width+'px';copy.style.height='auto';
+ const page=copy.firstElementChild;
+ if(page){page.style.visibility='visible';page.style.opacity='1';}
+ shell.append(style,copy);foreign.append(shell);svg.append(foreign);
  const xml=new XMLSerializer().serializeToString(svg);
  if(xml.length>24000000)throw new Error('嵌入资源过大，请减少图片数量后测试');
  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
  log('✓ SVG 成品已构建');
  const image=await loadSvg(src);
+ if(image.decode)await timeout(image.decode().catch(()=>{}),8000,'SVG 解码超时');
  if(signal.aborted)throw new Error('已取消');
- await delay(150);
+ log('SVG 实际解码尺寸：'+image.naturalWidth+' × '+image.naturalHeight);
+ await delay(350);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  try{
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('手机无法创建图片画布');
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(image,0,0,w,h);
-  await delay(100);
-  ctx.clearRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
-  let hasPixels=false;
+  let result=null;
   try{
-   for(const y of [.1,.3,.5,.7,.9]){
-    const pixel=ctx.getImageData(Math.floor(w*.45),Math.floor(h*y),1,1).data;
-    if(pixel[3]>0){hasPixels=true;break;}
+   for(const wait of [0,300,700]){
+    if(signal.aborted)throw new Error('已取消');
+    if(wait)await delay(wait);
+    ctx.clearRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
+    result=inspectCanvas(canvas);
+    if(!result.blank)break;
    }
   }catch(error){
    if(error.name==='SecurityError')throw new Error('浏览器安全策略阻止读取渲染画布');
    throw error;
   }
-  if(!hasPixels)throw new Error('渲染结果为空，当前浏览器可能不支持此方式');
+  log('颜色分组：'+result.colors);
+  log('明暗差值：'+result.contrast+' / 255');
+  log('非主背景采样像素：'+result.different);
+  if(result.blank)throw new Error(result.opaque?'检测到纯色空白图片，已停止保存':'检测到全透明图片，已停止保存');
+  log('✓ 通过基础空白图片检测');
   const blob=await timeout(new Promise((resolve,reject)=>{
    canvas.toBlob(value=>value?resolve(value):reject(new Error('PNG 编码失败')),'image/png');
   }),20000,'PNG 编码超时');
@@ -177,6 +269,11 @@ export async function capture({paper,template,data,full,log,progress,signal}){
  log('工作室显示比例：'+Math.round(original.getBoundingClientRect().width/width*100)+'%');
  if(scroll)log('内部滚动：'+Math.round(scroll.scrollTop)+' px');
  log('字体：'+(data.font||'system'));
+ progress('正在检测浏览器绘制能力…');
+ const diagnostics=await runDiagnostics(log,signal);
+ if(!diagnostics.canvas||!diagnostics.svg)throw new Error('浏览器基础绘制检测失败');
+ if(!diagnostics.html||!diagnostics.text)log('! 当前浏览器的 SVG 内嵌 HTML 渲染可能受限');
+ if(!diagnostics.png)log('! 当前浏览器的内嵌 PNG 绘制可能受限');
  if(data.font&&data.font!=='system')log('! 当前为自定义字体，实验版未嵌入字体文件，可能回退');
  progress('正在准备字体与资源…');
  if(document.fonts){
@@ -190,7 +287,7 @@ export async function capture({paper,template,data,full,log,progress,signal}){
  const clone=prepareClone(original,full);
  const {host,holder}=createStage(width,clone);
  try{
-  const css=readStyles(log);
+  const css=readStyles(log,template.id);
   const imgs=Array.from(clone.querySelectorAll('img'));
   const cache=new Map();let ok=0,failed=0,skipped=0;
   const jobs=[];
