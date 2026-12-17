@@ -1,7 +1,8 @@
 import {render,prepareExport,refreshRich} from './preview.js';
 import {fontOptions} from '../../studio/core/fonts.js';
 import {createPagePanel} from '../../studio/ui/page.js';
-import {renderContent} from './editor.js';
+import {toolbox} from '../../studio/ui/toolbox.js';
+import {exchangeContent} from './editor.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label)=>({key,label,type:'toggle'});
 const range=(key,label,min,max,step)=>({key,label,type:'range',min,max,step});
@@ -31,9 +32,17 @@ export default {
   resultSize:23,resultLine:1.3,resultGap:.45,resultTracking:0,resultAlign:'left',resultShrink:true,
   height:600,autoHeight:true
  },
- tools:[['components','内容','plus'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page'],['more','更多','more']],
+ templateIcon:'language',description:'双语 · 收藏翻译卡片',
+ panelGroups:{title:'components',languages:'components'},
  panels:{
-  components:{title:'内容',render:renderContent},
+  components:toolbox([
+   ['翻译信息',[
+    ['页面标题','heading','title'],['语言名称','language','languages'],['交换内容','exchange',exchangeContent]
+   ]],
+   ['专注写作',[
+    ['编辑原文','write','focusBody','sourceText'],['编辑译文','write','focusBody','resultText']
+   ]]
+  ]),
   title:{title:'页面标题',fields:[text('title','标题 · 留空显示 Favorites')]},
   languages:{title:'语言名称',fields:[
    text('languageTitle','语言组合标题'),
@@ -49,12 +58,6 @@ export default {
    ['译文',typeFields('result')]
   ]},
   appearance:{title:'外观',fields:[toggle('dark','深色模式'),toggle('native','原生色彩'),{type:'hint',label:'原生色彩使用青色译文、播放按钮及对应的原版底部图标。'}]},
-  page:createPagePanel(),
-  more:{title:'更多',render(root,api){
-   for(const [key,label] of [['sourceText','专注编辑原文'],['resultText','专注编辑译文']]){
-    const b=document.createElement('button');b.type='button';b.className='action-row';b.textContent=label;b.onclick=()=>api.open('focusBody',key);root.append(b);
-   }
-   const hint=document.createElement('p');hint.className='hint';hint.textContent='点击成品直接写字，原文和译文分别保存格式。长文本默认自动缩小 6px。';root.append(hint);
-  }}
+  page:createPagePanel()
  }
 };

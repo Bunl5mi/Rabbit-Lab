@@ -1,9 +1,9 @@
 import {render,tick} from './preview.js';
 import {fontOptions} from '../../studio/core/fonts.js';
+import {toolbox} from '../../studio/ui/toolbox.js';
 import {createPagePanel} from '../../studio/ui/page.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label)=>({key,label,type:'toggle'});
-const link=(label,to)=>({type:'link',label,to});
 const range=(key,label,min,max,step)=>({type:'range',key,label,min,max,step});
 const today=new Date();
 const pad=n=>String(n).padStart(2,'0');
@@ -16,9 +16,12 @@ export default {
   font:'system',size:16,weight:'400',line:1.55,gap:.55,tracking:0,align:'left',indent:false,
   dark:false,height:932,autoHeight:true
  },
- tools:[['components','组件','plus'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page'],['more','更多','more']],
+ templateIcon:'note',description:'文字 · 马克笔 · 插图',
+ panelGroups:{folder:'components',title:'components',date:'components'},
  panels:{
-  components:{title:'组件',fields:[link('文件夹名称','folder'),link('正文标题','title'),link('日期与时间','date'),link('编辑正文','body')]},
+  components:toolbox([['备忘录',[
+   ['文件夹','folder','folder'],['标题','heading','title'],['日期','clock','date'],['专注写作','write','focusBody']
+  ]]]),
   folder:{title:'文件夹名称',fields:[text('notesFolder','文件夹名称')]},
   title:{title:'正文标题',fields:[text('notesTitle','标题 · 留空隐藏')]},
   date:{title:'日期与时间',fields:[toggle('showDate','显示日期和时间'),{...toggle('timeSync','自动同步当前时间'),visibleWhen:{showDate:true}},{...text('date','日期 · 例如 2026/10/12'),visibleWhen:{showDate:true,timeSync:false}},{...text('time','时间 · 例如 12:00'),visibleWhen:{showDate:true,timeSync:false}}]},
@@ -29,7 +32,6 @@ export default {
    ['对齐',[{type:'chips',key:'align',label:'段落对齐',options:[['left','左对齐'],['center','居中'],['right','右对齐'],['justify','两端']]},{type:'chips',key:'indent',label:'首行缩进',options:[[false,'不缩进'],[true,'两字符']]}]]
   ]},
   appearance:{title:'外观',fields:[toggle('dark','深色模式')]},
-  page:createPagePanel(),
-  more:{title:'更多',fields:[link('专注编辑正文','focusBody'),{type:'hint',label:'点正文进入编辑。选中文字后使用马克笔，点击插入的图片可以调整宽度。'}]}
+  page:createPagePanel()
  }
 };

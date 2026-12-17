@@ -7,12 +7,12 @@
 #studio:has(#sheet.type-open:not([hidden])) .zoom-bar{display:none}
 #studio.typing #sheet.type-open{max-height:65%}
 .type-tabs,.type-options,.type-caption{display:flex;align-items:center;gap:5px}
-.type-tabs{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid var(--line)}
+.type-tabs{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--line)}
 .type-tabs button,.type-options button{min-width:0;flex:1;height:40px;color:#666761;font-size:12px}
 .type-tabs button{border-bottom:2px solid transparent}
-.type-tabs button[aria-pressed=true]{border-color:#20211f;color:#20211f;font-weight:600}
+.type-tabs button[aria-pressed=true]{border-color:var(--accent);color:#493b3b;font-weight:550}
 .type-options button{border:1px solid var(--line);background:#fff}
-.type-options button[aria-pressed=true]{background:#242522;border-color:#242522;color:white}
+.type-options button[aria-pressed=true]{background:#f2eaea;border-color:#b99c9f;color:#65474d;font-weight:550}
 .type-options-scroll{position:relative;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:6px;overscroll-behavior-x:contain}
 .type-options-scroll::-webkit-scrollbar{display:none}
 .type-options-scroll button{flex:0 0 auto;min-width:64px;padding:0 14px;white-space:nowrap}

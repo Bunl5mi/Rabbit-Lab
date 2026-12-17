@@ -2,7 +2,8 @@ import {render,prepareExport,tick,refreshRich} from './preview.js';
 import {fontOptions,getFont} from '../../studio/core/fonts.js';
 import {isLocalImage} from '../../studio/core/images.js';
 import {createPagePanel} from '../../studio/ui/page.js';
-import {workPanel,information,scorePanel,reviewPanel,datePanel,starPanel,footerPanel,userPanel,coverPanel,appearancePanel,today} from './editor.js';
+import {toolbox} from '../../studio/ui/toolbox.js';
+import {information,scorePanel,datePanel,starPanel,footerPanel,userPanel,coverPanel,appearancePanel,today} from './editor.js';
 function initial(movie=false){
  return {
   title:movie?'春天从他的遗址经过':'漫长的回声',year:movie?'2026':'',
@@ -51,13 +52,21 @@ export default {
  richFields:{body:{textKey:'body',htmlKey:'bodyHtml',label:'评价正文',gapKey:'gap'}},
  exportStyles:['/templates/douban/preview.css'],
  normalize(data){const movie=data.format==='movie';return {format:movie?'movie':'book',...clean(data,movie),other:clean(data.other,!movie)};},
- tools:[['work','作品','plus'],['review','评价','more'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page']],
+ templateIcon:'book',description:'书评 · 影评',
+ modes:{key:'format',items:[['book','书评'],['movie','影评']],select:swap},
+ panelGroups:{info:'components',cover:'components',score:'components',user:'components',date:'components',stars:'components',footer:'components'},
  panels:{
-  work:{title:'作品',render:(root,api)=>workPanel(root,api,swap)},
+  components:toolbox(d=>[
+   [d.format==='movie'?'影视作品':'书籍作品',[
+    [d.format==='movie'?'电影背景':'书籍封面','picture','cover'],['作品资料','info','info'],['豆瓣评分','star','score'],['专注写作','write','focusBody']
+   ]],
+   ['个人评价',[
+    ['用户资料','profile','user'],['日期状态','clock','date'],['个人星级','star','stars'],['标记文字','footer','footer']
+   ]]
+  ]),
   info:{title:'作品信息',render:information},
   cover:{title:'图片与构图',expandable:true,render:coverPanel},
   score:{title:'豆瓣评分',render:scorePanel},
-  review:{title:'评价',render:reviewPanel},
   user:{title:'头像与昵称',render:userPanel},
   date:{title:'日期与状态',render:datePanel},
   stars:{title:'个人星级',render:starPanel},

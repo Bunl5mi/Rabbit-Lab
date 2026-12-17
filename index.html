@@ -21,28 +21,28 @@
 <body>
 <div id='studio'>
 <header class='topbar'>
-<button id='templates' aria-label='切换模板'></button>
-<div class='brand'>RABBIT <sup>LAB</sup></div>
+<div class='brand' aria-label='Rabbit Studio LAB'><svg class='brand-ribbon' viewBox='0 0 36 30' fill='none' stroke='currentColor' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M16 12C12 7 5 2 2.8 5.5C.4 9.3 4.1 16 9 16.2C11.7 16.3 14.3 14.8 16 13.5M20 12C24 7 31 2 33.2 5.5C35.6 9.3 31.9 16 27 16.2C24.3 16.3 21.7 14.8 20 13.5M15.5 12.2C11 10.5 7.5 8 5.8 8.5M20.5 12.2C25 10.5 28.5 8 30.2 8.5M16.4 15C12.8 19 13.8 24 7.8 27L9.1 22.9L5.6 22.9C9.2 21.5 12.8 17 13.6 15M19.6 15C23.2 19 22.2 24 28.2 27L26.9 22.9L30.4 22.9C26.8 21.5 23.2 17 22.4 15'/><rect x='15.6' y='10.3' width='4.8' height='5.2' rx='1.6'/></svg><span>Rabbit</span><sup>LAB</sup></div>
 <div class='top-actions'>
 <button id='undo' aria-label='撤回' disabled></button>
 <button id='redo' aria-label='重做' disabled></button>
-<button id='export-image' type='button' aria-label='导出图片' title='导出图片'></button>
-<button class='preview-button' id='preview'>预览</button>
+<button class='preview-button' id='preview' type='button'>预览</button>
+<button id='export-image' type='button' aria-label='导出图片' title='导出图片'>导出</button>
 </div>
 </header>
 <div class='workspace-label'>
-<button id='current-template'></button>
-<span id='save-status'>本机测试草稿</span>
+<button id='current-template' type='button' aria-label='选择模板' aria-expanded='false'></button>
+<span id='save-status' role='status'>本机草稿</span>
+<div id='template-modes' role='group' aria-label='作品类型' hidden></div>
 </div>
 <main id='stage'>
 <div id='paper-wrap'><div id='paper'></div></div>
 </main>
 <div class='zoom-bar'>
 <button id='zoom-out' aria-label='缩小'></button>
-<button id='zoom-value'>100%</button>
+<button id='zoom-value' type='button' aria-label='恢复适应宽度' title='恢复适应宽度'>100%</button>
 <button id='zoom-in' aria-label='放大'></button>
 <span></span>
-<button id='fit' aria-label='适应宽度'></button>
+<button id='edit-guide' type='button' aria-label='显示可编辑区域' aria-pressed='false' title='显示可编辑区域'></button>
 </div>
 <section id='sheet' hidden aria-label='编辑面板'>
 <button id='sheet-grip' type='button' aria-label='切换面板高度，也可以上下拖动' aria-controls='sheet-content'></button>

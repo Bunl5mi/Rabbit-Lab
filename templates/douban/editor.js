@@ -1,11 +1,9 @@
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage,isLocalImage} from '../../studio/core/images.js';
 import {sampleImageURL,hexRgb} from '../../studio/core/colors.js';
-import {icon} from '../../studio/icons.js';
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function button(label,fn,cls='db-button'){const b=node('button',cls,label);b.type='button';b.onclick=fn;return b;}
-function link(label,key,api){const b=button(label,()=>api.open(key),'action-row');b.insertAdjacentHTML('beforeend',icon('next'));return b;}
 function fields(root,items,api,change=api.change){const box=node('div');root.append(box);renderFields(box,items,api.read(),change,api.open);return box;}
 const text=(key,label)=>({type:'text',key,label});
 const range=(key,label,min,max,step)=>({type:'range',key,label,min,max,step});
@@ -13,12 +11,6 @@ function choices(root,items,value,change){
  const list=node('div','db-choice');
  items.forEach(([key,label])=>{const b=button(label,()=>change(key));b.setAttribute('aria-pressed',String(key===value));list.append(b);});
  root.append(list);
-}
-export function workPanel(root,api,swap){
- const d=api.read();root.className='db-editor';
- choices(root,[['book','书评'],['movie','影评']],d.format,key=>{if(api.current()&&key!==api.read().format)swap(api,key);});
- root.append(link(d.format==='movie'?'电影背景与构图':'书籍封面与构图','cover',api),link('作品信息','info',api),link('豆瓣评分','score',api));
- root.append(node('p','hint','书评与影评分别保存图片、正文、配色和排版，切换不会清空另一份作品。'));
 }
 export function information(root,api){
  const movie=api.read().format==='movie';
@@ -32,10 +24,6 @@ export function scorePanel(root,api){
  root.className='db-editor';
  fields(root,[range('score','豆瓣评分 · 0–10',0,10,.1)],api,(key,value,merge)=>api.change(key,Math.round(value*10)/10,merge));
  root.append(node('p','hint','评分显示一位小数，星级沿用原版规则，按最接近的半星显示。'));
-}
-export function reviewPanel(root,api){
- const movie=api.read().format==='movie';
- root.append(link('头像与昵称','user',api),link('日期与状态','date',api),link('个人星级','stars',api),link(movie?'编辑影评':'编辑书评','reviewText',api),link('专注编辑正文','focusBody',api),link('底部标记文字','footer',api));
 }
 export function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 export function datePanel(root,api){
