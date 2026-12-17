@@ -14,6 +14,7 @@
 <link rel='stylesheet' href='./studio/styles/media.css'>
 <link rel='stylesheet' href='./templates/tweet/comments.css'>
 <link rel='stylesheet' href='./templates/notes/preview.css'>
+<link rel='stylesheet' href='./studio/styles/preview-tools.css'>
 </head>
 <body>
 <div id='studio'>
@@ -23,6 +24,7 @@
 <div class='top-actions'>
 <button id='undo' aria-label='撤回' disabled></button>
 <button id='redo' aria-label='重做' disabled></button>
+<button id='export-image' type='button' aria-label='导出图片' title='导出图片'></button>
 <button class='preview-button' id='preview'>预览</button>
 </div>
 </header>
@@ -70,7 +72,11 @@
 </div>
 </section>
 <nav id='dock' aria-label='工作室操作栏'></nav>
-<button id='exit-preview' hidden>返回编辑</button>
+<div id='preview-tools' hidden role='toolbar' aria-label='成品预览工具栏'>
+<button id='preview-back' type='button' aria-label='返回编辑'></button>
+<span id='preview-scale'>100%</span>
+<button id='preview-export' type='button' aria-label='导出图片'></button>
+</div>
 </div>
 <div id='toast' role='status'></div>
 <script type='module' src='./studio/app.js'></script>

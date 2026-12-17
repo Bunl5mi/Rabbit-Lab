@@ -1,0 +1,14 @@
+#studio .top-actions #export-image{display:flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:40px;padding:0;background:transparent;color:inherit;touch-action:manipulation}
+#studio .top-actions #export-image svg{display:block;width:21px;height:21px;stroke-width:1.6}
+#studio .top-actions #export-image:disabled{opacity:.35}
+#studio #preview-tools{position:fixed;bottom:calc(19px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;display:flex;align-items:center;justify-content:center;height:46px;padding:0 2px;box-sizing:border-box;background:rgba(255,255,255,.84);color:#20211f;border:1px solid rgba(20,20,18,.09);border-radius:0;box-shadow:0 5px 24px #0000000d;backdrop-filter:blur(22px) saturate(125%);-webkit-backdrop-filter:blur(22px) saturate(125%);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#studio #preview-tools[hidden],#studio:not(.immersive) #preview-tools{display:none!important}
+#preview-tools button{display:grid;place-items:center;width:47px;height:44px;padding:0;flex-shrink:0;color:inherit;background:transparent;touch-action:manipulation}
+#preview-tools button svg{width:20px;height:20px;stroke-width:1.65}
+#preview-tools button:active{opacity:.45}
+#preview-tools button:disabled{opacity:.3}
+#preview-scale{display:grid;place-items:center;box-sizing:border-box;min-width:68px;height:16px;font-size:12px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.3px;color:#484a45;border-inline:1px solid #18191620}
+@media(max-width:390px){#studio .top-actions{gap:1px}#studio .top-actions #export-image{width:32px;flex-basis:32px}#studio .topbar .brand{white-space:nowrap}}
+@media(max-width:350px){#studio .topbar .brand sup{display:none}#studio .top-actions #export-image{width:30px;flex-basis:30px}#studio .top-actions{gap:0}}
+@media(prefers-reduced-motion:no-preference){#studio.immersive #preview-tools:not([hidden]){animation:rabbit-preview-tools-in .16s ease-out both}}
+@keyframes rabbit-preview-tools-in{from{opacity:0;transform:translate(-50%,5px)}to{opacity:1;transform:translate(-50%,0)}}

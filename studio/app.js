@@ -18,6 +18,7 @@ function layout(){
  const space=stage.clientWidth-(immersive?0:28);
  const scale=Math.min(1,Math.max(1,space)/template.width)*(immersive?1:zoom);
  paper.style.width=template.width+'px';paper.style.transform='scale('+scale+')';
+ if(immersive)$('preview-scale').textContent=Math.round(scale*100)+'%';
  wrap.style.width=Math.ceil(template.width*scale)+'px';wrap.style.height=Math.ceil(paper.offsetHeight*scale)+'px';
  $('zoom-value').textContent=Math.round(zoom*100)+'%';$('zoom-out').disabled=zoom<=0.5;$('zoom-in').disabled=zoom>=1.5;
  revealBody();
@@ -92,44 +93,6 @@ function drawPanel(){
   else if(config.tabs)renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
   else renderFields(content,config.fields,state.data,change,key=>openPanel(key,true));
  }
- if(panel==='more'&&['tweet','notes'].includes(template.id)){
-  const exportButton=document.createElement('button');
-  exportButton.type='button';exportButton.className='action-row';
-  exportButton.textContent='高清导出 · 实验';
-  exportButton.insertAdjacentHTML('beforeend',icon('next'));
-  exportButton.onclick=async()=>{
-   if(exportButton.disabled)return;
-   const owner=state;
-   exportButton.disabled=true;
-   try{
-    const {openExport}=await import('./export/index.js');
-    if(owner!==state||!exportButton.isConnected)return;
-    closeSheet();
-    openExport({paper,template,data:state.data,toast});
-   }catch(error){
-    console.error(error);toast('导出模块加载失败，请刷新后重试');
-   }finally{exportButton.disabled=false;}
-  };
-  content.prepend(exportButton);
-  if(template.id==='tweet'){
-   const inspectButton=document.createElement('button');
-   inspectButton.type='button';inspectButton.className='action-row';
-   inspectButton.textContent='原版素材分析 · LAB';
-   inspectButton.insertAdjacentHTML('beforeend',icon('next'));
-   inspectButton.onclick=async()=>{
-    if(inspectButton.disabled)return;
-    inspectButton.disabled=true;
-    const owner=state;
-    try{
-     const {openAssetInspector}=await import('../templates/tweet/inspect.js');
-     if(owner!==state||!inspectButton.isConnected)return;
-     openAssetInspector();
-    }catch(error){console.error(error);toast('素材分析器加载失败');}
-    finally{inspectButton.disabled=false;}
-   };
-   exportButton.after(inspectButton);
-  }
- }
  markSelection();requestLayout();
 }
 function openPanel(key,nested=false,field=''){
@@ -167,15 +130,50 @@ function activate(item){
  for(const [key,label,symbol] of template.tools){const button=document.createElement('button');button.dataset.panel=key;button.innerHTML=icon(symbol);button.append(document.createTextNode(label));button.onclick=()=>{if(panel===key)closeSheet();else openPanel(key);};dock.append(button);}
  closeSheet();draw();stage.scrollTop=0;stage.scrollLeft=0;
 }
-function revealExit(){clearTimeout(exitTimer);$('exit-preview').hidden=false;exitTimer=setTimeout(()=>$('exit-preview').hidden=true,2200);}
+function hidePreviewTools(){
+ clearTimeout(exitTimer);$('preview-tools').hidden=true;
+}
+function revealExit(){
+ clearTimeout(exitTimer);
+ if(!immersive||document.getElementById('lab-export-dialog'))return;
+ $('preview-tools').hidden=false;
+ exitTimer=setTimeout(hidePreviewTools,2600);
+}
+let openingExport=false;
+async function openImageExport(){
+ if(openingExport||document.getElementById('lab-export-dialog'))return;
+ if(!['tweet','notes'].includes(template.id)){toast('当前模板暂未接入图片导出');return;}
+ if(rich.composing){toast('请先完成当前文字输入');return;}
+ const owner=state;
+ openingExport=true;
+ $('export-image').disabled=true;$('preview-export').disabled=true;
+ try{
+  const {openExport}=await import('./export/index.js');
+  if(owner!==state)return;
+  if(rich.composing){toast('请先完成当前文字输入');return;}
+  if(rich.active)rich.finish();
+  document.activeElement?.blur();
+  if(panel)closeSheet();
+  if(immersive)hidePreviewTools();
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  if(owner!==state||rich.active||rich.composing)return;
+  openExport({paper,template,data:state.data,toast,onClose:()=>{if(immersive)revealExit();}});
+ }catch(error){
+  console.error(error);toast('导出功能加载失败，请刷新后重试');
+  if(immersive)revealExit();
+ }finally{
+  openingExport=false;
+  $('export-image').disabled=false;$('preview-export').disabled=false;
+ }
+}
 function setPreview(value){
  if(rich.active)rich.finish();
  document.activeElement?.blur();closeSheet();immersive=value;studio.classList.toggle('immersive',value);rich.prepare();
- clearTimeout(exitTimer);$('exit-preview').hidden=!value;
+ hidePreviewTools();
  if(value){revealExit();stage.scrollTop=0;stage.scrollLeft=0;}
  markSelection();requestLayout();
 }
-for(const [id,symbol] of Object.entries({templates:'menu',undo:'undo',redo:'redo','zoom-in':'plus','zoom-out':'minus',fit:'fit'}))$(id).innerHTML=icon(symbol);
+for(const [id,symbol] of Object.entries({templates:'menu',undo:'undo',redo:'redo','zoom-in':'plus','zoom-out':'minus',fit:'fit','export-image':'download','preview-back':'back','preview-export':'download'}))$(id).innerHTML=icon(symbol);
 function openTemplates(){
  if(immersive)return;
  if(rich.composing){
@@ -194,7 +192,13 @@ $('sheet-done').onclick=()=>{document.activeElement?.blur();closeSheet();};
 $('sheet-back').onclick=()=>{if(trail.length){panel=trail.pop();panelDetail='';drawPanel();}else closeSheet();};
 $('undo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.undo();draw();drawPanel();toast('已撤回');};
 $('redo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.redo();draw();drawPanel();toast('已重做');};
-$('preview').onclick=()=>setPreview(true);$('exit-preview').onclick=()=>setPreview(false);
+$('preview').onclick=()=>{if(rich.composing){toast('请先完成当前文字输入');return;}setPreview(true);};
+$('preview-back').onclick=()=>setPreview(false);
+$('export-image').onclick=openImageExport;
+$('preview-export').onclick=openImageExport;
+$('preview-tools').addEventListener('pointerdown',()=>clearTimeout(exitTimer));
+$('preview-tools').addEventListener('pointercancel',revealExit);
+$('preview-tools').addEventListener('pointerup',()=>{if(immersive)revealExit();});
 $('zoom-out').onclick=()=>{zoom=Math.max(.5,Math.round((zoom-.1)*10)/10);requestLayout();};
 $('zoom-in').onclick=()=>{zoom=Math.min(1.5,Math.round((zoom+.1)*10)/10);requestLayout();};
 $('zoom-value').onclick=$('fit').onclick=()=>{zoom=1;stage.scrollLeft=0;requestLayout();};
@@ -202,7 +206,7 @@ let startPoint=null;
 stage.addEventListener('pointerdown',e=>{startPoint={x:e.clientX,y:e.clientY};},{passive:true});
 stage.addEventListener('click',e=>{
  if(e.detail&&startPoint&&Math.hypot(e.clientX-startPoint.x,e.clientY-startPoint.y)>12)return;
- if(immersive){if($('exit-preview').hidden)revealExit();else $('exit-preview').hidden=true;return;}
+ if(immersive){if($('preview-tools').hidden)revealExit();else hidePreviewTools();return;}
  const target=e.target.closest('[data-edit]');if(!target){if(rich.active)rich.finish();closeSheet();return;}
  openPanel(target.dataset.edit,false,target.dataset.field||'');
 });
@@ -282,7 +286,7 @@ setInterval(refreshLiveContent,1000);
 document.addEventListener('visibilitychange',refreshLiveContent);
 function flushCurrent(){rich.flush();state.flush();}
 window.addEventListener('pagehide',flushCurrent);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCurrent();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(immersive)setPreview(false);else if(rich.active)rich.finish();else closeSheet();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(immersive)setPreview(false);else if(rich.active)rich.finish();else closeSheet();}});
 activate(templates.values().next().value);viewport();
 if(window.ResizeObserver){const observer=new ResizeObserver(requestLayout);observer.observe(paper);observer.observe(stage);}
 if(document.fonts)document.fonts.ready.then(requestLayout);

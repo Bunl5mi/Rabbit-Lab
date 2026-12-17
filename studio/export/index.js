@@ -1,4 +1,16 @@
 import {capture} from './capture.js';
+import {createImageViewer} from './viewer.js';
+import {icon} from '../icons.js';
+
+function readPreference(key){
+ try{
+  const item=JSON.parse(localStorage.getItem(key)||'null');
+  return {full:item?.full===true,multiplier:[1,2,3].includes(item?.multiplier)?item.multiplier:3};
+ }catch{return {full:false,multiplier:3};}
+}
+function savePreference(key,full,multiplier){
+ try{localStorage.setItem(key,JSON.stringify({full,multiplier}));}catch{}
+}
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function button(label,fn,cls=''){
  const b=el('button',cls,label);b.type='button';b.onclick=fn;return b;
@@ -18,7 +30,7 @@ async function copyText(text){
  let ok=false;try{ok=document.execCommand('copy');}catch{}
  area.remove();return ok;
 }
-export function openExport({paper,template,data,toast}){
+export function openExport({paper,template,data,toast,onClose}){
  if(document.getElementById('lab-export-dialog'))return;
  if(!document.getElementById('lab-export-css')){
   const css=el('link');css.id='lab-export-css';css.rel='stylesheet';css.href=new URL('./export.css',import.meta.url).href;document.head.append(css);
@@ -26,14 +38,17 @@ export function openExport({paper,template,data,toast}){
  const dialog=el('dialog','re-dialog');dialog.id='lab-export-dialog';
  const box=el('div','re-box');
  const header=el('div','re-head');
- const title=el('strong','','高清导出');
- const tag=el('span','re-lab','LAB');
- const close=button('×',dispose,'re-close');close.setAttribute('aria-label','关闭导出');
+ const title=el('strong','','导出图片');
+ title.id='rabbit-export-title';dialog.setAttribute('aria-labelledby',title.id);
+ const tag=el('span','re-lab','PNG');
+ const close=button('',dispose,'re-close');close.setAttribute('aria-label','关闭导出');close.innerHTML=icon('close');
  header.append(close,title,tag);
  const body=el('div','re-body');
  const label=el('div','re-label','导出范围');
  const modes=el('div','re-modes');
- let full=false,busy=false,url='',result=null,closed=false,controller=null,multiplier=3;
+ const preferenceKey='rabbit_lab_export_preferences_v1_'+template.id;
+ const preference=readPreference(preferenceKey);
+ let full=preference.full,busy=false,url='',result=null,closed=false,controller=null,multiplier=preference.multiplier,viewing=false;
  const logs=[];
  const current=button('当前画面',()=>choose(false));
  const long=button('完整长图',()=>choose(true));
@@ -46,7 +61,7 @@ export function openExport({paper,template,data,toast}){
  const info=el('div','re-info');
  const resolution=el('strong');
  info.append(el('span','','输出尺寸'),resolution);
- const note=el('p','re-note','PNG 无损格式 · 本机生成，不上传作品。较长的作品建议使用较低倍率。');
+ const note=el('p','re-note','本机生成 PNG 原图，不上传作品。');
  function updateResolution(){
   const page=paper.firstElementChild;
   const fixed=!!page?.querySelector('[data-page-scroll]');
@@ -57,7 +72,7 @@ export function openExport({paper,template,data,toast}){
  }
  function changeQuality(value){
   if(busy||value===multiplier)return;
-  multiplier=value;clearResult();status.textContent='';details.hidden=true;
+  multiplier=value;savePreference(preferenceKey,full,multiplier);clearResult();status.textContent='';details.hidden=true;
   generate.textContent='生成高清图片';updateResolution();
  }
  for(const [value,label] of [[1,'原生'],[2,'高清'],[3,'超清']]){
@@ -69,23 +84,69 @@ export function openExport({paper,template,data,toast}){
  }
  const generate=button('生成高清图片',run,'re-primary');
  const status=el('div','re-status');status.setAttribute('role','status');
- const preview=el('div','re-preview');preview.hidden=true;
- const image=el('img');image.alt='导出图片预览';
- const size=el('p','re-desc');
+ const progressLine=el('div','re-progress');progressLine.hidden=true;
+ const reopen=button('查看已生成的图片',showViewer,'re-reopen');reopen.hidden=true;
+ const preview=el('section','re-viewer');preview.hidden=true;
+ const viewerHead=el('div','re-head re-viewer-head');
+ const back=button('',showSettings,'re-close');back.innerHTML=icon('back');back.setAttribute('aria-label','返回导出设置');
+ const viewTitle=el('strong','','成品预览');viewTitle.id='rabbit-result-title';
+ const viewerClose=button('',dispose,'re-close');viewerClose.innerHTML=icon('close');viewerClose.setAttribute('aria-label','关闭成品预览');
+ viewerHead.append(back,viewTitle,viewerClose);
+ const stage=el('div','re-image-stage');
+ const image=el('img');image.alt='导出的高清 PNG 成品';image.draggable=false;
+ stage.append(image);
+ const footer=el('div','re-viewer-footer');
+ const metadata=el('div','re-metadata');
+ const size=el('span','re-size');
+ const resetZoom=button('100%',null,'re-zoom-reset');
+ resetZoom.setAttribute('aria-label','恢复图片显示比例');
+ metadata.append(size,resetZoom);
  const actions=el('div','re-actions');
- const save=button('下载 PNG',()=>{
-  if(!url)return;
-  const a=el('a');a.href=url;a.download='Rabbit-'+template.id+'-'+Date.now()+'.png';document.body.append(a);a.click();a.remove();
- });
- const share=button('系统分享',async()=>{
-  if(!result)return;
+ const viewerStatus=el('p','re-viewer-status','双击或双指缩放 · 长按图片可保存');viewerStatus.setAttribute('role','status');
+ const save=button('',()=>{
+  if(!url||!result)return;
   try{
-   const file=new File([result.blob],'Rabbit-'+template.id+'.png',{type:'image/png'});
-   if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[file]}))){status.textContent='当前浏览器不支持文件分享，请长按图片保存';return;}
+   const a=el('a');a.href=url;a.download='Rabbit-'+template.id+'-'+Date.now()+'.png';
+   preview.append(a);a.click();a.remove();
+   viewerStatus.textContent='若未出现下载提示，可长按图片保存。';
+  }catch{viewerStatus.textContent='请长按图片，或使用系统分享保存。';}
+ },'re-save');
+ save.innerHTML=icon('download')+'<span>下载图片</span>';
+ const share=button('',async()=>{
+  if(!result||share.disabled)return;
+  try{
+   const file=new File([result.blob],'Rabbit-'+template.id+'-'+Date.now()+'.png',{type:'image/png'});
+   if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[file]}))){viewerStatus.textContent='当前环境不支持文件分享，请长按图片保存。';return;}
+   share.disabled=true;
    await navigator.share({files:[file]});
-  }catch(error){if(error.name!=='AbortError')status.textContent='分享未完成，请长按图片保存';}
- });
- actions.append(save,share);preview.append(image,size,actions,el('p','re-desc','也可以长按上方图片保存到相册。'));
+  }catch(error){if(error.name!=='AbortError')viewerStatus.textContent='分享未完成，请长按图片保存。';}
+  finally{share.disabled=false;}
+ },'re-share');
+ share.innerHTML=icon('share')+'<span>系统分享</span>';
+ actions.append(share,save);
+ footer.append(metadata,actions,viewerStatus);
+ preview.append(viewerHead,stage,footer);
+ const viewer=createImageViewer(stage,image,resetZoom);
+ function showViewer(){
+  if(!result||!url||closed)return;
+  viewing=true;dialog.classList.add('re-viewing');
+  box.hidden=true;preview.hidden=false;
+  dialog.setAttribute('aria-labelledby',viewTitle.id);
+  viewerStatus.textContent='双击或双指缩放 · 长按图片可保存';
+  requestAnimationFrame(()=>{
+   if(!viewing||closed)return;
+   viewer.reset();
+   try{back.focus({preventScroll:true});}catch{}
+  });
+ }
+ function showSettings(){
+  if(closed)return;
+  viewing=false;dialog.classList.remove('re-viewing');
+  preview.hidden=true;box.hidden=false;
+  dialog.setAttribute('aria-labelledby',title.id);
+  reopen.hidden=!result;
+  try{close.focus({preventScroll:true});}catch{}
+ }
  const details=el('details','re-report');details.hidden=true;
  const summary=el('summary','','导出检测报告');const report=el('pre');
  const copy=button('复制检测报告',async()=>{
@@ -94,15 +155,17 @@ export function openExport({paper,template,data,toast}){
   else status.textContent='请长按报告文字复制';
  },'re-copy');
  details.append(summary,report,copy);
- body.append(label,modes,description,qualityLabel,quality,info,note,generate,status,preview,details);
- box.append(header,body);dialog.append(box);document.body.append(dialog);
+ body.append(label,modes,description,qualityLabel,quality,info,note,generate,progressLine,status,reopen,details);
+ box.append(header,body);dialog.append(box,preview);document.body.append(dialog);
  function clearResult(){
-  if(url)URL.revokeObjectURL(url);url='';result=null;image.removeAttribute('src');preview.hidden=true;
+  if(viewing&&!closed)showSettings();
+  if(url)URL.revokeObjectURL(url);
+  url='';result=null;image.removeAttribute('src');preview.hidden=true;reopen.hidden=true;
  }
  function choose(value){
   if(busy)return;
   if(value!==full){clearResult();status.textContent='';details.hidden=true;}
-  full=value;
+  full=value;savePreference(preferenceKey,full,multiplier);
   current.setAttribute('aria-pressed',String(!full));long.setAttribute('aria-pressed',String(full));
   updateResolution();generate.textContent='生成高清图片';
   description.textContent=full?'展开全部正文、图片和评论，生成完整长图。':'保留当前画布高度及内部滚动位置，不包含工作室界面。';
@@ -110,11 +173,15 @@ export function openExport({paper,template,data,toast}){
  function log(text){logs.push(String(text));report.textContent=logs.join('\n');}
  function dispose(){
   if(closed)return;closed=true;controller?.abort();clearResult();
+  viewer.destroy();
   if(dialog.open)dialog.close();dialog.remove();
+  if(typeof onClose==='function')onClose();
  }
  async function run(){
   if(busy||closed)return;
-  busy=true;clearResult();logs.length=0;report.textContent='';details.hidden=false;details.open=false;
+  busy=true;clearResult();logs.length=0;report.textContent='';details.hidden=true;details.open=false;
+  progressLine.hidden=false;status.textContent='正在准备作品…';generate.textContent='正在生成…';
+  dialog.setAttribute('aria-busy','true');
   generate.disabled=true;current.disabled=true;long.disabled=true;
   for(const item of qualityButtons)item.button.disabled=true;
   controller=new AbortController();
@@ -123,20 +190,28 @@ export function openExport({paper,template,data,toast}){
   try{
    const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier});
    if(closed)return;
-   result=output;url=URL.createObjectURL(output.blob);image.src=url;preview.hidden=false;
-   size.textContent=output.width+' × '+output.height+' px · '+(output.blob.size/1048576).toFixed(2)+' MB';
-   progress('图片已生成，请检查排版及素材是否正确。');
-   generate.textContent='重新生成';
+   result=output;url=URL.createObjectURL(output.blob);
+   image.width=output.width;image.height=output.height;image.src=url;
+   if(image.decode){try{await image.decode();}catch{if(!image.naturalWidth)throw new Error('成品图片预览加载失败');}}
+   if(closed)return;
+   size.textContent=output.width+' × '+output.height+' · PNG · '+(output.blob.size/1048576).toFixed(2)+' MB';
+   status.textContent='';generate.textContent='重新生成';
+   details.hidden=false;details.open=false;summary.textContent='查看导出记录';
+   reopen.hidden=false;showViewer();
   }catch(error){
    if(closed)return;
-   log('× 导出失败：'+(error.message||'未知错误'));progress(error.message||'生成失败');details.open=true;generate.textContent='重新尝试';
+   clearResult();
+   log('× 导出失败：'+(error.message||'未知错误'));progress(error.message||'生成失败');
+   summary.textContent='导出检测报告';details.hidden=false;details.open=true;generate.textContent='重新尝试';
   }finally{
    busy=false;generate.disabled=false;current.disabled=false;long.disabled=false;
+   progressLine.hidden=true;dialog.removeAttribute('aria-busy');
    for(const item of qualityButtons)item.button.disabled=false;
   }
  }
- dialog.addEventListener('cancel',e=>{e.preventDefault();dispose();});
- dialog.addEventListener('click',e=>{if(e.target===dialog)dispose();});
- choose(false);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(viewing)showSettings();else dispose();});
+ dialog.addEventListener('click',e=>{if(e.target===dialog&&!busy&&!viewing)dispose();});
+ dialog.addEventListener('close',()=>{if(!closed)dispose();});
+ choose(full);
  try{dialog.showModal();}catch{dispose();toast('当前浏览器不支持导出窗口');}
 }

@@ -8,7 +8,9 @@
 #lab-export-dialog .re-box{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;min-height:0}
 #lab-export-dialog .re-head{flex:0 0 50px;display:grid;grid-template-columns:55px 1fr 55px;align-items:center;border-bottom:1px solid #edeeeb;text-align:center}
 #lab-export-dialog .re-head strong{font-size:15px;font-weight:600;letter-spacing:.3px}
-#lab-export-dialog .re-close{width:50px;height:48px;font-size:27px;font-weight:300;line-height:1}
+#lab-export-dialog .re-close{display:grid;place-items:center;width:50px;height:48px;padding:0;font-size:20px;line-height:1}
+#lab-export-dialog .re-close svg{width:20px;height:20px;stroke-width:1.55}
+#lab-export-dialog .re-head>.re-close:last-child{justify-self:end}
 #lab-export-dialog .re-lab{font-size:10px;color:#93958e;letter-spacing:1.4px}
 #lab-export-dialog .re-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px))}
 #lab-export-dialog .re-label{font-size:13px;font-weight:500;margin-bottom:10px}
@@ -29,10 +31,29 @@
 #lab-export-dialog .re-primary{width:100%;height:46px;background:#242522;color:#fff;font-size:14px;font-weight:500;letter-spacing:.5px}
 #lab-export-dialog .re-status{font-size:12px;line-height:1.7;color:#73756e;margin-top:12px;text-align:center;overflow-wrap:anywhere}
 #lab-export-dialog .re-status:empty{display:none}
-#lab-export-dialog .re-preview{margin-top:16px;text-align:center}
-#lab-export-dialog .re-preview img{display:block;width:100%;height:auto;max-width:100%;border:1px solid #edeeea;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;pointer-events:auto}
-#lab-export-dialog .re-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-#lab-export-dialog .re-actions button,#lab-export-dialog .re-copy{height:42px;border:1px solid #dedfda;font-size:13px}
+#lab-export-dialog .re-progress{position:relative;width:100%;height:2px;overflow:hidden;background:#eceee9;margin-top:10px}
+#lab-export-dialog .re-progress:after{content:'';position:absolute;inset:0 auto 0 0;width:35%;background:#292a27;animation:re-progress-move 1.35s ease-in-out infinite}
+@keyframes re-progress-move{from{transform:translateX(-105%)}to{transform:translateX(300%)}}
+#lab-export-dialog .re-reopen{display:block;width:100%;height:44px;margin-top:9px;border:1px solid #dedfda;font-size:13px;font-weight:450}
+#lab-export-dialog.re-viewing{position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;background:#fafaf9;box-shadow:none;overflow:hidden}
+#lab-export-dialog.re-viewing::backdrop{background:#fafaf9;backdrop-filter:none;-webkit-backdrop-filter:none}
+#lab-export-dialog .re-viewer{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;background:#f3f3f1;overflow:hidden}
+#lab-export-dialog .re-viewer-head{flex:0 0 auto;height:calc(50px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);background:rgba(255,255,255,.96);border-bottom:1px solid #eaeae7}
+#lab-export-dialog .re-image-stage{display:block;flex:1 1 auto;min-width:0;min-height:0;width:100%;position:relative;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#f1f1ef;scrollbar-width:none}
+#lab-export-dialog .re-image-stage::-webkit-scrollbar{display:none}
+#lab-export-dialog .re-image-stage img{display:block;width:100%;max-width:none!important;height:auto!important;max-height:none;margin:0;padding:0;border:0;object-fit:contain;pointer-events:auto;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;-webkit-user-drag:none;touch-action:pan-x pan-y;box-shadow:0 2px 16px #00000005}
+#lab-export-dialog .re-viewer-footer{flex:0 0 auto;background:#fff;border-top:1px solid #e9eae6;padding:0 max(18px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+#lab-export-dialog .re-metadata{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+#lab-export-dialog .re-size{font-size:11px;font-weight:400;line-height:1.4;color:#777971;letter-spacing:.15px;font-variant-numeric:tabular-nums}
+#lab-export-dialog .re-zoom-reset{min-width:53px;height:38px;padding:0;text-align:right;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:#30312f}
+#lab-export-dialog .re-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lab-export-dialog .re-actions button{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border:1px solid #dfe0dc;font-size:13px;font-weight:500;letter-spacing:.3px}
+#lab-export-dialog .re-actions button svg{width:18px;height:18px;stroke-width:1.6}
+#lab-export-dialog .re-actions .re-save{background:#242522;border-color:#242522;color:#fff}
+#lab-export-dialog .re-viewer-status{margin:9px 0 0;padding:0;min-height:16px;font-size:10px;text-align:center;color:#92948d;line-height:1.6}
+#lab-export-dialog .re-copy{height:42px;border:1px solid #dedfda;font-size:13px}
+@media(max-height:450px){#lab-export-dialog .re-viewer-head{height:calc(42px + env(safe-area-inset-top,0px))}#lab-export-dialog .re-metadata{min-height:32px}#lab-export-dialog .re-actions button{height:39px}#lab-export-dialog .re-viewer-status{display:none}}
+@media(prefers-reduced-motion:reduce){#lab-export-dialog .re-progress:after{animation:none;left:32.5%}}
 #lab-export-dialog .re-report{margin-top:16px;padding-top:14px;border-top:1px solid #edeeea}
 #lab-export-dialog .re-report summary{font-size:12px;color:#656761;cursor:pointer;line-height:32px;list-style:none}
 #lab-export-dialog .re-report summary::-webkit-details-marker{display:none}
