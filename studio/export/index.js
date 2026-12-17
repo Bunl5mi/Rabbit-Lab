@@ -33,15 +33,40 @@ export function openExport({paper,template,data,toast}){
  const body=el('div','re-body');
  const label=el('div','re-label','导出范围');
  const modes=el('div','re-modes');
- let full=false,busy=false,url='',result=null,closed=false,controller=null;
+ let full=false,busy=false,url='',result=null,closed=false,controller=null,multiplier=3;
  const logs=[];
  const current=button('当前画面',()=>choose(false));
  const long=button('完整长图',()=>choose(true));
  modes.append(current,long);
  const description=el('p','re-desc');
+ const qualityLabel=el('div','re-label re-quality-label','清晰度');
+ const quality=el('div','re-quality');
+ quality.setAttribute('role','group');quality.setAttribute('aria-label','图片清晰度');
+ const qualityButtons=[];
  const info=el('div','re-info');
- info.append(el('span','','清晰度'),el('strong','','1× · 原生坐标测试'));
- const note=el('p','re-note','在本机生成，不上传作品。本轮优先验证素材位置、图片构图及排版还原。');
+ const resolution=el('strong');
+ info.append(el('span','','输出尺寸'),resolution);
+ const note=el('p','re-note','PNG 无损格式 · 本机生成，不上传作品。较长的作品建议使用较低倍率。');
+ function updateResolution(){
+  const page=paper.firstElementChild;
+  const fixed=!!page?.querySelector('[data-page-scroll]');
+  const w=template.width*multiplier;
+  const h=page?Math.ceil(page.offsetHeight)*multiplier:0;
+  resolution.textContent=full&&fixed?w+' px 宽 · 自动长图':w+' × '+h+' px';
+  for(const item of qualityButtons)item.button.setAttribute('aria-pressed',String(item.value===multiplier));
+ }
+ function changeQuality(value){
+  if(busy||value===multiplier)return;
+  multiplier=value;clearResult();status.textContent='';details.hidden=true;
+  generate.textContent='生成高清图片';updateResolution();
+ }
+ for(const [value,label] of [[1,'原生'],[2,'高清'],[3,'超清']]){
+  const b=button('',()=>changeQuality(value));
+  const strong=el('strong','',value+'×');
+  const small=el('span','',label);b.append(strong,small);
+  b.setAttribute('aria-label',value+'倍'+label);
+  qualityButtons.push({button:b,value});quality.append(b);
+ }
  const generate=button('生成高清图片',run,'re-primary');
  const status=el('div','re-status');status.setAttribute('role','status');
  const preview=el('div','re-preview');preview.hidden=true;
@@ -69,7 +94,7 @@ export function openExport({paper,template,data,toast}){
   else status.textContent='请长按报告文字复制';
  },'re-copy');
  details.append(summary,report,copy);
- body.append(label,modes,description,info,note,generate,status,preview,details);
+ body.append(label,modes,description,qualityLabel,quality,info,note,generate,status,preview,details);
  box.append(header,body);dialog.append(box);document.body.append(dialog);
  function clearResult(){
   if(url)URL.revokeObjectURL(url);url='';result=null;image.removeAttribute('src');preview.hidden=true;
@@ -79,6 +104,7 @@ export function openExport({paper,template,data,toast}){
   if(value!==full){clearResult();status.textContent='';details.hidden=true;}
   full=value;
   current.setAttribute('aria-pressed',String(!full));long.setAttribute('aria-pressed',String(full));
+  updateResolution();generate.textContent='生成高清图片';
   description.textContent=full?'展开全部正文、图片和评论，生成完整长图。':'保留当前画布高度及内部滚动位置，不包含工作室界面。';
  }
  function log(text){logs.push(String(text));report.textContent=logs.join('\n');}
@@ -90,11 +116,12 @@ export function openExport({paper,template,data,toast}){
   if(busy||closed)return;
   busy=true;clearResult();logs.length=0;report.textContent='';details.hidden=false;details.open=false;
   generate.disabled=true;current.disabled=true;long.disabled=true;
+  for(const item of qualityButtons)item.button.disabled=true;
   controller=new AbortController();
   log('Rabbit Studio · 本地导出检测');log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
   const progress=text=>{if(!closed)status.textContent=text;};
   try{
-   const output=await capture({paper,template,data,full,log,progress,signal:controller.signal});
+   const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier});
    if(closed)return;
    result=output;url=URL.createObjectURL(output.blob);image.src=url;preview.hidden=false;
    size.textContent=output.width+' × '+output.height+' px · '+(output.blob.size/1048576).toFixed(2)+' MB';
@@ -105,6 +132,7 @@ export function openExport({paper,template,data,toast}){
    log('× 导出失败：'+(error.message||'未知错误'));progress(error.message||'生成失败');details.open=true;generate.textContent='重新尝试';
   }finally{
    busy=false;generate.disabled=false;current.disabled=false;long.disabled=false;
+   for(const item of qualityButtons)item.button.disabled=false;
   }
  }
  dialog.addEventListener('cancel',e=>{e.preventDefault();dispose();});

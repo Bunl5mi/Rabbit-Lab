@@ -16,6 +16,13 @@
 #lab-export-dialog .re-modes button{height:38px;font-size:13px;color:#7a7c75}
 #lab-export-dialog .re-modes button[aria-pressed=true]{background:#fff;color:#222;font-weight:550;box-shadow:0 1px 3px #00000008}
 #lab-export-dialog .re-desc,#lab-export-dialog .re-note{margin:10px 0;font-size:11px;color:#898b84;line-height:1.7}
+#lab-export-dialog .re-quality-label{margin-top:18px}
+#lab-export-dialog .re-quality{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:#f1f1ee;margin-bottom:14px}
+#lab-export-dialog .re-quality button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 5px;color:#858780;font-size:12px;transition:background .15s,color .15s}
+#lab-export-dialog .re-quality button strong{font-weight:500;font-size:15px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+#lab-export-dialog .re-quality button span{font-size:11px;font-weight:400}
+#lab-export-dialog .re-quality button[aria-pressed=true]{background:#fff;color:#222;box-shadow:0 1px 3px #00000008}
+#lab-export-dialog .re-quality button[aria-pressed=true] strong{font-weight:600}
 #lab-export-dialog .re-info{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-block:1px solid #eeefec;font-size:13px}
 #lab-export-dialog .re-info strong{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 #lab-export-dialog .re-note{margin-bottom:16px}

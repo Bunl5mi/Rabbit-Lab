@@ -200,24 +200,37 @@ async function runDiagnostics(log,signal){
 }
 async function renderPNG(holder,css,width,height,scale,log,signal){
  const w=width*scale,h=height*scale;
- if(w*h>12500000||h>14500||w>8192)throw new Error('图片过长，超过本次实验的安全尺寸，请尝试当前画面');
+ if(w*h>12500000||h>14500||w>8192){
+  const suggestion=[3,2,1].find(n=>width*n*height*n<=12500000&&height*n<=14500&&width*n<=8192);
+  throw new Error(suggestion?'当前图片过长，请选择 '+suggestion+'× 或更低倍率':'图片过长，请尝试固定高度并导出当前画面');
+ }
+ log('逻辑画布：'+width+' × '+height);
+ log('高清画布：'+w+' × '+h);
+ log('预计像素：'+(w*h/10000).toFixed(1)+' 万');
  const svg=document.createElementNS(NS,'svg');
  svg.setAttribute('width',String(w));svg.setAttribute('height',String(h));
 
  svg.style.cssText='display:block!important;width:'+w+'px!important;height:'+h+'px!important;overflow:hidden;visibility:visible;opacity:1;';
  const foreign=document.createElementNS(NS,'foreignObject');
- foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(width));foreign.setAttribute('height',String(height));
+ foreign.setAttribute('x','0');foreign.setAttribute('y','0');foreign.setAttribute('width',String(w));foreign.setAttribute('height',String(h));
+ foreign.style.cssText='display:block;overflow:hidden;visibility:visible;opacity:1;';
  const shell=document.createElementNS(XHTML,'div');
- shell.style.cssText='display:block;width:'+width+'px;height:'+height+'px;margin:0;padding:0;overflow:hidden;position:relative;visibility:visible;box-sizing:border-box;';
+ shell.style.cssText='display:block;width:'+w+'px;height:'+h+'px;margin:0;padding:0;overflow:hidden;position:relative;visibility:visible;box-sizing:border-box;-webkit-text-size-adjust:100%;text-size-adjust:100%;';
  const style=document.createElementNS(XHTML,'style');
  style.textContent=css+'\n.lab-export-root,.lab-export-root *{animation:none!important;transition:none!important;caret-color:transparent!important} .lab-export-root [hidden]{display:none!important} .lab-export-root button{outline:none!important} .lab-export-root{visibility:visible!important;transform:none!important}';
  const copy=holder.cloneNode(true);
  copy.style.visibility='visible';copy.style.opacity='1';
  copy.style.position='relative';copy.style.left='0';copy.style.top='0';
  copy.style.width=width+'px';copy.style.height='auto';
+ copy.style.margin='0';copy.style.padding='0';
  const page=copy.firstElementChild;
- if(page){page.style.visibility='visible';page.style.opacity='1';}
- shell.append(style,copy);foreign.append(shell);svg.append(foreign);
+ if(page){page.style.visibility='visible';page.style.opacity='1';page.style.width=width+'px';}
+ const magnifier=document.createElementNS(XHTML,'div');
+ magnifier.style.cssText='display:block;position:relative;left:0;top:0;width:'+width+'px;height:'+height+'px;margin:0;padding:0;overflow:hidden;box-sizing:border-box;visibility:visible;opacity:1;';
+ if(scale>1)magnifier.style.setProperty('zoom',String(scale));
+ magnifier.append(copy);
+ shell.append(style,magnifier);foreign.append(shell);svg.append(foreign);
+ log('渲染方式：'+(scale===1?'原生 1× 坐标':'HTML zoom '+scale+'×，无 SVG viewBox'));
  const xml=new XMLSerializer().serializeToString(svg);
  if(xml.length>24000000)throw new Error('嵌入资源过大，请减少图片数量后测试');
  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
@@ -231,6 +244,9 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
  try{
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('手机无法创建图片画布');
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  if(image.naturalWidth!==w||image.naturalHeight!==h){
+   log('! SVG 解码尺寸与目标画布不同');
+  }else log('✓ SVG 与输出画布尺寸一致');
   let result=null;
   try{
    for(const wait of [0,300,700]){
@@ -253,7 +269,10 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
   const cornerPoints=[[3,3],[w-4,3],[3,h-4],[w-4,h-4]];
   const corners=cornerPoints.map(([x,y])=>ctx.getImageData(x,y,1,1).data[3]);
   log('四角透明度：'+corners.join(' / '));
-  if(coverage<.92)log('! 检测到大面积透明区域，可能存在渲染尺寸或坐标异常');
+  if(coverage<.92){
+   log('! 检测到大面积透明区域，可能存在渲染尺寸或坐标异常');
+   if(scale>1)throw new Error('浏览器未正确渲染 '+scale+'× 画面，请尝试更低倍率');
+  }
   if(result.blank)throw new Error(result.opaque?'检测到纯色空白图片，已停止保存':'检测到全透明图片，已停止保存');
   log('✓ 通过基础空白图片检测');
   const blob=await timeout(new Promise((resolve,reject)=>{
@@ -263,14 +282,16 @@ async function renderPNG(holder,css,width,height,scale,log,signal){
   return {blob,width:w,height:h};
  }finally{canvas.width=1;canvas.height=1;}
 }
-export async function capture({paper,template,data,full,log,progress,signal}){
+export async function capture({paper,template,data,full,log,progress,signal,multiplier=3}){
  const original=paper.firstElementChild;
  if(!original)throw new Error('没有找到成品');
  const width=template.width;
  const fixed=!!original.querySelector('[data-page-scroll]');
  const scroll=original.querySelector('[data-page-scroll]');
- const scale=1;
- log('导出实验：08.3 · 原生坐标');
+ const scale=[1,2,3].includes(Number(multiplier))?Number(multiplier):1;
+ log('导出实验：08.5 · HTML 独立倍率');
+ log('清晰度：'+scale+'×');
+ if(scale>1&&(!globalThis.CSS||!CSS.supports('zoom','2')))throw new Error('当前浏览器不支持高清缩放，请选择 1×');
  log('模板：'+template.name);
  log('模式：'+(full?'完整长图':'当前画面'));
  log('页面：'+(fixed?'固定高度':'适应内容'));
@@ -356,7 +377,7 @@ export async function capture({paper,template,data,full,log,progress,signal}){
   const masks=Array.from(clone.querySelectorAll('*')).filter(n=>n.style?.maskImage||n.style?.webkitMaskImage).length;
   if(masks)log('保留图片遮罩：'+masks+' 个');
   if(clone.classList.contains('dark'))log('保留深色主题与滤镜');
-  progress('正在生成原生坐标测试图片…');
+  progress('正在生成 '+scale+'× 高清 PNG…');
   return await renderPNG(holder,css,width,height,scale,log,signal);
  }finally{host.remove();}
 }
