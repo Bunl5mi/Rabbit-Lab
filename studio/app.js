@@ -5,6 +5,7 @@ import {createState} from './core/state.js';
 import {renderFields} from './ui/fields.js';
 import {icon} from './icons.js';
 import {studioTools,renderTemplatePicker} from './ui/toolbox.js';
+import {dollIcon} from './ui/doll-icons.js';
 const $=id=>document.getElementById(id);
 const studio=$('studio'),stage=$('stage'),paper=$('paper'),wrap=$('paper-wrap'),sheet=$('sheet'),content=$('sheet-content'),dock=$('dock');
 let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFrame=0,toastTimer;
@@ -36,7 +37,39 @@ function saveStatus(text){
  node.textContent=failed?text:text.includes('正在')?'保存中':text.includes('恢复')?'已恢复':text.includes('保存')?'已保存':'本机草稿';
  node.title=text;
 }
+function syncHistoryPosition(){
+ const actions=$('history-actions');
+ const top=!!panel||studio.classList.contains('rich-active')||studio.classList.contains('typing');
+ const host=$(top?'history-top':'history-bottom');
+ if(actions&&host&&actions.parentElement!==host)host.append(actions);
+}
+function syncQuickAppearance(){
+ const data=state.data;
+ const theme=$('quick-theme'),colors=$('quick-colors');
+ const hasTheme=typeof template.defaults.dark==='boolean';
+ const hasColors=template.id==='translate'&&typeof template.defaults.native==='boolean';
+ theme.hidden=!hasTheme;colors.hidden=!hasColors;
+ if(hasTheme){
+  for(const b of theme.querySelectorAll('button'))b.setAttribute('aria-pressed',String((b.dataset.dark==='true')===data.dark));
+ }
+ if(hasColors){
+  for(const b of colors.querySelectorAll('button'))b.setAttribute('aria-pressed',String((b.dataset.native==='true')===data.native));
+ }
+ $('workspace-quick').hidden=!hasTheme&&!hasColors&&!template.modes;
+}
+function quickAppearance(key,value){
+ if(!state||!template||immersive||openingExport)return;
+ if(rich.composing){toast('请先完成当前文字输入');return;}
+ if(typeof template.defaults[key]!=='boolean'||state.data[key]===value)return;
+ if(key==='native'&&template.id!=='translate')return;
+ if(rich.active)rich.finish();
+ document.activeElement?.blur();setGuide(false);
+ const refresh=panel==='appearance';
+ change(key,value,false);
+ if(refresh)drawPanel();
+}
 function syncModes(){
+ syncQuickAppearance();
  const host=$('template-modes');const modes=template?.modes;
  if(!modes){host.hidden=true;host.replaceChildren();delete host.dataset.owner;return;}
  host.hidden=false;
@@ -106,6 +139,7 @@ function markSelection(){
  });
  $('current-template').setAttribute('aria-expanded',String(panel==='templates'));
  studio.classList.toggle('sheet-open',!!panel);
+ syncHistoryPosition();
 }
 let renderedTemplate=null;
 function draw(){
@@ -214,7 +248,7 @@ function activate(item){
  dock.replaceChildren();
  for(const [key,label,symbol] of template.tools||studioTools){
   const button=document.createElement('button');button.type='button';button.dataset.panel=key;
-  button.innerHTML=icon(symbol);const caption=document.createElement('span');caption.textContent=label;button.append(caption);
+  button.innerHTML=dollIcon(symbol)||icon(symbol);const caption=document.createElement('span');caption.textContent=label;button.append(caption);
   button.setAttribute('aria-controls','sheet');button.setAttribute('aria-pressed','false');
   button.onclick=()=>{if(panel===key)closeSheet();else openPanel(key);};dock.append(button);
  }
@@ -265,7 +299,15 @@ function setPreview(value){
  if(value){revealExit();stage.scrollTop=0;stage.scrollLeft=0;}
  markSelection();requestLayout();
 }
-for(const [id,symbol] of Object.entries({undo:'undo',redo:'redo','zoom-in':'plus','zoom-out':'minus','edit-guide':'guide','preview-back':'back','preview-export':'download'}))$(id).innerHTML=icon(symbol);
+for(const [id,symbol] of Object.entries({undo:'undo',redo:'redo','zoom-in':'plus','zoom-out':'minus','edit-guide':'guide','preview-back':'back','preview-export':'download'}))$(id).innerHTML=dollIcon(symbol)||icon(symbol);
+for(const b of $('quick-theme').querySelectorAll('button')){
+ const dark=b.dataset.dark==='true';
+ b.innerHTML=dollIcon(dark?'moon':'sun');
+ b.onclick=()=>quickAppearance('dark',dark);
+}
+for(const b of $('quick-colors').querySelectorAll('button')){
+ b.onclick=()=>quickAppearance('native',b.dataset.native==='true');
+}
 function openTemplates(){
  if(immersive)return;
  if(rich.composing){
@@ -323,6 +365,7 @@ function viewport(){
  studio.classList.toggle('typing',typing);
  studio.classList.toggle('rich-keyboard',keyboard);
  studio.classList.toggle('rich-compact',compact);
+ syncHistoryPosition();
  if(vv&&!zoomed){
   studio.style.height=Math.round(vv.height)+'px';
   studio.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';
