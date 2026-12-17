@@ -568,8 +568,8 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
   await frame();await delay(100);
   await frame();await frame();
   if(typeof template.prepareExport==='function'){
-   if(template.id==='kindle')progress('正在合成硫酸纸与屏幕阴影…');
-   await template.prepareExport(clone,{full,scale,data,signal,log});
+   if(template.id==='kindle')progress('正在同步预览高清纸张…');
+   await template.prepareExport(clone,{full,scale,data,signal,log,original});
    await frame();
    log('✓ 已重新计算模板专属排版与遮罩');
   }

@@ -2,6 +2,7 @@ import {ensureFont,closestWeight} from '../../studio/core/fonts.js';
 import {kindleTextures} from './assets.js';
 import {currentTime,pageText,progressText} from './model.js';
 import {fillKindle,placeholders} from './rich.js';
+import {startKindleMaterial,stopKindleMaterial,composeKindlePaper} from './material-export.js?shared=134';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function edit(node,key,label,field=''){
  node.dataset.edit=key;if(field)node.dataset.field=field;node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',label);
@@ -58,10 +59,14 @@ export function render(root,d){
  const reflection=el('div','kd-reflection');reflection.setAttribute('aria-hidden','true');
  screen.append(reader,light,reflection);shell.append(screen);
  if(device){const logo=el('div','kd-logo','kindle');logo.setAttribute('aria-hidden','true');shell.append(logo);}
- photo.append(shell);page.append(photo);root.replaceChildren(page);
+ photo.append(shell);page.append(photo);
+ const previous=root.firstElementChild;
+ if(previous?.classList.contains('kd-page'))stopKindleMaterial(previous);
+ root.replaceChildren(page);
  refreshRich(page);
+ startKindleMaterial(page,{...d});
 }
-export async function prepareExport(page,{full,scale=1,data,signal,log}={}){
+export async function prepareExport(page,{full,scale=1,data,signal,log,original}={}){
  const body=page.querySelector('.kd-body');
  if(body){
   body.removeAttribute('contenteditable');body.classList.remove('empty','rich-size-guard');
@@ -83,6 +88,5 @@ export async function prepareExport(page,{full,scale=1,data,signal,log}={}){
  await new Promise(resolve=>requestAnimationFrame(resolve));
  const reader=page.querySelector('.kd-reader');
  if(!reader||!reader.offsetWidth||!page.offsetHeight)throw new Error('Kindle 导出副本尺寸异常，请重新打开模板后重试');
- const {composeKindlePaper}=await import('./material-export.js');
- await composeKindlePaper(page,{scale,data,signal,log});
+ await composeKindlePaper(page,{scale,data,signal,log,original});
 }
