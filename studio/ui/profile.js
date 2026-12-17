@@ -1,3 +1,4 @@
+import {cameraIcon,icon} from '../icons.js';
 import {renderFields} from './fields.js';
 import {compressLocalImage,isLocalImage} from '../core/images.js';
 import {getCharacters,saveCharacter,deleteCharacter,characterValues} from '../core/characters.js';
@@ -33,10 +34,23 @@ export function renderProfile(root,api){
   if(role){api.patch(characterValues(role));api.toast('已切换角色');}
  };
  const tools=el('div','profile-avatar-tools');
- const upload=button(hasAvatar?'更换头像':'上传头像','',()=>picker.click());
- const remove=button('移除','profile-danger',()=>api.patch({avatar:''}));remove.hidden=!hasAvatar;
+ const avatarWrap=el('div','profile-avatar-wrap');
+ const upload=button('','profile-camera',()=>picker.click());
+ upload.innerHTML=cameraIcon;
+ upload.setAttribute('aria-label',hasAvatar?'更换头像':'上传头像');
+ upload.title=hasAvatar?'更换头像':'上传头像';
+ const remove=button('','profile-avatar-remove',()=>api.patch({avatar:''}));
+ remove.innerHTML=icon('close');
+ remove.setAttribute('aria-label','移除头像');
+ remove.title='移除头像';
+ remove.hidden=!hasAvatar;
  avatar.onclick=()=>picker.click();
- tools.append(upload,remove);choose.append(select,tools);top.append(avatar,choose,picker);root.append(top);
+ avatar.setAttribute('aria-label',hasAvatar?'更换头像':'上传头像');
+ avatarWrap.append(avatar,remove);
+ tools.append(upload);
+ choose.append(select,tools);
+ top.append(avatarWrap,choose,picker);
+ root.append(top);
  const fields=el('div','profile-fields');root.append(fields);
  renderFields(fields,[{type:'text',key:'name',label:'用户名'},{type:'text',key:'handle',label:'用户 ID'},{type:'toggle',key:'verified',label:'蓝 V 认证'}],data,(key,value,merge)=>{
   api.change(key,value,merge);
@@ -72,12 +86,14 @@ export function renderProfile(root,api){
   const file=picker.files?.[0];picker.value='';if(!file)return;
   const disabled=[avatar,upload,remove,select,add,update,del];
   const old=disabled.map(b=>b.disabled);disabled.forEach(b=>b.disabled=true);
-  upload.textContent='处理中…';
+  upload.classList.add('is-loading');
+  upload.setAttribute('aria-busy','true');
+  upload.setAttribute('aria-label','正在处理头像');
   try{
    const source=await compressLocalImage(file,{maxSize:320,quality:.86,square:true});
    if(!api.current())return;
    api.patch({avatar:source});api.toast('头像已更新');
   }catch(e){if(api.current())api.toast(e.message||'图片处理失败');}
-  finally{if(api.current()){disabled.forEach((b,i)=>b.disabled=old[i]);upload.textContent=hasAvatar?'更换头像':'上传头像';}}
+  finally{if(api.current()){disabled.forEach((b,i)=>b.disabled=old[i]);upload.classList.remove('is-loading');upload.removeAttribute('aria-busy');upload.setAttribute('aria-label',hasAvatar?'更换头像':'上传头像');}}
  };
 }

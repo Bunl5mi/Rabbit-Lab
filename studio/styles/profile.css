@@ -1,13 +1,23 @@
 .profile-panel,.social-panel,.social-time{width:100%;min-width:0}
-.profile-top{display:flex;align-items:center;gap:15px;padding:12px 0 14px;border-bottom:1px solid var(--line)}
-.profile-avatar{width:62px;height:62px;flex:0 0 62px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#eeefeb;font-size:24px;font-weight:400;color:#60615d}
+.profile-top{display:flex;align-items:center;gap:14px;padding:14px 0 17px;border-bottom:1px solid var(--line);min-width:0}
+.profile-avatar-wrap{position:relative;width:54px;height:54px;flex:0 0 54px}
+.profile-avatar{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#eeefeb;font-size:22px;font-weight:450;color:#60615d}
 .profile-avatar img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.profile-choose{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
-.profile-choose select{width:100%;min-width:0;height:40px;padding:5px 9px;border:1px solid var(--line);border-radius:0;outline:none;background:#fff;font-size:16px;text-overflow:ellipsis}
+.profile-avatar-remove{position:absolute;z-index:2;right:-5px;top:-5px;width:21px;height:21px;display:grid;place-items:center;border:1px solid #fff;border-radius:50%;background:#292a27;color:#fff;box-shadow:0 1px 3px #00000012}
+.profile-avatar-remove::after{content:'';position:absolute;inset:-5px;border-radius:50%}
+.profile-avatar-remove svg{width:11px;height:11px;stroke-width:2;pointer-events:none}
+.profile-choose{min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
+.profile-choose select{display:block;width:100%;min-width:0;height:44px;padding:5px 9px;border:1px solid var(--line);border-radius:0;outline:none;background:#fff;color:#282926;font-size:16px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .profile-choose select:focus{border-color:#555}
-.profile-avatar-tools{display:flex;align-items:center;gap:18px}
-.profile-avatar-tools button{font-size:12px;min-height:34px;color:#444541;text-align:left}
-.profile-avatar-tools .profile-danger,.profile-actions .profile-danger{color:#a15f5b}
+.profile-avatar-tools{display:flex;align-items:center;justify-content:center;width:44px;height:44px}
+.profile-camera{position:relative;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:0;background:#fff;color:#3e403b;transition:background-color .15s,border-color .15s}
+.profile-camera svg{display:block;width:23px;height:23px;pointer-events:none}
+.profile-camera:active:not(:disabled){background:#efefec;border-color:#cacbc6;opacity:1}
+.profile-camera.is-loading{opacity:1}
+.profile-camera.is-loading svg{visibility:hidden}
+.profile-camera.is-loading::after{content:'';position:absolute;width:16px;height:16px;border:1.5px solid #dbdcd7;border-top-color:#333430;border-radius:50%;animation:profile-camera-spin .7s linear infinite}
+@keyframes profile-camera-spin{to{transform:rotate(360deg)}}
+.profile-actions .profile-danger{color:#a15f5b}
 .profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .profile-fields>.field:last-child{grid-column:1/-1;padding:0}
 .profile-fields .field-line{min-height:52px}
@@ -22,4 +32,4 @@
 .social-time .field:has(.switch){padding:2px 0}
 .social-time #tweet-live-time{padding:10px 12px;background:#f5f5f2;color:#62635f;font-size:12px;font-variant-numeric:tabular-nums}
 .field-target input{border-color:#777!important;background:#f6f6f3!important}
-@media(max-width:350px){.profile-top{gap:10px}.profile-avatar{width:52px;height:52px;flex-basis:52px}.profile-actions{gap:5px}.profile-actions button{font-size:11px}.social-grid{column-gap:8px}}
+@media(max-width:350px){.profile-top{gap:10px}.profile-avatar-wrap{width:46px;height:46px;flex-basis:46px}.profile-avatar{font-size:19px}.profile-choose{gap:6px;grid-template-columns:minmax(0,1fr) 42px}.profile-choose select,.profile-camera,.profile-avatar-tools{height:42px}.profile-camera,.profile-avatar-tools{width:42px}.profile-camera svg{width:21px;height:21px}.profile-actions{gap:5px}.profile-actions button{font-size:11px}.social-grid{column-gap:8px}}
