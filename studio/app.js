@@ -92,6 +92,26 @@ function drawPanel(){
   else if(config.tabs)renderTypography(content,config,template.defaults,()=>state.data,change,typeTab);
   else renderFields(content,config.fields,state.data,change,key=>openPanel(key,true));
  }
+ if(panel==='more'&&['tweet','notes'].includes(template.id)){
+  const exportButton=document.createElement('button');
+  exportButton.type='button';exportButton.className='action-row';
+  exportButton.textContent='高清导出 · 实验';
+  exportButton.insertAdjacentHTML('beforeend',icon('next'));
+  exportButton.onclick=async()=>{
+   if(exportButton.disabled)return;
+   const owner=state;
+   exportButton.disabled=true;
+   try{
+    const {openExport}=await import('./export/index.js');
+    if(owner!==state||!exportButton.isConnected)return;
+    closeSheet();
+    openExport({paper,template,data:state.data,toast});
+   }catch(error){
+    console.error(error);toast('导出模块加载失败，请刷新后重试');
+   }finally{exportButton.disabled=false;}
+  };
+  content.prepend(exportButton);
+ }
  markSelection();requestLayout();
 }
 function openPanel(key,nested=false,field=''){

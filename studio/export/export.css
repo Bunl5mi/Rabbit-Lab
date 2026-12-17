@@ -1,0 +1,35 @@
+#lab-export-dialog{box-sizing:border-box;position:fixed;inset:auto 0 0;width:min(100%,520px);max-width:none;height:auto;max-height:90vh;max-height:90dvh;margin:0 auto;padding:0;border:0;border-radius:0;background:#fff;color:#252622;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;box-shadow:0 -12px 44px #0000000a}
+#lab-export-dialog::backdrop{background:rgba(20,20,18,.24);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#lab-export-dialog *{box-sizing:border-box}
+#lab-export-dialog [hidden]{display:none!important}
+#lab-export-dialog button{appearance:none;-webkit-appearance:none;border:0;border-radius:0;font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;background:transparent}
+#lab-export-dialog button:disabled{opacity:.45;cursor:default}
+#lab-export-dialog button:active:not(:disabled){opacity:.65}
+#lab-export-dialog .re-box{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;min-height:0}
+#lab-export-dialog .re-head{flex:0 0 50px;display:grid;grid-template-columns:55px 1fr 55px;align-items:center;border-bottom:1px solid #edeeeb;text-align:center}
+#lab-export-dialog .re-head strong{font-size:15px;font-weight:600;letter-spacing:.3px}
+#lab-export-dialog .re-close{width:50px;height:48px;font-size:27px;font-weight:300;line-height:1}
+#lab-export-dialog .re-lab{font-size:10px;color:#93958e;letter-spacing:1.4px}
+#lab-export-dialog .re-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+#lab-export-dialog .re-label{font-size:13px;font-weight:500;margin-bottom:10px}
+#lab-export-dialog .re-modes{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:#f1f1ee}
+#lab-export-dialog .re-modes button{height:38px;font-size:13px;color:#7a7c75}
+#lab-export-dialog .re-modes button[aria-pressed=true]{background:#fff;color:#222;font-weight:550;box-shadow:0 1px 3px #00000008}
+#lab-export-dialog .re-desc,#lab-export-dialog .re-note{margin:10px 0;font-size:11px;color:#898b84;line-height:1.7}
+#lab-export-dialog .re-info{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-block:1px solid #eeefec;font-size:13px}
+#lab-export-dialog .re-info strong{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+#lab-export-dialog .re-note{margin-bottom:16px}
+#lab-export-dialog .re-primary{width:100%;height:46px;background:#242522;color:#fff;font-size:14px;font-weight:500;letter-spacing:.5px}
+#lab-export-dialog .re-status{font-size:12px;line-height:1.7;color:#73756e;margin-top:12px;text-align:center;overflow-wrap:anywhere}
+#lab-export-dialog .re-status:empty{display:none}
+#lab-export-dialog .re-preview{margin-top:16px;text-align:center}
+#lab-export-dialog .re-preview img{display:block;width:100%;height:auto;max-width:100%;border:1px solid #edeeea;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;pointer-events:auto}
+#lab-export-dialog .re-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#lab-export-dialog .re-actions button,#lab-export-dialog .re-copy{height:42px;border:1px solid #dedfda;font-size:13px}
+#lab-export-dialog .re-report{margin-top:16px;padding-top:14px;border-top:1px solid #edeeea}
+#lab-export-dialog .re-report summary{font-size:12px;color:#656761;cursor:pointer;line-height:32px;list-style:none}
+#lab-export-dialog .re-report summary::-webkit-details-marker{display:none}
+#lab-export-dialog .re-report summary:after{content:'＋';float:right}
+#lab-export-dialog .re-report[open] summary:after{content:'−'}
+#lab-export-dialog .re-report pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 12px;padding:13px;background:#f6f6f4;color:#555750;font-size:11px;line-height:1.8;font-family:ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+#lab-export-dialog .re-copy{width:100%}
