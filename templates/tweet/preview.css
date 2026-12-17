@@ -14,7 +14,8 @@
 .tw-subscribe{padding:7px 15px;border-radius:22px;font-size:13px;font-weight:650;background:var(--fg);color:var(--paper)}
 .lab-tweet .tw-translation,.lab-tweet .tw-rate{font-size:13px;color:var(--sub);padding:4px 0 7px;min-height:30px}
 .lab-tweet .tw-body{width:100%;min-height:30px;white-space:pre-wrap;overflow-wrap:anywhere;padding:1px 0}
-.tw-body>div,.tw-body>p{display:block;margin:0}.tw-body>div+div,.tw-body>p+p,.tw-body>div+p,.tw-body>p+div{margin-top:var(--rich-gap,.55em)}
+.tw-body>div,.tw-body>p{display:block;margin:0;line-height:inherit;min-height:1em}
+.tw-body>div:not(:first-child),.tw-body>p:not(:first-child){margin-top:var(--rich-gap,.55em)}
 #studio:not(.immersive) .tw-body.empty:not(:focus):before{content:'点击这里输入正文';color:var(--sub);font-size:14px}
 .tw-body.empty:not(:focus)>div{display:none}
 .lab-tweet .tw-meta{width:100%;padding:17px 0;font-size:14px;color:var(--sub);min-height:44px}

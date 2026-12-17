@@ -8,7 +8,7 @@
 #rich-toolbar button.active{background:#292a27;color:white}
 #rich-toolbar button svg{width:17px;height:17px}
 #rich-toolbar #rich-done{font-size:13px;flex:0 0 46px;font-weight:550}
-#rich-toolbar #rich-type{font-size:15px;flex-direction:column;gap:3px}#rich-type small{font-size:9px;color:#64655f}
+#rich-toolbar #rich-type{font-size:17px;font-weight:500;letter-spacing:-.5px;line-height:1}
 .rich-divider{width:1px;height:16px;background:#dadbd7;flex-shrink:0;margin:0 3px}
 #studio.rich-active #dock,#studio.rich-active .zoom-bar{display:none}
 #studio.rich-focus .workspace-label{display:none}
