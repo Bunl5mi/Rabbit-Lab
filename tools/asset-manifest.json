@@ -1,0 +1,26 @@
+{
+  "tweet": {
+    "navigation.jpg": "2026/09/17/pgovDC0P.jpg",
+    "subscribe.jpg": "2026/09/17/NdHwyfz7.jpg",
+    "rate-light.jpg": "2026/08/27/kSa6IGly.jpg",
+    "rate-dark.jpg": "2026/10/05/P5DoBiS0.jpg",
+    "actions-light.png": "2026/07/01/w6x9UB9d.png",
+    "actions-dark.png": "2026/07/01/u5UTX6B5.png",
+    "comments-light.png": "2026/10/05/MWLynLs1.png",
+    "comments-dark.png": "2026/10/05/ZwFX6Zdl.png",
+    "bottom-light.jpg": "2026/09/17/2qHwT7sv.jpg",
+    "bottom-dark.jpg": "2026/09/17/Fi8uWQIC.jpg"
+  },
+  "notes": {
+    "top-light.png": "2026/06/29/P6n7FTlI.png",
+    "top-dark.png": "2026/06/29/ufY4vl9x.png",
+    "bottom-light.png": "2026/06/29/wlHMdp4T.png",
+    "bottom-dark.png": "2026/06/29/P1QCUnKR.png"
+  },
+  "translate": {
+    "default-light.png": "2026/06/29/Q3S4ASbr.png",
+    "default-dark.png": "2026/06/29/4PQANYkm.png",
+    "native-light.png": "2026/10/03/c6m7d14K.png",
+    "native-dark.png": "2026/10/03/uNDFACHH.png"
+  }
+}
