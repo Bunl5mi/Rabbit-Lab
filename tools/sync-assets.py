@@ -3,6 +3,7 @@ from io import BytesIO
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from PIL import Image
 from PIL import JpegImagePlugin
+from PIL import ImageOps
 import json
 import os
 import re
@@ -17,6 +18,11 @@ GALLERY_SOURCES = {
 }
 ROOT = Path('assets')
 MAX_FILE = 12 * 1024 * 1024
+MAX_TEXTURE_SOURCE = 64 * 1024 * 1024
+MAX_TEXTURE_OUTPUT = 3 * 1024 * 1024
+TEXTURE_MAX_WIDTH = 1720
+TEXTURE_MAX_HEIGHT = 2400
+TEXTURE_REPORTS = []
 MAX_TOTAL = 120 * 1024 * 1024
 MAX_PIXELS = 40000000
 MAX_COUNT = 300
@@ -29,8 +35,10 @@ class NoRedirect(HTTPRedirectHandler):
 opener = build_opener(NoRedirect())
 
 def verify(name, data):
-    if not data or len(data) > MAX_FILE:
-        raise ValueError('文件大小异常')
+    if not data:
+        raise ValueError('图片数据为空，请检查原始素材地址')
+    if len(data) > MAX_FILE:
+        raise ValueError(f'文件大小 {len(data) / 1048576:.2f} MiB，超过 12 MiB 限制')
     expected = FORMATS[Path(name).suffix.lower()]
     with Image.open(BytesIO(data)) as image:
         if image.format != expected:
@@ -47,8 +55,145 @@ def download(source):
     gallery = GALLERY_SOURCES.get(source)
     url = gallery[1] if gallery else BASE + source
     request = Request(url, headers={'User-Agent': 'Rabbit-Lab-Asset-Importer/2.0'})
-    with opener.open(request, timeout=20) as response:
-        return response.read(MAX_FILE + 1)
+    limit = MAX_TEXTURE_SOURCE if gallery else MAX_FILE
+    with opener.open(request, timeout=60 if gallery else 20) as response:
+        declared = response.headers.get('Content-Length')
+        if declared and declared.isdigit() and int(declared) > limit:
+            raise ValueError(f'原始文件约 {int(declared) / 1048576:.2f} MiB，超过允许下载的 {limit / 1048576:.0f} MiB')
+        data = response.read(limit + 1)
+        if not data:
+            raise ValueError('服务器返回了空文件')
+        if len(data) > limit:
+            raise ValueError(f'原始文件超过允许下载的 {limit / 1048576:.0f} MiB')
+        print(f'  原始下载容量：{len(data) / 1048576:.2f} MiB')
+        return data
+
+def optimize_kindle_texture(path, source, data):
+    if source not in GALLERY_SOURCES:
+        return data
+    expected_path = GALLERY_SOURCES[source][0]
+    if path.relative_to(ROOT).as_posix() != expected_path:
+        raise ValueError('纹理来源与目标路径不匹配')
+    if not data:
+        raise ValueError('纹理原始数据为空')
+    if len(data) > MAX_TEXTURE_SOURCE:
+        raise ValueError('原始纹理超过 64 MiB')
+    with Image.open(BytesIO(data)) as probe:
+        if probe.format != 'PNG':
+            raise ValueError(f'硫酸纸必须为 PNG，实际格式为 {probe.format}')
+        original_width, original_height = probe.size
+        if original_width < 1 or original_height < 1:
+            raise ValueError('硫酸纸尺寸无效')
+        if original_width * original_height > MAX_PIXELS:
+            raise ValueError(f'硫酸纸原始尺寸 {original_width} × {original_height}，超过 4000 万像素保护限制')
+        if getattr(probe, 'n_frames', 1) != 1:
+            raise ValueError('硫酸纸不支持动态 PNG')
+        probe.verify()
+    original_size = len(data)
+    print(f'  硫酸纸原图：{original_width} × {original_height}，{original_size / 1048576:.2f} MiB')
+    with Image.open(BytesIO(data)) as original:
+        original.load()
+        has_alpha = 'A' in original.getbands() or 'transparency' in original.info
+        original_mode = original.mode
+        original_icc = original.info.get('icc_profile')
+        oriented = ImageOps.exif_transpose(original)
+        try:
+            width, height = oriented.size
+            if original_size <= MAX_TEXTURE_OUTPUT and width <= TEXTURE_MAX_WIDTH and height <= TEXTURE_MAX_HEIGHT and (width, height) == (original_width, original_height) and original.getexif().get(274, 1) == 1:
+                output_data = data
+                final_width, final_height = width, height
+                action = '直接保留原图'
+            else:
+                mode = 'RGBA' if has_alpha else ('L' if oriented.mode == 'L' else 'RGB')
+                if oriented.mode in ('I', 'I;16', 'I;16B', 'I;16L', 'F'):
+                    raise ValueError('检测到高位深纹理，请保留原图并单独处理，避免颜色损失')
+                working = oriented.convert(mode)
+                try:
+                    ratio = min(1.0, TEXTURE_MAX_WIDTH / width, TEXTURE_MAX_HEIGHT / height)
+                    resampling = getattr(Image, 'Resampling', Image).LANCZOS
+                    output_data = None
+                    final_width, final_height = width, height
+                    for attempt in range(12):
+                        target_width = max(1, round(width * ratio))
+                        target_height = max(1, round(height * ratio))
+                        if (target_width, target_height) == working.size:
+                            candidate = working.copy()
+                        else:
+                            candidate = working.resize((target_width, target_height), resample=resampling, reducing_gap=3.0)
+                        try:
+                            buffer = BytesIO()
+                            options = {'format': 'PNG', 'compress_level': 9, 'optimize': True}
+                            if original_icc and len(original_icc) <= 512 * 1024:
+                                options['icc_profile'] = original_icc
+                            candidate.save(buffer, **options)
+                            candidate_data = buffer.getvalue()
+                        finally:
+                            candidate.close()
+                        print(f'  优化尝试 {attempt + 1}：{target_width} × {target_height}，{len(candidate_data) / 1048576:.2f} MiB')
+                        if len(candidate_data) <= MAX_TEXTURE_OUTPUT:
+                            output_data = candidate_data
+                            final_width, final_height = target_width, target_height
+                            break
+                        next_ratio = ratio * min(0.90, max(0.65, (MAX_TEXTURE_OUTPUT / len(candidate_data)) ** 0.5 * 0.96))
+                        if next_ratio >= ratio:
+                            break
+                        ratio = next_ratio
+                    if not output_data:
+                        raise ValueError('硫酸纸在限定次数内未能优化至 3 MiB')
+                    action = '高质量等比缩放' if (final_width, final_height) != (width, height) else 'PNG 无损重编码'
+                finally:
+                    working.close()
+        finally:
+            if oriented is not original:
+                oriented.close()
+    verified_width, verified_height = verify(path.name, output_data)
+    if (verified_width, verified_height) != (final_width, final_height):
+        raise ValueError('纹理优化后的实际尺寸与目标尺寸不一致')
+    with Image.open(BytesIO(output_data)) as checked:
+        output_alpha = 'A' in checked.getbands() or 'transparency' in checked.info
+        if has_alpha and not output_alpha:
+            raise ValueError('纹理优化后透明通道丢失')
+    TEXTURE_REPORTS.append({
+        'path': path.as_posix(),
+        'original_width': original_width,
+        'original_height': original_height,
+        'original_size': original_size,
+        'original_mode': original_mode,
+        'width': final_width,
+        'height': final_height,
+        'size': len(output_data),
+        'alpha': has_alpha,
+        'action': action
+    })
+    print(f'  ✓ Kindle 纹理完成：{final_width} × {final_height}，{len(output_data) / 1048576:.2f} MiB')
+    return output_data
+
+
+def write_texture_optimization_report(report):
+    if not TEXTURE_REPORTS:
+        return
+    report.write('\n## Bunny Doll · Kindle 纹理优化报告\n\n')
+    report.write('| 素材 | 原图尺寸 | 原图容量 | 工作室尺寸 | 工作室容量 | 处理方式 |\n')
+    report.write('|---|---|---|---|---|---|\n')
+    for item in TEXTURE_REPORTS:
+        path = item['path']
+        old_dimensions = str(item['original_width']) + ' × ' + str(item['original_height'])
+        dimensions = str(item['width']) + ' × ' + str(item['height'])
+        original_mb = item['original_size'] / 1048576
+        output_mb = item['size'] / 1048576
+        action = item['action']
+        report.write(f'| {path} | {old_dimensions} | {original_mb:.2f} MiB | {dimensions} | {output_mb:.2f} MiB | {action} |\n')
+    report.write('\n### 手机内存与透明度检查\n\n')
+    for item in TEXTURE_REPORTS:
+        path = item['path']
+        old_memory = item['original_width'] * item['original_height'] * 4 / 1048576
+        memory = item['width'] * item['height'] * 4 / 1048576
+        alpha = '有，已保留' if item['alpha'] else '无'
+        density = item['width'] / 430
+        report.write(f'- {path}：估算 RGBA 解码内存 {old_memory:.2f} → {memory:.2f} MiB，透明度：{alpha}，宽度倍率 {density:.2f}×。\n')
+    report.write('\n原始 Gallery 母版未修改。工作室仅生成适合手机预览与高清导出的纹理副本。\n')
+    report.write('\n尺寸缩小可能减少极细微颗粒，实际效果以 Kindle 成品对照为准。\n')
+
 
 def no_duplicates(pairs):
     result = {}
@@ -173,7 +318,7 @@ def write_density_report(report, results):
                 mode = image.mode
             decoded = width * height * 4 / 1048576
             report.write(f'- {label}：{width} × {height} px，颜色模式 {mode}，透明通道或透明色：{"有" if alpha else "无"}，估算 RGBA 解码内存 {decoded:.2f} MB。\n')
-        report.write('\n两张纹理均保留源文件，不进行重新编码、锐化或尺寸压缩。\n')
+        report.write('\n原始 Gallery 文件保持不变，工作室纹理按手机高清导出要求进行必要的尺寸与 PNG 容量优化。\n')
     weread = [row for row in rows if row[0].startswith('weread/')]
     if weread:
         enough = sum(row[7] >= 3 for row in weread)
@@ -212,6 +357,8 @@ def main():
                     for attempt in range(3):
                         try:
                             data = download(source)
+                            if source in GALLERY_SOURCES:
+                                data = optimize_kindle_texture(path, source, data)
                             width, height = verify(path.name, data)
                             break
                         except Exception:
@@ -247,6 +394,7 @@ def main():
         report.write(f'\n验证成功：{len(results)} 张，新增：{len(prepared)} 张。\n')
         report.write(f'\n本次新增容量：{total / 1048576:.2f} MB。\n')
         write_density_report(report, results)
+        write_texture_optimization_report(report)
     print(f'全部验证完成，新增 {len(prepared)} 张素材。')
 
 if __name__ == '__main__':
