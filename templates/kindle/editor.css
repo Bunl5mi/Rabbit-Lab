@@ -1,0 +1,57 @@
+#paper .kd-body[contenteditable=true]{cursor:text;position:relative;outline:none;touch-action:auto;caret-color:currentColor;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;pointer-events:auto;min-height:calc(var(--kd-size) * var(--kd-line))}
+#paper .kd-body[contenteditable=true] *{user-select:text;-webkit-user-select:text;touch-action:auto;-webkit-touch-callout:default}
+#paper .kd-body[contenteditable=true]:focus{outline:none}
+#paper .kd-body[contenteditable=true]:empty{font-size:16px}
+@media(pointer:coarse){#paper .kd-body[contenteditable=true]{font-size:20px}}
+#studio:not(.immersive) .kd-body.empty:not(:focus):before{content:'点击输入 Kindle 正文';position:absolute;top:0;left:0;right:0;display:block;text-align:center;font-family:var(--kd-font);font-size:12px;line-height:1.7;opacity:.46;pointer-events:none;text-indent:0}
+#studio:not(.immersive) .kd-rich>[data-kd-placeholder].kd-blank:not(.kd-current):before{content:attr(data-kd-placeholder);position:absolute;left:0;right:0;top:0;display:block;opacity:.37;color:inherit;pointer-events:none;text-indent:inherit;text-align:inherit;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studio.immersive .kd-body>.kd-blank{display:none!important}
+#studio.immersive .kd-body{outline:none!important;cursor:default!important}
+#rich-slot .kd-rich>div,#rich-slot .kd-rich>p{position:relative;min-height:1.5em;white-space:pre-wrap;overflow-wrap:anywhere}
+#rich-slot .kd-rich span[style*='background-color']{padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#rich-extension.kd-extension{width:100%;min-width:0;flex:0 0 auto;background:#fff;padding:1px 10px 0;color:var(--ink)}
+.kd-local-tabs,.kd-local-panel{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kd-local-tabs::-webkit-scrollbar,.kd-local-panel::-webkit-scrollbar{display:none}
+.kd-local-tabs button,.kd-local-panel button{position:relative;display:grid;place-items:center;min-height:39px;min-width:43px;flex:1 0 auto;padding:0 6px;white-space:nowrap;color:#615861;font-size:12px;font-weight:400;touch-action:manipulation}
+.kd-local-tabs button[aria-pressed=true]{color:var(--accent);font-weight:550}
+.kd-local-tabs button[aria-pressed=true]:after{content:'';position:absolute;left:50%;bottom:2px;width:3px;height:3px;border-radius:50%;transform:translateX(-50%);background:var(--dot)}
+.kd-local-panel{min-height:45px;padding:2px 3px 4px;gap:6px}
+.kd-local-panel select{flex:1 0 auto;max-width:130px;min-width:70px;height:38px;border:0;border-radius:5px;background:var(--soft);padding:0 5px;font-size:16px;color:var(--ink)}
+.kd-local-panel input[type=color]{appearance:none;-webkit-appearance:none;flex:0 0 35px;width:35px;height:35px;border:0;background:none;padding:3px}
+.kd-local-panel input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.kd-local-panel input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.kd-local-panel .kd-marker:after{content:'';position:absolute;height:4px;bottom:3px;left:18%;right:18%;background:var(--kd-marker)}
+.kd-editor{padding:4px 0 14px;min-width:0}
+.kd-group{padding:11px 0 8px}
+.kd-group>.field-title{margin-bottom:7px}
+.kd-choices,.kd-swatches,.kd-textures,.kd-layouts{display:flex;align-items:stretch;gap:8px;width:100%;min-width:0}
+.kd-choice,.kd-swatch,.kd-texture-choice,.kd-layout-item{position:relative;min-width:0;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:3px 0 9px;color:var(--muted);font-size:12px;letter-spacing:.3px}
+.kd-choice[aria-pressed=true],.kd-texture-choice[aria-pressed=true]{color:var(--accent);font-weight:550}
+.kd-choice[aria-pressed=true]:after,.kd-swatch[aria-pressed=true]:after,.kd-texture-choice[aria-pressed=true]:after{content:'';position:absolute;width:4px;height:4px;bottom:1px;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--dot)}
+.kd-swatch{min-height:52px}
+.kd-swatch:before{content:'';display:block;width:31px;height:31px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 .5px #00000008}
+.kd-texture-sample{display:grid;place-items:center;width:44px;aspect-ratio:3 / 4;overflow:hidden;border-radius:2px;color:#625f61;font-size:19px;isolation:isolate}
+.kd-texture-sample img{display:block;width:100%;height:100%;object-fit:cover;opacity:.85}
+.kd-color-row{display:grid;grid-template-columns:1fr 42px 114px;gap:11px;align-items:center;min-height:57px}
+.kd-color-row input[type=color]{width:38px;height:38px;padding:4px;border:0;appearance:none;-webkit-appearance:none;background:transparent}
+.kd-color-row input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.kd-color-row input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.kd-color-row input[type=text]{min-width:0;width:100%;height:42px;border:0;border-radius:5px;outline:none;background:var(--soft);font-size:16px;text-align:center;color:#514951;font-variant-numeric:tabular-nums}
+.kd-color-row input[type=text]:focus{background:var(--soft-active)}
+.kd-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:5px;background:var(--soft);font-size:13px;letter-spacing:.3px;color:#554e54}
+.kd-editor>.kd-button{margin-top:10px}
+.kd-button.primary{background:var(--soft-active);color:var(--accent);font-weight:500}
+.kd-button.danger{background:none;color:#a35d70}
+.kd-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.kd-layouts{gap:15px;padding:10px 0}
+.kd-layout-item{gap:10px;font-size:12px;color:var(--ink)}
+.kd-mini{width:100%;max-width:106px;aspect-ratio:3 / 4;display:flex;flex-direction:column;align-items:flex-start;padding:13% 11%;overflow:hidden;background:#deded8;color:#45443e;font-family:'Songti SC',serif;box-shadow:0 2px 8px #35263208}
+.kd-mini small{font-size:7px;min-height:9px}
+.kd-mini strong{font-size:11px;font-weight:500;line-height:1.7;white-space:nowrap}
+.kd-mini span{font-size:5px;line-height:1.6;margin-bottom:12px;white-space:nowrap}
+.kd-mini i{width:100%;height:1px;margin-top:5px;background:#a3a39b}
+.kd-mini i:last-child{width:65%}
+.kd-mini.literary{align-items:center}
+.kd-mini.essay i:last-child{width:35%;align-self:flex-end;margin-top:12px}
+.kd-layout-confirm{padding:8px 0 12px}
+@media(max-width:360px){.kd-local-tabs button{font-size:11px;min-width:40px;padding-inline:4px}.kd-layouts{gap:9px}.kd-color-row{grid-template-columns:1fr 38px 102px}.kd-local-panel button{font-size:11px}}

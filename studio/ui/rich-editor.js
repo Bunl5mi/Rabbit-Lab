@@ -104,6 +104,31 @@ export function createRichEditor(api){
  let formatTouch=null,formatRange=null,formatLock=false;
  let formatLockTimer=0;
  let activeKey='body',activePreview=null,refreshFrame=0;
+ let extensionCleanup=null;
+ const extension=()=>api.richExtension?.()||null;
+ function fillCurrent(node,data){
+  const ext=extension();
+  if(ext?.fill)ext.fill(node,data);else fillRichBody(node,data);
+ }
+ function clearExtension(){
+  if(extensionCleanup){extensionCleanup();extensionCleanup=null;}
+  const host=$('rich-extension');
+  if(host){host.replaceChildren();host.hidden=true;}
+ }
+ function attachExtension(){
+  clearExtension();const ext=extension();const host=$('rich-extension');
+  if(!ext?.mount||!host||!editor)return;
+  host.hidden=false;
+  extensionCleanup=ext.mount(host,{
+   editor:()=>editor,
+   data:api.data,
+   composing:()=>composing,
+   range:()=>{remember();return valid(saved)?saved.cloneRange():null;},
+   select:r=>{if(valid(r)){restoreSelection(r,false);saved=r.cloneRange();}},
+   commit:()=>{if(!editor||composing)return;modified=true;sync(false);remember();api.layout();},
+   toast:api.toast,layout:api.layout,mode:()=>mode
+  })||null;
+ }
  const bodyNodes=()=>Array.from(paper.querySelectorAll('[data-edit=body]'));
  const nodeKey=node=>node?.dataset.richKey||'body';
  function fieldConfig(key=activeKey){
@@ -231,6 +256,7 @@ export function createRichEditor(api){
   node.style.removeProperty('--rich-display-size');
   node.style.removeProperty('--rich-display-gap');
   node.style.removeProperty('--rich-edit-base');
+  if(extension()?.ownSizeGuard)return;
   if(!enabled||!window.matchMedia('(pointer:coarse)').matches)return;
   const size=parseFloat(node.style.fontSize)||parseFloat(getComputedStyle(node).fontSize)||16;
   const mobileChrome=/CriOS|Chrome\//i.test(navigator.userAgent);
@@ -245,7 +271,8 @@ export function createRichEditor(api){
  function capture(){
   if(!editor)return null;
   let normalized;
-  if(isNotes())normalized=notesContent(editor);
+  if(extension()?.capture)normalized=extension().capture(editor);
+  else if(isNotes())normalized=notesContent(editor);
   else{
    const safe=document.createElement('div');cleanTree(editor,safe);
    normalized=normalizeRichParagraphs(safe);
@@ -259,7 +286,7 @@ export function createRichEditor(api){
   editor.classList.toggle('empty',!editor.textContent.trim()&&!editor.querySelector('img[data-rn-image]'));
   if(mode!=='inline'){
    const preview=activePreview;
-   if(preview)fillRichBody(preview,isNotes()?{...value,notesFolder:api.data().notesFolder}:value);
+   if(preview)fillCurrent(preview,isNotes()?{...value,notesFolder:api.data().notesFolder}:extension()?{...api.data(),...value}:value);
   }else if(api.richFields?.())refreshGeometry();
   api.layout();
  }
@@ -270,15 +297,17 @@ export function createRichEditor(api){
  function attach(node){
   editor=node;if(!editor.isContentEditable)editor.contentEditable='true';editor.setAttribute('inputmode','text');editor.setAttribute('role','textbox');editor.setAttribute('aria-multiline','true');editor.setAttribute('aria-label',fieldConfig().label||'正文编辑');editor.spellcheck=false;
   editor.addEventListener('compositionstart',onStart);editor.addEventListener('compositionend',onEnd);editor.addEventListener('input',onInput);editor.addEventListener('paste',onPaste);editor.addEventListener('drop',onDrop);
+  attachExtension();
  }
  function detach(){
+  clearExtension();
   if(!editor)return;editor.removeEventListener('compositionstart',onStart);editor.removeEventListener('compositionend',onEnd);editor.removeEventListener('input',onInput);editor.removeEventListener('paste',onPaste);editor.removeEventListener('drop',onDrop);
   releaseFormatLock();
   editor.removeAttribute('contenteditable');editor.removeAttribute('inputmode');editor=null;saved=null;composing=false;modified=false;
  }
  function onStart(){releaseFormatLock();composing=true;}
  function onEnd(){composing=false;modified=true;sync(true);remember();}
- function onInput(e){modified=true;if(composing||e.isComposing)return;sync(!String(e.inputType||'').startsWith('format'));remember();}
+ function onInput(e){modified=true;if(composing||e.isComposing)return;extension()?.afterInput?.(editor,e);sync(!String(e.inputType||'').startsWith('format'));remember();}
  function onDrop(e){e.preventDefault();api.toast('请使用粘贴输入正文');}
  function onPaste(e){
   e.preventDefault();if(composing)return;const text=e.clipboardData?.getData('text/plain');if(!text)return;
@@ -333,7 +362,7 @@ export function createRichEditor(api){
    for(const node of bodyNodes()){
     node.removeAttribute('contenteditable');node.removeAttribute('inputmode');protectBodySize(node,false);
    }
-   const node=document.createElement('div');fillRichBody(node,bodyData(key));slot.replaceChildren(node);attach(node);
+   const node=document.createElement('div');fillCurrent(node,bodyData(key));slot.replaceChildren(node);attach(node);
   }
   updateMode();
   if(next==='inline'){

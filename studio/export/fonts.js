@@ -264,11 +264,23 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
  const numberFont={label:'微信读书数字字体',family:"'Weread Number'"};
  const bookFont={label:'微信读书原版宋体 Noto Serif SC',family:"'Noto Serif SC'"};
  const plans=[];
- if(!system)plans.push({font:pageFont,kind:'page'});
+ const kindlePage=root.matches?.('.kd-page')?root:root.querySelector?.('.kd-page');
+ if(kindlePage){
+  if(key==='kindleSerif'||key==='kindleZhen'){
+   ensureFont('kindleSerif');ensureFont('kindleZhen');
+  }
+  const hasUI=Array.from(kindlePage.querySelectorAll('.kd-header,.kd-footer')).some(node=>!node.hidden&&node.textContent.trim());
+  if(hasUI&&key!=='pingfang')plans.push({font:getFont('pingfang'),kind:'kindleUI'});
+  if(kindlePage.querySelector('.kd-logo')&&key!=='wenyuan'){
+   ensureFont('wenyuan');plans.push({font:getFont('wenyuan'),kind:'kindleLogo'});
+  }
+ }
+ if(!system&&(!kindlePage||kindlePage.querySelector('.kd-body')?.textContent.trim()||key==='pingfang'||key==='wenyuan'))plans.push({font:pageFont,kind:'page'});
  if(hasWereadNumbers)plans.push({font:numberFont,kind:'number'});
  if(hasWereadBook)plans.push({font:bookFont,kind:'book'});
  log('--- 导出字体准备 ---');
  log('页面字体：'+pageFont.label);
+ if(kindlePage)log('Kindle：正文、时间页脚与机身标志独立匹配字体');
  if(wereadPage){
   log('书名与作者：'+(hasWereadBook?'Noto Serif SC · 700':wereadPage.classList.contains('wr-original-book')?'无书名或作者文字':'跟随页面字体'));
   log('数字字体：'+(hasWereadNumbers?'Weread Number':'跟随页面字体'));
@@ -306,6 +318,7 @@ export async function prepareExportFonts({root,key,log,progress,signal}){
  for(const plan of plans){
   const relevant=matchingRules(plan);
   let collected=collectText(root,plan.font,relevant);
+  if(kindlePage&&plan.kind==='page'&&kindlePage.querySelector('.kd-body')?.textContent.trim()&&!collected.length)throw new Error('未识别到 Kindle 正文字体：'+plan.font.label+'，请检查字体加载或改用系统宋体');
   if(plan.kind==='number'){
    collected=collected.map(group=>({...group,letters:new Set([...group.letters].filter(c=>/[0-9.]/.test(c)))})).filter(group=>group.letters.size>0);
   }

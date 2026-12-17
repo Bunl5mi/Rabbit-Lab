@@ -96,6 +96,7 @@ const rich=createRichEditor({
  data:()=>state.data,immersive:()=>immersive,closeSheet,openPanel,draw,toast,viewport,layout:requestLayout,
  save:(body,html,merge,textKey,htmlKey)=>{state.setBody(body,html,merge,textKey,htmlKey);$('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;},
  richFields:()=>template?.richFields||null,
+ richExtension:()=>template?.richExtension||null,
  refreshRich:()=>{if(typeof template?.refreshRich==='function')template.refreshRich(paper.firstElementChild);},
  openRichType:key=>{
   const fields=template?.richFields;

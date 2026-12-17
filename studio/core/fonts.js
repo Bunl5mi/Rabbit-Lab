@@ -15,6 +15,11 @@ export const fonts={
 };
 const loaded=new Set();
 export const fontOptions=Object.entries(fonts).map(([key,item])=>[key,item.label]);
+Object.assign(fonts,{
+ kindleSerif:{label:'Kindle 默认宋体',family:`'Noto Serif CJK','Source Han Serif SC','思源宋体','Songti SC',serif`,weights:[300,400,500,600,700,800],source:'2/main'},
+ kindleKai:{label:'方正楷体',family:`'Rabbit FZ KaiTi','Kaiti SC',serif`,weights:[400]},
+ kindleZhen:{label:'霞鹜臻楷',family:`'LXGW ZhenKai GB','LXGW ZhenKai','Kaiti SC',serif`,weights:[400],source:'285/main'}
+});
 export function getFont(key){return Object.hasOwn(fonts,key)?fonts[key]:fonts.system;}
 export function ensureFont(key){
  const font=getFont(key);
