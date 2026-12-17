@@ -1,0 +1,43 @@
+.lab-comments-panel,.lab-comment-editor{display:flex;flex-direction:column;gap:10px;padding:7px 0 12px;min-width:0}
+.lab-comments-panel .field,.lab-comment-editor .field{padding:6px 0;gap:5px}
+.lab-comment-btn{min-height:43px;border:1px solid var(--line);background:white;color:#383936;padding:8px 10px;font-size:12px}
+.lab-comment-btn.primary{background:#242522;color:#fff;border-color:#242522}
+.lab-comment-btn.danger{color:#a15f5b;border-color:#e6d6d3}
+.lab-comment-list{display:flex;flex-direction:column;min-width:0}
+.lab-comment-row{display:flex;align-items:center;gap:6px;min-width:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.lab-comment-row>.lab-comment-btn{width:36px;min-height:36px;flex:0 0 36px;font-size:16px;padding:0}
+.lab-comment-summary{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left}
+.lab-comment-summary-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.lab-comment-summary-text strong,.lab-comment-summary-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-comment-summary-text strong{font-size:13px;font-weight:550}
+.lab-comment-summary-text small{font-size:11px;color:#888}
+.lab-comment-thumb,.lab-tw-comment-avatar{display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#e8e9e5;color:#61635f;flex:0 0 40px;width:40px;height:40px;font-size:15px}
+.lab-comment-thumb img,.lab-tw-comment-avatar img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.lab-comment-profile{display:grid;grid-template-columns:46px minmax(0,1fr) 44px;align-items:center;gap:10px;padding:5px 0 12px;border-bottom:1px solid var(--line)}
+.lab-comment-avatar-edit .lab-comment-thumb{width:46px;height:46px}
+.lab-comment-profile select{width:100%;min-width:0;height:44px;border-radius:0;border:1px solid var(--line);background:#fff;padding:0 7px;font-size:16px}
+.lab-comment-remove-avatar{align-self:flex-start;font-size:11px;color:#a15f5b;padding:3px 0}
+.lab-comment-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.lab-comment-editor .field textarea{min-height:100px;line-height:1.6}
+.lab-comment-editor .field-line,.lab-comments-panel .field-line{min-height:35px}
+.lab-tw-comments{width:100%;color:var(--fg)}
+.lab-tweet .lab-tw-comment-filter{width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--sub);font-size:13px;font-weight:550;min-height:45px;border-bottom:1px solid var(--soft)}
+.lab-tw-comment-filter span{display:flex;align-items:center;gap:3px}
+.lab-tw-comment-filter svg{width:15px;height:15px}
+.lab-tw-comment{display:flex;gap:10px;padding:13px 0 8px;outline-offset:2px}
+.lab-tw-comment+.lab-tw-comment{border-top:1px solid var(--soft)}
+.lab-tw-comment-avatar{width:42px;height:42px;flex-basis:42px}
+.lab-tweet.dark .lab-tw-comment-avatar{background:#282a2b;color:#c7c8c9}
+.lab-tw-comment-main{flex:1;min-width:0}
+.lab-tw-comment-head{display:flex;align-items:center;gap:4px;min-width:0;font-size:14px;line-height:1.35}
+.lab-tw-comment-head strong{min-width:0;max-width:48%;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-tw-comment-handle{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:13px}
+.lab-tw-comment-more{flex-shrink:0;color:var(--sub)}
+.lab-tw-comment-more svg{width:17px;height:17px}
+.lab-tw-comment-translation{margin-top:4px;color:var(--sub);font-size:12px;line-height:1.4}
+.lab-tw-comment-body{font-size:14px;line-height:1.55;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab-tw-comment-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:37px;margin-top:3px;color:var(--sub);font-size:12px}
+.lab-tw-comment-actions>span{min-width:0;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lab-tw-comment-actions svg{width:16px;height:16px}
+.lab-tweet .lab-tw-comment-empty{display:block;width:100%;text-align:center;color:var(--sub);font-size:13px;padding:20px 0}
+.immersive .lab-tw-comment-empty{display:none!important}

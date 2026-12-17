@@ -36,6 +36,16 @@ LAB 01 使用 rabbitLabDraft:v1: 加模板 id 存储平面基础字段。历史�
 - 自定义面板使用 render(root,api)，可调用 read、change、patch、refresh、open、current、toast。异步图片处理完成后须检查 current()。
 - 角色库与当前作品独立保存，删除角色不删除当前作品资料。测试阶段不使用正式版存储键。
 
+## LAB 05 · 数组、图片与评论
+
+- 模板 normalize(data) 负责恢复草稿时的结构校验及旧数据兼容。
+- 状态数组和内部对象按不可变数据处理。修改时使用 map、filter 或展开运算符生成新数组，不直接修改原数组。
+- 自定义面板 api.detail 用于定位图片和评论 ID，api.open(key,detail) 打开子面板，api.back() 返回。
+- templates/tweet/media.js：图片管理及非破坏性构图。保存压缩图片、位置和缩放参数。
+- templates/tweet/comments.js：评论编辑、排序、角色选择和预览。
+- templates/tweet/social.js：集中维护主推文与评论的互动生成算法。
+- 当前图片和评论仍保存在 LAB 本地草稿中，后续应将大图片资源迁入独立 IndexedDB 资源库。
+
 ## 发布约定
 
 测试仓库 Bunl5mi/Rabbit-Lab。正式仓库 Bunl5mi/Rabbit。测试阶段只提交 LAB 仓库。正式发布前需要验证旧草稿、旧收藏、酒馆通信及回退机制。

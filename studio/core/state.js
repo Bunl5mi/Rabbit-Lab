@@ -1,12 +1,21 @@
-export function createState(id,defaults,onStatus){
+export function createState(id,defaults,onStatus,normalize){
+ function immutable(value){
+  if(!value||typeof value!=='object'||Object.isFrozen(value))return value;
+  const copy=Array.isArray(value)?value.map(immutable):Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutable(v)]));
+  return Object.freeze(copy);
+ }
+ function matches(k,v){return Object.hasOwn(defaults,k)&&(Array.isArray(defaults[k])?Array.isArray(v):typeof v===typeof defaults[k]);}
  const key='rabbitLabDraft:v1:'+id;
- let data={...defaults},past=[],future=[],lastKey='',lastTime=0,timer=null;
+ let data=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,immutable(v)])),past=[],future=[],lastKey='',lastTime=0,timer=null;
  let blocked=false;
  try{
   const raw=localStorage.getItem(key);
   if(raw){
    const saved=JSON.parse(raw);
-   for(const k of Object.keys(defaults)){if(typeof saved?.[k]===typeof defaults[k])data[k]=saved[k];}
+   const restored={...data};
+   for(const k of Object.keys(defaults)){if(matches(k,saved?.[k]))restored[k]=saved[k];}
+   const clean=typeof normalize==='function'?normalize(restored):restored;
+   data=immutable(clean);
    onStatus('测试草稿已恢复');
   }
  }catch(e){blocked=true;onStatus('草稿读取失败 · 暂存内存');}
@@ -21,7 +30,8 @@ export function createState(id,defaults,onStatus){
   clearTimeout(timer);onStatus('正在保存…');timer=setTimeout(save,300);
  }
  function set(k,v,merge=false){
-  if(!Object.hasOwn(defaults,k)||Object.is(data[k],v))return;
+  if(!matches(k,v)||Object.is(data[k],v))return;
+  v=immutable(v);
   const now=Date.now();
   const gesture=typeof merge==='symbol';
   const group=gesture?merge:merge?k:'';
@@ -31,8 +41,8 @@ export function createState(id,defaults,onStatus){
  function patch(values){
   const changes={};
   for(const [k,v] of Object.entries(values)){
-   if(!Object.hasOwn(defaults,k)||typeof v!==typeof defaults[k]||Object.is(data[k],v))continue;
-   changes[k]=v;
+   if(!matches(k,v)||Object.is(data[k],v))continue;
+   changes[k]=immutable(v);
   }
   if(!Object.keys(changes).length)return false;
   past.push({...data});if(past.length>40)past.shift();

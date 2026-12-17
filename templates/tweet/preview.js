@@ -2,6 +2,8 @@ import {icon} from '../../studio/icons.js';
 import {fillRichBody} from '../../studio/ui/rich-editor.js';
 import {isLocalImage} from '../../studio/core/images.js';
 import {formatMeta} from './social.js';
+import {renderMedia} from './media.js';
+import {renderComments} from './comments.js';
 export function render(root,d){
  const fonts={system:'-apple-system,BlinkMacSystemFont,PingFang SC,sans-serif',serif:'Songti SC,SimSun,serif',mono:'monospace'};
  const page=document.createElement('article');
@@ -27,11 +29,17 @@ export function render(root,d){
  body.style.setProperty('--rich-gap',d.gap+'em');
  body.style.letterSpacing=d.tracking+'px';body.style.textAlign=d.align;
  fillRichBody(body,d);
+ if(d.media.length){
+  const media=document.createElement('div');
+  renderMedia(media,d);
+  q('.tw-meta').before(media);
+ }
  q('.tw-meta').textContent=formatMeta(d);
  q('.tw-meta').setAttribute('aria-label','编辑发布时间与浏览量');
  for(const [key,symbol,label] of [['reply','comment','回复'],['retweet','retweet','转发'],['like','heart','点赞'],['bookmark','bookmark','书签']]){
   const button=document.createElement('button');button.dataset.edit='metrics';button.dataset.field=key;button.setAttribute('aria-label','编辑'+label);button.innerHTML=icon(symbol);button.append(document.createTextNode(d[key]));q('.tw-actions').append(button);
  }
  const share=document.createElement('span');share.innerHTML=icon('share');q('.tw-actions').append(share);
+ renderComments(page,d);
  root.replaceChildren(page);
 }

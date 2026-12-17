@@ -9,6 +9,7 @@ export const cameraIcon=`<svg xmlns='http://www.w3.org/2000/svg' width='1em' hei
 </svg>`;
 
 const paths={
+views:'M4 20V10M9 20V4M14 20V13M19 20V7',
 menu:'M3 6h18M3 12h18M3 18h18',
 undo:'M9 5 3 11l6 6M4 11h10a7 7 0 0 1 7 7',
 redo:'m15 5 6 6-6 6M20 11H10a7 7 0 0 0-7 7',

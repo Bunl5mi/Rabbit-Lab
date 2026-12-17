@@ -21,10 +21,25 @@ export function rollMetrics(){
  return {reply:formatSocialNumber(replies),retweet:formatSocialNumber(retweets),like:formatSocialNumber(likes),bookmark:formatSocialNumber(bookmarks),views:formatSocialNumber(views)};
 }
 
+export function rollCommentMetrics(views,index=0){
+ const raw=String(views||'').trim().toLowerCase().replace(/[,，\s]/g,'');
+ const multiplier=/[万w]$/.test(raw)?10000:/k$/.test(raw)?1000:/m$/.test(raw)?1000000:1;
+ const parsed=parseFloat(raw)*multiplier;
+ const base=Number.isFinite(parsed)&&parsed>0?parsed:randomInteger(2000,50000);
+ const count=Math.max(1,Math.round(base*randomRate(.012,.18)*Math.max(.28,1-index*.13)));
+ const like=Math.max(0,Math.round(count*randomRate(.003,.08)));
+ return {views:formatSocialNumber(count),like:formatSocialNumber(like),retweet:formatSocialNumber(Math.round(like*randomRate(.01,.2))),reply:formatSocialNumber(Math.round(like*randomRate(.02,.35)))};
+}
+export function rollAllComments(comments,views){return comments.map((item,index)=>({...item,...rollCommentMetrics(views,index)}));}
+
 export function renderMetrics(root,api){
  root.className='social-panel';
  const roll=document.createElement('button');roll.type='button';roll.className='social-roll';roll.textContent='ROLL 互动数据';
- roll.onclick=()=>{api.patch(rollMetrics());api.toast('互动数据已生成 · 可撤回');};
+ roll.onclick=()=>{
+  const next=rollMetrics(),data=api.read();
+  if(data.commentsEnabled&&data.comments.length)next.comments=rollAllComments(data.comments,next.views);
+  api.patch(next);api.toast(next.comments?'主推文与评论数据已生成':'互动数据已生成 · 可撤回');
+ };
  const grid=document.createElement('div');grid.className='social-grid';
  root.append(roll,grid);
  const fields=[['reply','回复'],['retweet','转发'],['like','点赞'],['bookmark','书签'],['views','浏览量']].map(([key,label])=>({type:'text',key,label}));

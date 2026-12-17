@@ -1,16 +1,23 @@
 import {render} from './preview.js';
 import {renderProfile} from '../../studio/ui/profile.js';
 import {renderMetrics,renderTime,refreshTweetTime} from './social.js';
+import {renderMediaPanel,renderCropPanel,normalizeMedia} from './media.js';
+import {renderCommentsPanel,renderCommentPanel,normalizeComments} from './comments.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label,open)=>({key,label,type:'toggle',open});
 const range=(key,label,min,max,step)=>({key,label,type:'range',min,max,step});
 const link=(label,to)=>({label,to,type:'link'});
 export default {
  id:'tweet',name:'推文',width:430,render,tick:refreshTweetTime,
- defaults:{roleId:'',avatar:'',timeSync:false,bodyHtml:'',tracking:0,align:'left',name:'Rabbit',handle:'rabbit',body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',verified:false,translation:false,language:'英语',rate:false,time:'12:00',date:'2026/10/12',views:'32万',reply:'26',retweet:'35',like:'263',bookmark:'18',size:16,line:1.55,gap:0.55,weight:'400',font:'system',dark:false,height:560},
+ normalize(data){return {...data,media:normalizeMedia(data.media),comments:normalizeComments(data.comments)};},
+ defaults:{media:[],comments:[],commentsEnabled:false,roleId:'',avatar:'',timeSync:false,bodyHtml:'',tracking:0,align:'left',name:'Rabbit',handle:'rabbit',body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',verified:false,translation:false,language:'英语',rate:false,time:'12:00',date:'2026/10/12',views:'32万',reply:'26',retweet:'35',like:'263',bookmark:'18',size:16,line:1.55,gap:0.55,weight:'400',font:'system',dark:false,height:560},
  tools:[['components','组件','plus'],['typography','排版','type'],['appearance','外观','appearance'],['page','页面','page'],['more','更多','more']],
  panels:{
-  components:{title:'组件',fields:[toggle('verified','蓝 V 认证'),toggle('translation','显示翻译提示','translation'),toggle('rate','显示评价此翻译'),link('账号资料','account'),link('发布时间与浏览量','meta'),link('互动数据','metrics')]},
+  media:{title:'推文图片',render:renderMediaPanel,expandable:true},
+  crop:{title:'调整图片',render:renderCropPanel,expandable:true},
+  comments:{title:'评论区',render:renderCommentsPanel,expandable:true},
+  comment:{title:'编辑评论',render:renderCommentPanel,expandable:true},
+  components:{title:'组件',fields:[link('推文图片','media'),link('评论区','comments'),toggle('verified','蓝 V 认证'),toggle('translation','显示翻译提示','translation'),toggle('rate','显示评价此翻译'),link('账号资料','account'),link('发布时间与浏览量','meta'),link('互动数据','metrics')]},
   account:{title:'账号资料',render:renderProfile},
 
   translation:{title:'翻译提示',fields:[toggle('translation','显示翻译提示'),text('language','翻译源语言'),toggle('rate','显示评价此翻译')]},

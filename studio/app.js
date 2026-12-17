@@ -44,10 +44,11 @@ function draw(){
  markSelection();requestLayout();
 }
 function change(key,value,merge){state.set(key,value,merge);draw();}
-function closeSheet(){panel='';trail=[];sheet.hidden=true;sheet.classList.remove('type-open');content.replaceChildren();markSelection();requestLayout();}
+let panelDetail='';
+function closeSheet(){panel='';panelDetail='';trail=[];sheet.hidden=true;sheet.classList.remove('type-open');content.replaceChildren();markSelection();requestLayout();}
 function drawPanel(){
  if(!panel)return;
- sheet.classList.toggle('type-open',panel==='typography'&&!!template.panels[panel]?.tabs);sheet.hidden=false;content.scrollTop=0;
+ sheet.classList.toggle('type-open',!!template.panels[panel]?.expandable||(panel==='typography'&&!!template.panels[panel]?.tabs));sheet.hidden=false;content.scrollTop=0;
  $('sheet-back').innerHTML=icon(trail.length?'back':'close');
  if(panel==='templates'){
   $('sheet-title').textContent='选择模板';content.replaceChildren();
@@ -62,6 +63,7 @@ function drawPanel(){
    content.replaceChildren(host);
    const current=()=>owner===state&&host.isConnected&&content.contains(host);
    config.render(host,{
+    detail:panelDetail,
     read:()=>owner.data,
     change:(key,value,merge=false)=>{if(current())change(key,value,merge);},
     patch:(values,refresh=true)=>{
@@ -71,7 +73,8 @@ function drawPanel(){
      if(refresh){const top=content.scrollTop;drawPanel();content.scrollTop=top;}
      return changed;
     },
-    open:key=>{if(current())openPanel(key,true);},
+    open:(key,detail='')=>{if(current())openPanel(key,true,detail);},
+    back:()=>{if(current())$('sheet-back').click();},
     refresh:()=>{if(current()){const top=content.scrollTop;drawPanel();content.scrollTop=top;}},
     current,toast
    });
@@ -90,7 +93,7 @@ function openPanel(key,nested=false,field=''){
  if(rich.active)rich.finish();
  if(immersive)return;
  if(nested&&panel&&panel!==key)trail.push(panel);else if(!nested)trail=[];
- panel=key;drawPanel();
+ panel=key;panelDetail=field;drawPanel();
  const target=field?$('field-'+field):null;
  if(target){
   const row=target.closest('.field')||target;
@@ -101,7 +104,7 @@ function openPanel(key,nested=false,field=''){
   setTimeout(()=>row.classList.remove('field-target'),900);
  }
  requestAnimationFrame(()=>{
-  const selected=paper.querySelector('.selected');if(!selected)return;
+  const selected=Array.from(paper.querySelectorAll('.selected')).find(n=>panelDetail&&n.dataset.field===panelDetail)||paper.querySelector('.selected');if(!selected)return;
   const a=selected.getBoundingClientRect(),b=stage.getBoundingClientRect();
   if(a.top<b.top||a.top>b.bottom-40)stage.scrollTop+=a.top-b.top-20;
  });
@@ -110,7 +113,7 @@ function activate(item){
  if(rich.active)rich.finish(false);
  if(state)state.flush();template=item;typeTab.index=0;sheet.style.removeProperty('--type-height');
  $('save-status').textContent='本机测试草稿';
- state=createState(template.id,template.defaults,text=>$('save-status').textContent=text);
+ state=createState(template.id,template.defaults,text=>$('save-status').textContent=text,template.normalize);
  $('current-template').textContent=template.name;$('current-template').insertAdjacentHTML('beforeend',icon('down'));
  dock.replaceChildren();
  for(const [key,label,symbol] of template.tools){const button=document.createElement('button');button.dataset.panel=key;button.innerHTML=icon(symbol);button.append(document.createTextNode(label));button.onclick=()=>{if(panel===key)closeSheet();else openPanel(key);};dock.append(button);}
@@ -127,7 +130,7 @@ function setPreview(value){
 for(const [id,symbol] of Object.entries({templates:'menu',undo:'undo',redo:'redo','zoom-in':'plus','zoom-out':'minus',fit:'fit'}))$(id).innerHTML=icon(symbol);
 $('templates').onclick=$('current-template').onclick=()=>openPanel('templates');
 $('sheet-done').onclick=()=>{document.activeElement?.blur();closeSheet();};
-$('sheet-back').onclick=()=>{if(trail.length){panel=trail.pop();drawPanel();}else closeSheet();};
+$('sheet-back').onclick=()=>{if(trail.length){panel=trail.pop();panelDetail='';drawPanel();}else closeSheet();};
 $('undo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.undo();draw();drawPanel();toast('已撤回');};
 $('redo').onclick=()=>{if(rich.composing)return;if(rich.active)rich.finish(false);state.redo();draw();drawPanel();toast('已重做');};
 $('preview').onclick=()=>setPreview(true);$('exit-preview').onclick=()=>setPreview(false);
