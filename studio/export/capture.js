@@ -306,7 +306,7 @@ async function checkKindleShadows(holder,copy,scale,log,signal){
   else if(c===','&&depth===0){shadows.push(value.slice(start,i).trim());start=i+1;}
  }
  shadows.push(value.slice(start).trim());
- log('--- LAB 13.14 · Kindle 阴影方向初检 ---');
+ log('--- LAB 13.15 · Kindle 阴影方向初检 ---');
  log('原版阴影层数：'+shadows.length);
  let changed=0;
  const mirrored=shadows.map(shadow=>{
@@ -408,7 +408,7 @@ async function prepareKindleInsetLayer(holder,copy,scale,mode,log,signal){
  try{
   const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
   if(!ctx)throw new Error('无法建立透明阴影画布');
-  log('--- LAB 13.14 · 原生 CSS 独立内阴影 ---');
+  log('--- LAB 13.15 · 原生 CSS 独立内阴影 ---');
   log('阴影逻辑尺寸：'+width+' × '+height);
   log('阴影真实像素：'+w+' × '+h);
   log('高清圆角：'+radius*scale+' px');
@@ -507,7 +507,7 @@ async function prepareKindleInsetLayer(holder,copy,scale,mode,log,signal){
  }finally{canvas.width=1;canvas.height=1;}
 }
 async function inspectKindleEdges(holder,svg,ctx,scale,mode,log,signal,progress,wait,verify=false){
- log(verify?'--- LAB 13.14 · 成品方向保护 ---':'--- LAB 13.14 · Kindle 成品光影检测 ---');
+ log(verify?'--- LAB 13.15 · 成品方向保护 ---':'--- LAB 13.15 · Kindle 成品光影检测 ---');
  if(!mode||mode.outer.length!==2){log('! 原版阴影结构不符合检测条件');return;}
  const canvas=ctx.canvas,w=canvas.width,h=canvas.height;
  if(w*h>3000000){log('! 为保护手机内存，跳过大尺寸光影对照');return;}
@@ -528,6 +528,93 @@ async function inspectKindleEdges(holder,svg,ctx,scale,mode,log,signal,progress,
  log('屏幕中心：'+cx.toFixed(3)+' / '+cy.toFixed(3));
  log('实测倾斜：'+angle.toFixed(4)+'deg');
  log('成品方向：'+(mode.isolated?'实体 PNG · 独立原生 CSS 内阴影':mode.compensated?'三层垂直内阴影已补偿':'原版 CSS'));
+ function topSeam(action){
+  if(!mode.isolated||scale!==3||matrix.a<.98||Math.abs(matrix.b)>.08)return;
+  const radius=parseFloat(computed.borderTopLeftRadius);
+  if(!Number.isFinite(radius))return;
+  const mx=(cx-matrix.c*sh/2)*scale;
+  const my=(cy-matrix.d*sh/2)*scale;
+  const half=(sw/2-radius-1)*matrix.a*scale;
+  const slope=matrix.b/matrix.a;
+  const x0=Math.ceil(mx-half),x1=Math.floor(mx+half);
+  const y0=Math.floor(my-Math.abs(slope)*half)-7;
+  const y1=Math.ceil(my+Math.abs(slope)*half)+7;
+  const width=x1-x0+1,height=y1-y0+1;
+  if(width<100||height>220||x0<0||y0<0||x1>=w||y1>=h)return;
+  const image=ctx.getImageData(x0,y0,width,height);
+  const bytes=image.data;
+  const rows=[],bases=[];
+  function index(x,y){return ((y-y0)*width+x)*4;}
+  for(let x=0;x<width;x++){
+   const base=Math.floor(my+(x0+x+.5-mx)*slope);
+   bases.push(base);
+   const row=[];
+   for(let d=-5;d<=5;d++){
+    const i=index(x,base+d);
+    if(i<0||i+3>=bytes.length||bytes[i+3]!==255)return;
+    row.push((bytes[i]*299+bytes[i+1]*587+bytes[i+2]*114)/1000);
+   }
+   rows.push(row);
+  }
+  function profile(values){return Array.from({length:11},(_,k)=>median(values.map(row=>row[k])).toFixed(1)).join(' / ');}
+  if(action==='compare'){
+   if(!mode.topRows||mode.topRows.length!==rows.length)return;
+   const delta=rows.map((row,x)=>row.map((v,k)=>v-mode.topRows[x][k]));
+   const changes=delta.map(row=>Math.max(...row.map(v=>Math.abs(v)))).sort((a,b)=>a-b);
+   log('E · 关闭白色外反光后的顶部亮度：'+profile(rows));
+   log('E · 与修整前顶部亮度差：'+profile(delta));
+   log('白色外反光影响 P95：'+changes[Math.floor(changes.length*.95)].toFixed(2));
+   return;
+  }
+  mode.topRows=rows;
+  log('--- LAB 13.15 · 顶部接缝精检 ---');
+  log('物理像素位置：-5 / -4 / -3 / -2 / -1 / 0 / 1 / 2 / 3 / 4 / 5');
+  log('修整前顶部亮度：'+profile(rows));
+  const candidates=rows.map(row=>{
+   const dark=Math.min(...row.slice(1,5));
+   if(dark>60||row[9]<55||row[9]-dark<30)return null;
+   let best=null;
+   for(let k=4;k<=7;k++){
+    let next=k+1;
+    for(let j=k+2;j<=8;j++)if(row[j]<row[next])next=j;
+    const drop=row[k]-row[next];
+    if(drop<5||row[next]<28||row[next]>row[9]+4||row[k]-dark<35)continue;
+    if(!best||drop>best.drop)best={k,next,drop};
+   }
+   return best;
+  });
+  let count=0,pixels=0;
+  const after=rows.map(row=>row.slice());
+  for(let start=0;start<width;){
+   if(!candidates[start]){start++;continue;}
+   let end=start+1;
+   while(end<width&&candidates[end]&&Math.abs(candidates[end].k-candidates[end-1].k)<=1)end++;
+   if(end-start>=6){
+    for(let x=start;x<end;x++){
+     const {k,next}=candidates[x];
+     const source=index(x,bases[x]+next-5);
+     let changed=false;
+     for(let j=k;j<next&&j<=7;j++){
+      if(rows[x][j]-rows[x][next]<4)continue;
+      const dest=index(x,bases[x]+j-5);
+      bytes[dest]=bytes[source];bytes[dest+1]=bytes[source+1];bytes[dest+2]=bytes[source+2];
+      after[x][j]=rows[x][next];pixels++;changed=true;
+     }
+     if(changed)count++;
+    }
+   }
+   start=end;
+  }
+  log('顶部有效检测宽度：'+width+' 个物理像素');
+  log('异常亮线候选列：'+candidates.filter(Boolean).length);
+  if(!pixels){log('✓ 未发现连续异常亮线，保留13.14原始接缝');return;}
+  if(pixels>width*3){log('! 异常范围过大，保留13.14原始接缝');return;}
+  ctx.putImageData(image,x0,y0);
+  mode.topFixed=pixels;
+  log('✓ 已修整顶部连续亮线：'+count+' 列，共 '+pixels+' 个物理像素');
+  log('修整后顶部亮度：'+profile(after));
+  log('✓ 保留原版圆角区域及其余三边');
+ }
  const depths=[-3.5,1.5,2.5,3.5,5.5,8.5,12.5,18.5,24.5,32.5];
  const names=['上','下','左','右'];
  function point(side,d,t){
@@ -580,6 +667,10 @@ async function inspectKindleEdges(holder,svg,ctx,scale,mode,log,signal,progress,
   if(inside.some(v=>v<65)){log('! 深色纸张不适用亮度方向判定');return;}
   if(loss[0]<.22||loss[0]>.78||loss[1]>.31||loss[1]<.025||loss[0]-loss[1]<.1)throw new Error('成品上下边缘未通过方向保护');
   log('✓ 最终成品上深下浅，方向保护通过');
+  if(mode.isolated){
+   try{topSeam('repair');}
+   catch(error){log('! 顶部接缝检测未完成：'+error.message+'，保留原有高清阴影');}
+  }
   return;
  }
  log('距离边缘（逻辑 px）：'+depths.join(' / '));
@@ -611,11 +702,16 @@ async function inspectKindleEdges(holder,svg,ctx,scale,mode,log,signal,progress,
   }},
   {name:'D · 仅关闭四向渐变',apply:()=>{style.textContent=oldCSS+' .lab-export-root .kd-device .kd-screen::after{display:none!important}';}}
  ];
+ if(mode.isolated&&mode.topRows&&mode.outer.length===2){
+  variants.push({name:'E · 仅关闭白色外反光',seamOnly:true,apply:()=>{
+   copy.style.setProperty('box-shadow',mode.outer[0],'important');
+  }});
+ }
  try{
   for(let i=0;i<variants.length;i++){
    check();restore();
    const variant=variants[i];
-   progress('正在检测 Kindle 屏幕光影 '+(i+1)+' / 3…');
+   progress('正在检测 Kindle 屏幕光影 '+(i+1)+' / '+variants.length+'…');
    variant.apply();
    let source=new XMLSerializer().serializeToString(svg);
    if(source.length>10000000)throw new Error('对照图资源超过手机检测限制');
@@ -629,6 +725,11 @@ async function inspectKindleEdges(holder,svg,ctx,scale,mode,log,signal,progress,
    const summary=inspectCanvas(canvas);
    const coverage=summary.opaque/(Math.min(180,w)*Math.min(900,h));
    if(summary.blank||coverage<.98)throw new Error('对照图未完整绘制');
+   if(variant.seamOnly){
+    log('--- LAB 13.15 · 顶部外反光对照 ---');
+    topSeam('compare');
+    await frame();continue;
+   }
    const values=read();
    const delta=difference(values,original);
    const reference=delta.map(rows=>median(rows[9].map(v=>Math.abs(v))));
@@ -777,7 +878,8 @@ async function renderPNG(holder,css,width,height,scale,log,signal,edgeProgress=n
   }),20000,'PNG 编码超时');
   log('✓ PNG 已生成：'+w+' × '+h);
   if(page?.classList.contains('kd-device')){
-   log('最终保存路径：'+(kindleShadowMode?.isolated?'13.14 实体高清透明阴影':kindleShadowMode?.compensated?'13.12 兼容方向补偿':'原版 CSS 阴影'));
+   log('最终保存路径：'+(kindleShadowMode?.isolated?'13.15 实体高清透明阴影':kindleShadowMode?.compensated?'13.12 兼容方向补偿':'原版 CSS 阴影'));
+   if(kindleShadowMode?.isolated)log('顶部接缝修整像素：'+(kindleShadowMode.topFixed||0));
   }
   if(edgeProgress&&page?.classList.contains('kd-device')){
    image=null;
@@ -804,7 +906,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  log('导出实验：LAB 09 · 按需字体嵌入与高清渲染');
  log('清晰度：'+scale+'×');
  if(template.id==='kindle'){
-  log('Kindle 导出内核：LAB 13.14');
+  log('Kindle 导出内核：LAB 13.15');
   log('成品光影检测：'+(edgeTest?'开启':'关闭'));
   log('缩放方案：'+(scale===1?'原生 1×':'HTML zoom '+scale+'×'));
   log('材质方案：原版 CSS · 高清实体透明阴影与成品方向保护');
