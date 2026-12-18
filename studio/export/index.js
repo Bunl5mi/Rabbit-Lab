@@ -1,4 +1,4 @@
-import {capture} from './capture.js?v=1315';
+import {capture} from './capture.js?v=1316';
 import {createImageViewer} from './viewer.js';
 import {icon} from '../icons.js';
 
@@ -42,7 +42,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  const box=el('div','re-box');
  const header=el('div','re-head');
  const title=el('strong','','导出图片');
- if(template.id==='kindle')title.textContent='导出图片 · 13.15';
+ if(template.id==='kindle')title.textContent='导出图片 · 13.16';
  title.id='rabbit-export-title';title.tabIndex=-1;
  title.setAttribute('autofocus','');title.setAttribute('role','heading');title.setAttribute('aria-level','2');
  dialog.setAttribute('aria-labelledby',title.id);
@@ -73,6 +73,11 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  edgeBox.style.cssText='width:15px;height:15px;margin:0;accent-color:#333;flex-shrink:0;';
  edgeRow.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 0 12px;font-size:12px;line-height:1.5;color:#555;cursor:pointer;';
  edgeRow.append(edgeBox,el('span','','同时检测屏幕光影（耗时较长）'));
+ const surfaceRow=el('label');
+ const surfaceBox=el('input');surfaceBox.type='checkbox';surfaceBox.checked=false;
+ surfaceBox.style.cssText=edgeBox.style.cssText;
+ surfaceRow.style.cssText=edgeRow.style.cssText;
+ surfaceRow.append(surfaceBox,el('span','','原版屏幕整体渲染（实验）'));
  const info=el('div','re-info');
  const resolution=el('strong');
  info.setAttribute('aria-label','预计输出尺寸');info.setAttribute('aria-live','polite');
@@ -80,6 +85,8 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  function updateResolution(){
   edgeRow.hidden=!edgeAvailable||full||multiplier!==3;
   if(edgeRow.hidden)edgeBox.checked=false;
+  surfaceRow.hidden=edgeRow.hidden;
+  if(surfaceRow.hidden)surfaceBox.checked=false;
   const page=paper.firstElementChild;
   const fixed=!!page?.querySelector('[data-page-scroll]');
   const w=template.width*multiplier;
@@ -180,6 +187,8 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  details.append(summary,report,copy);
  body.append(label,modes,description,qualityLabel,quality,info,generate,progressLine,status,reopen,details);
  if(edgeAvailable)body.insertBefore(edgeRow,generate);
+ if(edgeAvailable)body.insertBefore(surfaceRow,edgeRow);
+ surfaceBox.addEventListener('change',()=>{if(!busy){clearResult();details.hidden=true;status.textContent='';generate.textContent='生成图片';}});
  edgeBox.addEventListener('change',()=>{if(!busy){clearResult();details.hidden=true;status.textContent='';generate.textContent='生成图片';}});
  box.append(ornament,header,body);dialog.append(box,preview);document.body.append(dialog);
  function clearResult(){
@@ -212,14 +221,16 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
   controller=new AbortController();
   log('Bunny Doll · 本地导出检测');
   log('工作室入口：'+(appVersion||'未识别旧版'));
-  log('导出界面模块：LAB 13.15');
+  log('导出界面模块：LAB 13.16');
   if(template.id==='kindle')log('Kindle 模板模块：'+(template.runtimeVersion||'未识别旧版'));
   log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
   const progress=text=>{if(!closed)status.textContent=text;};
   try{
    const edgeTest=!!(edgeAvailable&&!edgeRow.hidden&&edgeBox.checked);
    edgeBox.disabled=true;
-   const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier,edgeTest});
+   const surfaceTest=!!(edgeAvailable&&!surfaceRow.hidden&&surfaceBox.checked);
+   surfaceBox.disabled=true;
+   const output=await capture({paper,template,data,full,log,progress,signal:controller.signal,multiplier,edgeTest,surfaceTest});
    if(closed)return;
    result=output;url=URL.createObjectURL(output.blob);
    image.width=output.width;image.height=output.height;image.src=url;
@@ -237,6 +248,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
   }finally{
    busy=false;generate.disabled=false;current.disabled=false;long.disabled=false;
    edgeBox.disabled=false;
+   surfaceBox.disabled=false;
    progressLine.hidden=true;dialog.removeAttribute('aria-busy');
    for(const item of qualityButtons)item.button.disabled=false;
   }
