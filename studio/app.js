@@ -275,7 +275,7 @@ async function openImageExport(){
  openingExport=true;
  $('export-image').disabled=true;$('preview-export').disabled=true;
  try{
-  const {openExport}=await import('./export/index.js?v=1313');
+  const {openExport}=await import('./export/index.js?v=1314');
   if(owner!==state)return;
   if(rich.composing){toast('请先完成当前文字输入');return;}
   if(rich.active)rich.finish();
@@ -284,7 +284,7 @@ async function openImageExport(){
   if(immersive)hidePreviewTools();
   await new Promise(resolve=>requestAnimationFrame(resolve));
   if(owner!==state||rich.active||rich.composing)return;
-  openExport({paper,template,data:state.data,toast,appVersion:'13.13',onClose:()=>{
+  openExport({paper,template,data:state.data,toast,appVersion:'13.14',onClose:()=>{
    if(immersive)revealExit();
    requestAnimationFrame(()=>{
     if(owner!==state||document.getElementById('lab-export-dialog')||rich.active||panel)return;

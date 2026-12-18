@@ -1,4 +1,4 @@
-import {capture} from './capture.js?v=1313';
+import {capture} from './capture.js?v=1314';
 import {createImageViewer} from './viewer.js';
 import {icon} from '../icons.js';
 
@@ -42,7 +42,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  const box=el('div','re-box');
  const header=el('div','re-head');
  const title=el('strong','','导出图片');
- if(template.id==='kindle')title.textContent='导出图片 · 13.13';
+ if(template.id==='kindle')title.textContent='导出图片 · 13.14';
  title.id='rabbit-export-title';title.tabIndex=-1;
  title.setAttribute('autofocus','');title.setAttribute('role','heading');title.setAttribute('aria-level','2');
  dialog.setAttribute('aria-labelledby',title.id);
@@ -212,7 +212,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
   controller=new AbortController();
   log('Bunny Doll · 本地导出检测');
   log('工作室入口：'+(appVersion||'未识别旧版'));
-  log('导出界面模块：LAB 13.13');
+  log('导出界面模块：LAB 13.14');
   if(template.id==='kindle')log('Kindle 模板模块：'+(template.runtimeVersion||'未识别旧版'));
   log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
   const progress=text=>{if(!closed)status.textContent=text;};
