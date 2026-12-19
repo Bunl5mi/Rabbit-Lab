@@ -1,8 +1,10 @@
 #sheet-grip{display:none}
 #sheet.type-open{height:var(--type-height,clamp(220px,40%,310px));max-height:min(68%,max(120px,100% - 185px));flex:0 1 auto;overflow:hidden}
 #sheet.type-open #sheet-grip{display:grid;place-items:center;flex:0 0 23px;width:100%;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
-#sheet.type-open[data-panel=components]{height:var(--type-height,auto);max-height:min(62%,max(150px,100% - 180px))}
-#sheet.type-open[data-panel=components] #sheet-content{flex:0 1 auto;padding:0 20px 12px}
+#sheet.type-open[data-panel=components]{height:var(--components-height,auto);max-height:min(72%,max(150px,100% - 155px));flex:0 1 auto}
+#sheet.type-open[data-panel=components] #sheet-content{flex:1 1 auto;padding:0 20px 14px;min-height:0;overflow-y:auto}
+#sheet.type-open[data-panel=components] .atelier-toolbox{height:auto;min-height:0}
+#sheet.type-open[data-panel=components] .atelier-group:last-child{padding-bottom:7px}
 #sheet.type-open[data-panel=components] .sheet-head{height:39px}
 #sheet-grip:active:before{background:var(--accent);box-shadow:-8px 0 var(--dot),8px 0 var(--dot)}
 #sheet-grip:before{content:'';width:3.5px;height:3.5px;border-radius:50%;background:#c9bec4;box-shadow:-8px 0 #d8cfd4,8px 0 #d8cfd4}

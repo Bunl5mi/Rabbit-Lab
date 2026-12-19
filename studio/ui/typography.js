@@ -56,7 +56,13 @@ export function renderTypography(root,config,defaults,read,change,tab){
 }
 export function bindGrip(grip,sheet,studio,layout){
  let drag=null,suppress=false;
- function setHeight(px){const h=studio.clientHeight;const max=Math.max(120,Math.min(h*.68,h-185));const min=Math.min(max,156);sheet.style.setProperty('--type-height',Math.max(min,Math.min(max,px))+'px');layout();}
+ function setHeight(px){
+  const components=sheet.dataset.panel==='components';
+  const h=studio.clientHeight;
+  const max=Math.max(120,Math.min(h*(components?.72:.68),h-(components?155:185)));
+  const min=Math.min(max,156);
+  sheet.style.setProperty(components?'--components-height':'--type-height',Math.max(min,Math.min(max,px))+'px');layout();
+ }
  grip.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;suppress=false;drag={id:e.pointerId,y:e.clientY,h:sheet.offsetHeight};grip.setPointerCapture(e.pointerId);};
  grip.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const delta=drag.y-e.clientY;if(!suppress&&Math.abs(delta)<4)return;suppress=true;setHeight(drag.h+delta);};
  grip.onlostpointercapture=grip.onpointercancel=grip.onpointerup=()=>{drag=null;};

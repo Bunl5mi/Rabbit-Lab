@@ -6,7 +6,7 @@ import {initial,normalize} from './model.js';
 import {range} from './common.js';
 import {richExtension} from './rich.js';
 import {basicPanel,topPanel,coverPanel,footerPanel,blocksPanel,sourcesPanel,addBlock} from './editor.js';
-import {entriesPanel} from './entries.js';
+
 const choice=(key,label,options)=>({type:'chips',key,label,options});
 const add=type=>api=>addBlock(api,type);
 export default {
@@ -19,11 +19,11 @@ export default {
   if(index<0)return null;
   return {textKey:{list:'blocks',id:key},htmlKey:'bodyHtml',gapKey:'gap',label:'普通正文 · '+(index+1),typeTab:1};
  },
- panelGroups:{entries:'components',top:'components',basic:'components',cover:'components',blocks:'components',sources:'components',footer:'components'},
+ panelGroups:{top:'components',basic:'components',cover:'components',blocks:'components',sources:'components',footer:'components'},
  panels:{
   components:toolbox([
    ['词条设置',[
-    ['词条管理','folder','entries'],['顶栏搜索','language','top'],['文章头图','picture','cover'],['标题引言','heading','basic']
+    ['我的词条','folder','library','wiki'],['顶栏搜索','language','top'],['文章头图','picture','cover'],['标题引言','heading','basic']
    ]],
    ['文章内容',[
     ['开篇正文','write','focusBody','body'],['板块管理','menu','blocks'],['注释引用','note','sources'],['页脚修订','clock','footer']
@@ -33,7 +33,7 @@ export default {
     ['维护提示','info',add('notice')],['事实速览','page',add('facts')],['人物关系','profile',add('relations')]
    ]]
   ]),
-  entries:{title:'词条管理',render:entriesPanel,expandable:true},
+
   top:{title:'顶栏与搜索',render:topPanel},
   basic:{title:'标题、引言与顶注',render:basicPanel,expandable:true},
   cover:{title:'文章头图',render:coverPanel,expandable:true},

@@ -30,6 +30,10 @@
 - studio/ARCHITECTURE.md：详细架构及接口说明。
 - studio/core/state.js：草稿读写、不可变数组、撤回重做、批量 patch。
 - studio/core/preferences.js：独立本机工作室偏好、最近模板、画布缩放与滚动位置、排版分类及抽屉高度。
+- studio/core/library.js：IndexedDB 作品、草稿、作品目录、回收站、上次编辑前版本及旧维基词条兼容导入。
+- studio/ui/library.js：全局作品库、筛选、搜索、收藏、复制、重命名、工程备份与导入。
+- studio/styles/library.css：作品库与顶部文件夹入口样式。
+- templates/wiki/entries.js：旧维基词条读取与兼容迁移，保留原数据库。
 - studio/core/characters.js：公共角色库。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
 - studio/core/fonts.js：字体配置、按需加载、字重匹配。

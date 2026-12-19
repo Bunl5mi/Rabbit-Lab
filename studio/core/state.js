@@ -1,4 +1,4 @@
-export function createState(id,defaults,onStatus,normalize){
+export function createState(id,defaults,onStatus,normalize,storage=null){
  function immutable(value){
   if(!value||typeof value!=='object'||Object.isFrozen(value))return value;
   const copy=Array.isArray(value)?value.map(immutable):Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutable(v)]));
@@ -8,25 +8,46 @@ export function createState(id,defaults,onStatus,normalize){
  const key='rabbitLabDraft:v1:'+id;
  let data=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,immutable(v)])),past=[],future=[],lastKey='',lastTime=0,timer=null;
  let blocked=false;
- try{
-  const raw=localStorage.getItem(key);
-  if(raw){
-   const saved=JSON.parse(raw);
-   const restored={...data};
-   for(const k of Object.keys(defaults)){if(matches(k,saved?.[k]))restored[k]=saved[k];}
-   const clean=typeof normalize==='function'?normalize(restored):restored;
-   data=immutable(clean);
-   onStatus('本机草稿已恢复');
-  }
- }catch(e){blocked=true;onStatus('草稿读取失败 · 暂存内存');}
+ let dirty=false,writing=null,serial=0;
+ function restore(saved){
+  const restored={...data};
+  for(const k of Object.keys(defaults)){if(matches(k,saved?.[k]))restored[k]=saved[k];}
+  const clean=typeof normalize==='function'?normalize(restored):restored;
+  data=immutable(clean);
+ }
+ if(storage){
+  if(storage.data){restore(storage.data);onStatus('本机草稿已恢复');}
+ }else{
+  try{const raw=localStorage.getItem(key);if(raw){restore(JSON.parse(raw));onStatus('本机草稿已恢复');}}
+  catch{blocked=true;onStatus('草稿读取失败 · 暂存内存');}
+ }
  function save(){
   clearTimeout(timer);timer=null;
-  if(blocked)return;
-  try{localStorage.setItem(key,JSON.stringify(data));onStatus('本机草稿已保存');}
-  catch(e){onStatus('未能保存 · 请勿关闭');}
+  if(blocked)return Promise.resolve(false);
+  if(writing)return writing.then(ok=>ok&&dirty?save():ok);
+  if(!dirty)return Promise.resolve(true);
+  const snapshot=data,version=serial;
+  if(!storage){
+   try{localStorage.setItem(key,JSON.stringify(snapshot));dirty=false;onStatus('本机草稿已保存');return Promise.resolve(true);}
+   catch{onStatus('未能保存 · 请勿关闭');return Promise.resolve(false);}
+  }
+  writing=Promise.resolve().then(()=>storage.save(snapshot)).then(()=>{
+   if(serial===version){dirty=false;onStatus(storage.work?'作品已保存':'本机草稿已保存');}
+   return true;
+  }).catch(error=>{
+   onStatus('未能保存 · '+(error?.message||'请勿关闭'));return false;
+  }).finally(()=>{writing=null;});
+  return writing;
+ }
+ async function flush(){
+  clearTimeout(timer);timer=null;
+  if(blocked)return false;
+  while(writing||dirty){if(!await save())return false;}
+  return true;
  }
  function queue(){
   if(blocked)return;
+  serial++;dirty=true;
   clearTimeout(timer);onStatus('正在保存…');timer=setTimeout(save,300);
  }
  function set(k,v,merge=false,mergeKey=''){
@@ -72,5 +93,5 @@ export function createState(id,defaults,onStatus,normalize){
   if(!from.length)return;
   to.push({...data});data=from.pop();lastKey='';queue();
  }
- return {get data(){return data;},set,patch,setBody,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush(){if(timer!==null)save();}};
+ return {get data(){return data;},set,patch,setBody,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush,get dirty(){return dirty;}};
 }
