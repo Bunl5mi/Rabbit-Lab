@@ -108,7 +108,7 @@ export function createRichEditor(api){
  const extension=()=>api.richExtension?.()||null;
  function fillCurrent(node,data){
   const ext=extension();
-  if(ext?.fill)ext.fill(node,data);else fillRichBody(node,data);
+  if(ext?.fill)ext.fill(node,data,api.data());else fillRichBody(node,data);
  }
  function clearExtension(){
   if(extensionCleanup){extensionCleanup();extensionCleanup=null;}
@@ -123,6 +123,7 @@ export function createRichEditor(api){
    editor:()=>editor,
    data:api.data,
    composing:()=>composing,
+   addWikiSource:api.addWikiSource,
    range:()=>{remember();return valid(saved)?saved.cloneRange():null;},
    select:r=>{if(valid(r)){restoreSelection(r,false);saved=r.cloneRange();}},
    commit:()=>{if(!editor||composing)return;modified=true;sync(false);remember();api.layout();},

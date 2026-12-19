@@ -97,6 +97,12 @@ const rich=createRichEditor({
  save:(body,html,merge,textKey,htmlKey)=>{state.setBody(body,html,merge,textKey,htmlKey);$('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;},
  richFields:()=>template?.richFields||null,
  richExtension:()=>template?.richExtension||null,
+ addWikiSource:item=>{
+  if(template?.id!=='wiki'||!state||!item?.id)return false;
+  const changed=state.patch({sources:[...state.data.sources,item]});
+  if(changed){$('undo').disabled=!state.canUndo;$('redo').disabled=!state.canRedo;}
+  return changed;
+ },
  refreshRich:()=>{if(typeof template?.refreshRich==='function')template.refreshRich(paper.firstElementChild);},
  openRichType:key=>{
   const fields=template?.richFields;
