@@ -239,6 +239,8 @@ def read_manifest():
     return records
 
 DISPLAY_RULES = {
+    'wiki/top-zh.jpg': ('维基百科中文顶栏', 'width', 430),
+    'wiki/top-en.jpg': ('维基百科英文顶栏', 'width', 430),
     'kindle/paper-warm.png': ('Kindle 暖色硫酸纸', 'width', 430),
     'kindle/paper-gray.png': ('Kindle 灰色硫酸纸', 'width', 430),
     'weread/topbar.jpg': ('顶部导航栏', 'width', 430),

@@ -3,6 +3,7 @@ import {applyPageHeight} from '../../studio/ui/page.js';
 import {el,paintCover} from './common.js';
 import {fillWiki,fillSmall,summary} from './rich.js';
 import {revisionText,clamp} from './model.js';
+import {wikiTopImage} from './assets.js';
 function edit(node,panel,field='',label='编辑'){
  node.dataset.edit=panel;if(field)node.dataset.field=field;node.tabIndex=0;node.setAttribute('role','button');node.setAttribute('aria-label',label);
  node.onkeydown=e=>{if(e.target===node&&(e.key==='Enter'||e.key===' ')){e.preventDefault();node.click();}};return node;
@@ -11,7 +12,7 @@ function image(src,cls='',alt=''){const img=el('img',cls);img.src=src;img.alt=al
 function pencil(){const p=el('span','wk-pencil');p.setAttribute('aria-hidden','true');p.innerHTML=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'><path d='M3 17.2V21h3.8L18 9.8 14.2 6 3 17.2ZM21 6.8a1 1 0 0 0 0-1.5L18.7 3a1 1 0 0 0-1.5 0l-1.9 1.9 3.8 3.8L21 6.8Z'/></svg>`;return p;}
 function topbar(d){
  const top=edit(el('header','wiki-preview-topbar'),'top','language','编辑顶栏');const english=d.language==='en';
- const img=image(english?'https://s3.bmp.ovh/2026/09/28/ATrZbEMM.jpg':'https://s3.bmp.ovh/2026/09/27/PSyAHdkk.jpg','','Wikipedia');
+ const img=wikiTopImage(d.language);
  const search=edit(el('span','wiki-preview-search-placeholder',d.searchText||(english?'Search Wikipedia':'搜索维基百科')),'top','searchText','编辑搜索文字');
  top.append(img,search,el('span','wiki-preview-search-button',english?'Search':'搜索'));return top;
 }
