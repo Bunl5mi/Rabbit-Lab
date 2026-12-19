@@ -61,7 +61,7 @@ async function flushBeforeSwitch(){
  if(!ok)toast('当前内容未能保存，已暂停切换');
  return ok;
 }
-function showLibrary(filter='all'){
+function showLibrary(filter=template?.id||'all'){
  if(switching||immersive||openingExport||!state||document.querySelector('dialog[open]'))return;
  if(rich.composing){toast('请先完成当前文字输入');return;}
  if(rich.active)rich.finish();
@@ -355,7 +355,7 @@ function drawPanel(){
 }
 function openPanel(key,nested=false,field=''){
  if(immersive||switching)return;
- if(key==='library'){showLibrary(field||'all');return;}
+ if(key==='library'){showLibrary(field||template.id);return;}
  setGuide(false);
  if(rich.composing)return;
  if(key==='focusBody'){rich.openFocus(field);return;}
