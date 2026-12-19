@@ -31,7 +31,8 @@
 - studio/core/state.js：草稿读写、不可变数组、撤回重做、批量 patch。
 - studio/core/preferences.js：独立本机工作室偏好、最近模板、画布缩放与滚动位置、排版分类及抽屉高度。
 - studio/core/library.js：IndexedDB 作品、草稿、作品目录、回收站、上次编辑前版本及旧维基词条兼容导入。
-- studio/ui/library.js：全局作品库、筛选、搜索、收藏、复制、重命名、工程备份与导入。
+- studio/core/backup.js：本机全局 .bunny 备份、分条工程封装、分块 SHA-256 完整性检查、导入预检、角色编号映射、非覆盖合并及恢复进度。通过作品库按需加载。
+- studio/ui/library.js：全局作品库、筛选、搜索、收藏、复制、重命名、单份工程导入导出、完整备份与恢复面板、紧急工程导出。
 - studio/styles/library.css：作品库与顶部文件夹入口样式。
 - templates/wiki/entries.js：旧维基词条读取与兼容迁移，保留原数据库。
 - studio/core/characters.js：公共角色库。
@@ -68,6 +69,15 @@
 点击成品通过 data-edit 指向面板，data-field 定位字段或评论图片 ID。
 公共表单支持 visibleWhen 条件显示。数组更新使用不可变方式。
 LAB 草稿键 rabbitLabDraft:v1:模板ID，角色库 rabbitLabCharacters:v1。
+
+## 全局备份约定
+- 完整备份为 BunnyDollBackup v1，扩展名 .bunny，单份工程仍为 BunnyDollWork v1 JSON。
+- 备份包含作品、回收站、已有独立草稿、历史记录、角色、编辑会话及工作室视图偏好。图片随工程本身保存。
+- 使用带长度的分条记录和分块完整性校验。单条记录最大 64MB，头部最大 16MB，最多 20000 份内容；仍需考虑 iOS 本机可用内存。
+- 恢复采用逐份事务合并，冲突创建独立副本，草稿不覆盖本机草稿。migration 的 backup:v1: 前缀用于记录已恢复工程，保留原 wiki: 迁移记录。
+- 恢复不自动切换正在编辑的作品。编辑会话通过恢复结果中的入口主动打开，视图偏好仅可选补充缺失项。
+- 备份不加密，完整性校验不等于来源认证。仅导入可信文件。角色库仍为原 localStorage 储存，后续升级需同步维护备份模块。
+- 功能上线后需实测七模板富文本、本地图片、备份下载、恢复、重复导入以及空间不足场景。
 
 ## 待开发方向
 - 公共收藏夹、草稿管理、查找替换、酒馆脚本联动。

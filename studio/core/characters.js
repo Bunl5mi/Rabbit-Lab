@@ -40,6 +40,38 @@ export function deleteCharacter(id){
  writeCharacters(list.filter(item=>item.id!==id));
 }
 
+export function validateBackupCharacters(entries){
+ if(!Array.isArray(entries)||entries.length>5000)throw new Error('角色备份格式异常');
+ const ids=new Set();
+ return entries.map(item=>{
+  if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.id!=='string'||!item.id||item.id.length>256||ids.has(item.id)||typeof item.name!=='string'||!item.name.trim())throw new Error('角色资料无效或重复');
+  if(typeof item.handle!=='string'||typeof item.avatar!=='string'||typeof item.verified!=='boolean')throw new Error('角色字段不完整');
+  if(item.avatar&&!isLocalImage(item.avatar))throw new Error('角色头像不是有效的本地图片');
+  ids.add(item.id);
+  return {id:item.id,...profile(item),updatedAt:Number.isFinite(item.updatedAt)?item.updatedAt:0};
+ });
+}
+export function mergeBackupCharacters(entries){
+ const incoming=validateBackupCharacters(entries);
+ const list=getCharacters();const mapping=new Map();let added=0,skipped=0,conflicts=0;
+ const same=(a,b)=>a.name===b.name&&a.handle===b.handle&&a.avatar===b.avatar&&a.verified===b.verified;
+ for(const entry of incoming){
+  const old=list.find(item=>item.id===entry.id);
+  if(old&&same(old,entry)){mapping.set(entry.id,old.id);skipped++;continue;}
+  if(old){
+   const matching=list.find(item=>same(item,entry));
+   if(matching){mapping.set(entry.id,matching.id);skipped++;continue;}
+  }
+  let id=entry.id;
+  if(old){
+   do{id=globalThis.crypto?.randomUUID?.()||'role_'+Date.now()+'_'+Math.random().toString(36).slice(2);}while(list.some(item=>item.id===id));
+   conflicts++;
+  }
+  list.push({...entry,id});mapping.set(entry.id,id);added++;
+ }
+ if(added)writeCharacters(list);
+ return {mapping,added,skipped,conflicts};
+}
 export function characterValues(entry){
  return {roleId:entry.id,...profile(entry)};
 }

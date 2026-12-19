@@ -56,6 +56,11 @@ export function openLibrary(api,filter=api.template().id){
  const footer=el('footer','bd-footer');const current=el('div','bd-current');const options=el('div','bd-options');options.hidden=true;
  let items=[],busy=false,closed=false,serial=0,activeFilter=api.templates.has(filter)||['all','favorite','trash'].includes(filter)?filter:api.template().id,notice='';
  let tabFrame=0;
+ let backupUrl='';
+ let backupTask=0;
+ let backupModule=null;
+ function releaseBackup(){if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl='';}}
+ async function getBackupModule(){if(!backupModule)backupModule=await import('../core/backup.js');return backupModule;}
  function categoryTemplate(){return api.templates.get(activeFilter)||api.template();}
  function categoryName(){
   if(activeFilter==='all')return '全部作品';
@@ -95,13 +100,20 @@ export function openLibrary(api,filter=api.template().id){
  tabObserver?.observe(tabs);
  function message(text){status.textContent=text||'';}
  function cleanup(){
-  closed=true;serial++;
+  closed=true;serial++;backupTask++;releaseBackup();
   if(tabFrame)cancelAnimationFrame(tabFrame);
   tabFrame=0;tabObserver?.disconnect();
  }
  function close(){if(busy)return;cleanup();if(dialog.open)dialog.close();dialog.remove();}
- function closeOptions(){options.hidden=true;options.replaceChildren();}
+ function closeOptions(){backupTask++;releaseBackup();options.hidden=true;options.replaceChildren();options.classList.remove('bd-backup');}
  function running(value){busy=value;dialog.setAttribute('aria-busy',String(value));wrap.classList.toggle('bd-busy',value);}
+ dialog.addEventListener('click',event=>{
+  if(busy&&event.target.closest('button,a,input,label')){event.preventDefault();event.stopImmediatePropagation();return;}
+  if(!options.hidden&&options.classList.contains('bd-backup')&&!options.contains(event.target)&&event.target!==backupPicker){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(!busy)closeOptions();
+  }
+ },true);
  async function guarded(fn){
   if(busy||closed)return;
   running(true);message('');
@@ -129,6 +141,157 @@ export function openLibrary(api,filter=api.template().id){
   await useDocument(doc);
  }
  function saveDialog(){editName(defaultName(api.template(),api.data()),api.currentId()?'另存为新作品':'保存当前作品',saveCurrent);}
+ function backupPanel(label='备份与恢复'){
+  closeOptions();options.hidden=false;options.classList.add('bd-backup');
+  const header=el('div','bd-option-head');
+  header.append(el('strong','',label),symbol('close','关闭备份面板',()=>{if(!busy)closeOptions();}));
+  const main=el('div','bd-backup-main');
+  const note=el('div','bd-backup-message');note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+  options.append(header,main,note);options.scrollTop=0;
+  return {main,note,token:backupTask};
+ }
+ function backupText(text){return el('p','bd-backup-text',text);}
+ function backupStats(stats){
+  const group=el('div','bd-backup-stats');
+  for(const [key,label] of [['works','作品'],['drafts','草稿'],['roles','角色'],['trash','回收站'],['history','历史版本'],['favorites','收藏']]){
+   const row=el('div','bd-backup-count');row.append(el('strong','',String(stats[key]||0)),el('span','',label));group.append(row);
+  }
+  return group;
+ }
+ function backupAction(text,fn,primary=false){return button(text,()=>{if(!busy&&!closed)fn();},primary?'bd-primary':'bd-action');}
+ function backupLink(blob,name,label){
+  releaseBackup();backupUrl=URL.createObjectURL(blob);
+  const link=el('a','bd-primary bd-backup-link',label);link.href=backupUrl;link.download=name;
+  link.onclick=()=>{
+   const old=backupUrl;backupUrl='';
+   setTimeout(()=>URL.revokeObjectURL(old),120000);
+   setTimeout(()=>{if(link.isConnected&&!backupUrl){backupUrl=URL.createObjectURL(blob);link.href=backupUrl;}},500);
+  };
+  return link;
+ }
+ function shareBackup(main,note,blob,name){
+  if(!navigator.share||!navigator.canShare||typeof File!=='function')return;
+  let file;
+  try{file=new File([blob],name,{type:blob.type||'application/octet-stream'});if(!navigator.canShare({files:[file]}))return;}catch{return;}
+  main.append(backupAction('系统分享 · 存储到文件',async()=>{
+   try{await navigator.share({files:[file],title:'Bunny Doll 备份'});note.textContent='分享操作已结束，请确认文件已经保存。';}
+   catch(error){if(error?.name!=='AbortError')note.textContent='系统分享暂不可用，请使用上方的保存按钮。';}
+  }));
+ }
+ function emergencyBackup(){
+  const {main,note}=backupPanel('紧急导出当前内容');
+  try{
+   const template=api.template();const data=api.data();
+   const name=api.currentName?.()||defaultName(template,data);
+   const value={format:'BunnyDollWork',version:1,template:template.id,name,data};
+   const blob=new Blob([JSON.stringify(value)],{type:'application/json'});
+   const filename='BunnyDoll-Emergency-'+template.id+'-'+Date.now()+'.json';
+   main.append(backupText('已从当前编辑内容生成独立工程，不依赖本机自动保存。此文件不包含其他作品和角色库。'));
+   main.append(backupLink(blob,filename,'保存当前工程 JSON'));
+   shareBackup(main,note,blob,filename);
+   main.append(backupAction('返回备份与恢复',showBackup));
+   note.textContent=blob.size>32*1024*1024?'文件超过现有单份工程导入上限，请务必保留原文件。':'之后可以使用作品库的「导入」恢复为新作品。';
+  }catch{note.textContent='无法生成紧急工程，请保持页面开启，暂时不要刷新。';main.append(backupAction('返回',showBackup));}
+ }
+ function showBackup(){
+  if(busy||closed)return;
+  document.activeElement?.blur();message('');
+  const {main}=backupPanel();
+  const intro=el('div','bd-backup-intro');const art=el('span','bd-backup-art');art.innerHTML=icon('folder');
+  intro.append(art,backupText('作品、草稿、角色与本地图片保存在当前浏览器。建议定期备份至「文件」或 iCloud 云盘。'));
+  main.append(intro,backupAction('创建完整备份',createBackup,true),backupAction('从备份文件恢复',()=>backupPicker.click()),button('紧急导出当前内容',()=>{if(!busy)emergencyBackup();},'bd-text-button'));
+  main.append(backupText('备份在本机生成，不上传服务器。备份文件未加密，请妥善保管。'));
+ }
+ function createBackup(){
+  if(busy||closed)return;
+  const {main,note,token}=backupPanel('创建完整备份');
+  main.append(backupText('正在读取本机内容，请保持页面开启，暂时不要切换到其他应用。'));
+  const report=text=>{if(!closed&&token===backupTask)note.textContent=text;};
+  guarded(async()=>{
+   try{
+    const service=await getBackupModule();
+    if(!legacyChecked){
+     report('正在检查旧维基词条…');
+     try{await migrateLegacyWiki();legacyChecked=true;}catch{throw new Error('旧维基词条暂时无法读取，已暂停完整备份。请稍后重试');}
+    }
+    const {blob,name,stats}=await service.buildBackup(api,report);
+    if(closed||token!==backupTask)return;
+    main.replaceChildren();
+    main.append(backupStats(stats),backupText('文件已生成 · '+service.backupSize(blob.size)+'。请点击保存，并在「文件」中确认备份存在。'));
+    main.append(backupLink(blob,name,'保存完整备份'));
+    shareBackup(main,note,blob,name);
+    main.append(backupAction('返回备份与恢复',showBackup));
+    report('已生成完整性校验 · 尚需保存到手机');
+   }catch(error){
+    if(closed||token!==backupTask)return;
+    main.replaceChildren(backupAction('重新创建备份',createBackup,true),backupAction('紧急导出当前内容',emergencyBackup),backupAction('返回',showBackup));
+    report(storageMessage(error));
+   }
+  });
+ }
+ function inspectFile(file){
+  if(busy||closed)return;
+  const {main,note,token}=backupPanel('检查备份');
+  const report=text=>{if(!closed&&token===backupTask)note.textContent=text;};
+  main.append(backupText('正在检查文件与工程结构，此步骤不会写入作品库。'));
+  guarded(async()=>{
+   try{
+    const service=await getBackupModule();
+    const {archive,stats}=await service.inspectBackup(file,api,verifyImport,report);
+    if(closed||token!==backupTask)return;
+    const date=new Date(archive.header.createdAt).toLocaleString();
+    const check=el('label','bd-backup-check');const pref=el('input');pref.type='checkbox';pref.checked=false;
+    check.append(pref,el('span','','补充本机尚未设置的画布偏好'));
+    main.replaceChildren(backupText('备份时间：'+date+' · '+service.backupSize(file.size)),backupStats(stats),backupText('相同内容将尽量跳过。冲突作品和不同的草稿恢复为独立作品，原有作品与角色不会被覆盖。'),check);
+    main.append(backupAction('确认合并恢复',()=>restoreFile(archive,pref.checked),true),backupAction('取消',showBackup));
+    report('文件完整性检查通过。请仅恢复自己信任的备份。');
+   }catch(error){
+    if(closed||token!==backupTask)return;
+    main.replaceChildren(backupAction('重新选择备份',()=>backupPicker.click(),true),backupAction('返回',showBackup));
+    report(storageMessage(error));
+   }
+  });
+ }
+ function restoreFile(archive,preferences){
+  if(busy||closed)return;
+  if(!confirm('确认合并这份备份？不会清空当前作品库。请保持网页开启直至恢复结束。'))return;
+  const {main,note,token}=backupPanel('恢复备份');
+  const report=text=>{if(!closed&&token===backupTask)note.textContent=text;};
+  main.append(backupText('正在逐份恢复，请勿刷新网页。当前正在编辑的作品不会被替换。'));
+  guarded(async()=>{
+   try{
+    const service=await getBackupModule();
+    const result=await service.restoreBackup(archive,api,verifyImport,report,preferences);
+    if(closed||token!==backupTask)return;
+    main.replaceChildren();
+    main.append(backupText('新增作品 '+result.added+' 份 · 冲突副本 '+result.copy+' 份 · 恢复草稿 '+result.draft+' 份 · 跳过 '+result.skipped+' 份。'));
+    main.append(backupText('新增角色 '+result.roles+' 个 · 已有角色 '+result.roleSkipped+' 个'+(result.roleConflicts?' · 保留同编号角色 '+result.roleConflicts+' 个':'')+'。'));
+    if(preferences)main.append(backupText('补充画布偏好 '+result.views+' 项。'+(result.viewFailed?'部分偏好未能写入。':'')));
+    if(result.sessions.length){
+     main.append(backupText('继续备份时的编辑记录（可选）'));
+     const links=el('div','bd-option-grid');
+     for(const entry of result.sessions){
+      links.append(backupAction(api.templates.get(entry.template).name,()=>guarded(async()=>{
+       try{
+        const doc=await getDocument(entry.id);
+        if(!doc||doc.trashed||doc.template!==entry.template){report('这份记录暂时无法打开，请到作品库中查看。');return;}
+        await useDocument(doc);
+       }catch(error){report(storageMessage(error));}
+      })));
+     }
+     main.append(links);
+    }
+    main.append(backupAction('查看全部作品',()=>{closeOptions();changeFilter('all');},true),backupAction('完成',()=>closeOptions()));
+    report('合并已完成，本机原有作品已保留。');
+    try{await refresh();}catch{report('合并已完成，作品列表暂未刷新，请重新打开作品库。');}
+   }catch(error){
+    if(closed||token!==backupTask)return;
+    main.replaceChildren(backupAction('重新选择备份',()=>backupPicker.click(),true),backupAction('返回',showBackup));
+    report(storageMessage(error));
+    try{await refresh();}catch{}
+   }
+  });
+ }
  function showActions(item){
   if(busy)return;closeOptions();options.hidden=false;
   const head=el('div','bd-option-head');head.append(el('strong','',item.name),symbol('close','关闭操作菜单',closeOptions));options.append(head);
@@ -248,6 +411,10 @@ export function openLibrary(api,filter=api.template().id){
  }
  search.oninput=()=>{body.scrollTop=0;render();};
  const importButton=button('导入',()=>picker.click(),'bd-import');
+ const backupPicker=el('input');backupPicker.type='file';backupPicker.hidden=true;
+ const backupButton=button('备份',showBackup,'bd-import bd-backup-entry');
+ backupButton.setAttribute('aria-label','全局备份与恢复');
+ backupPicker.onchange=()=>{const file=backupPicker.files?.[0];backupPicker.value='';if(file)inspectFile(file);};
  picker.onchange=()=>{
   const file=picker.files?.[0];picker.value='';if(!file)return;
   guarded(async()=>{
@@ -259,7 +426,7 @@ export function openLibrary(api,filter=api.template().id){
   });
  };
  head.append(symbol('close','关闭作品库',close),title,symbol('plus','保存当前作品',saveDialog));
- controls.append(search,importButton,picker);body.append(grid);
+ controls.append(search,importButton,backupButton,picker,backupPicker);body.append(grid);
  wrap.append(head,tabs,controls,body,status,footer,options);dialog.append(wrap);document.body.append(dialog);
  dialog.oncancel=e=>{e.preventDefault();if(!options.hidden&&!busy)closeOptions();else close();};
  dialog.onclose=()=>{cleanup();dialog.remove();};

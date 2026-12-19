@@ -152,6 +152,81 @@ export async function importWikiEntries(entries){
  }
  return count;
 }
+export function snapshotLibrary(templateIds,append){
+ return transact(['documents','previous','sessions'],'readonly',(s,done,fail)=>{
+  const drafts=new Set();
+  const sessions=s.sessions.getAll();
+  sessions.onsuccess=()=>{
+   const cursor=s.documents.openCursor();
+   cursor.onsuccess=()=>{
+    try{
+     const c=cursor.result;
+     if(!c){
+      for(const template of templateIds){
+       if(drafts.has(template))continue;
+       const raw=localStorage.getItem('rabbitLabDraft:v1:'+template);
+       if(!raw)continue;
+       const data=JSON.parse(raw);
+       if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('旧草稿格式异常：'+template);
+       append({id:draftKey(template),template,name:'自动草稿',draft:true,revision:0,updatedAt:0,data},null);
+      }
+      done(sessions.result);return;
+     }
+     const doc=c.value;
+     if(doc.draft){drafts.add(doc.template);append(doc,null);c.continue();return;}
+     const history=s.previous.get(doc.id);
+     history.onsuccess=()=>{
+      try{append(doc,history.result||null);c.continue();}catch(error){fail(error);}
+     };
+    }catch(error){fail(error);}
+   };
+  };
+ });
+}
+function sameBackupDocument(a,b){
+ if(!a||!b||a.template!==b.template)return false;
+ if(!b.draft&&(a.name!==b.name||!!a.favorite!==!!b.favorite||!!a.trashed!==!!b.trashed))return false;
+ return JSON.stringify(a.data)===JSON.stringify(b.data);
+}
+export function mergeBackupDocument(source,previous,marker){
+ return transact(['documents','catalog','previous','migration'],'readwrite',(s,done,fail)=>{
+  const protectedRun=fn=>()=>{try{fn();}catch(error){fail(error);}};
+  const checked=s.migration.get(marker);
+  checked.onsuccess=protectedRun(()=>{
+   const linked=checked.result?.work;
+   const inspectOriginal=()=>{
+    const r=s.documents.get(source.id);
+    r.onsuccess=protectedRun(()=>{
+     const old=r.result;
+     const add=()=>{
+      const conflict=!!old||source.draft;
+      const id=conflict?makeWorkId():source.id;
+      const suffix=source.draft?' · 恢复草稿':conflict?' · 恢复副本':'';
+      const name=source.name.slice(0,100-suffix.length)+suffix;
+      const doc={id,template:source.template,name,data:source.data,draft:false,revision:1,updatedAt:source.updatedAt||Date.now(),favorite:!!source.favorite,trashed:!!source.trashed};
+      s.documents.add(doc);s.catalog.add(metadata(doc));
+      if(previous)s.previous.add({id,template:doc.template,name:previous.name||name,data:previous.data,draft:false,revision:1,updatedAt:previous.updatedAt||doc.updatedAt,favorite:!!previous.favorite,trashed:!!previous.trashed});
+      s.migration.put({id:marker,work:id});
+      done({id,kind:source.draft?'draft':conflict?'copy':'added'});
+     };
+     if(!sameBackupDocument(old,source)){add();return;}
+     if(!previous){done({id:old.id,kind:'skipped'});return;}
+     const h=s.previous.get(old.id);
+     h.onsuccess=protectedRun(()=>{
+      if(sameBackupDocument(h.result,previous)){done({id:old.id,kind:'skipped'});return;}
+      add();
+     });
+    });
+   };
+   if(!linked){inspectOriginal();return;}
+   const existing=s.documents.get(linked);
+   existing.onsuccess=protectedRun(()=>{
+    if(existing.result){done({id:linked,kind:'skipped'});return;}
+    inspectOriginal();
+   });
+  });
+ });
+}
 export function storageMessage(error){
  if(error?.name==='QuotaExceededError')return '本机空间不足，未能保存';
  if(error?.name==='SecurityError')return '浏览器不允许本机储存';

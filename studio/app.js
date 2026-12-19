@@ -71,6 +71,9 @@ function showLibrary(filter=template?.id||'all'){
   currentId:()=>activeDocument&&!activeDocument.draft?activeDocument.id:'',
   metadata:doc=>{if(doc?.id===activeDocument?.id){activeDocument=doc;syncLibraryButton();}},
   blank:blankDocument,flush:flushBeforeSwitch,toast,
+  storageReady:()=>!!activeDocument,
+  saveView:saveWorkspaceView,
+  currentName:()=>activeDocument&&!activeDocument.draft?activeDocument.name:'',
   open:doc=>activate(templates.get(doc.template),doc,true),
   returnDraft:async()=>{const draft=await readDraft(template.id);return activate(template,draft,true);}
  },filter);
