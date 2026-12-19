@@ -1,5 +1,5 @@
-import {snapshotLibrary,mergeBackupDocument,storageMessage} from './library.js';
-import {getCharacters,validateBackupCharacters,mergeBackupCharacters} from './characters.js';
+import {snapshotLibrary,mergeBackupDocument,storageMessage} from './library.js?v=backup-d306303';
+import {getCharacters,validateBackupCharacters,mergeBackupCharacters} from './characters.js?v=backup-d306303';
 import {readView} from './preferences.js';
 
 const MAGIC='BUNNY-DOLL-BACKUP-1\n';

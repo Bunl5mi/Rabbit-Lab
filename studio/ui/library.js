@@ -1,5 +1,5 @@
 import {icon} from '../icons.js';
-import {listWorks,getDocument,getPrevious,createWork,updateWork,eraseWork,updateThumbnail,storageMessage} from '../core/library.js';
+import {listWorks,getDocument,getPrevious,createWork,updateWork,eraseWork,updateThumbnail,storageMessage} from '../core/library.js?v=backup-d306303';
 import {migrateLegacyWiki} from '../../templates/wiki/entries.js';
 let legacyChecked=false;
 const el=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -60,7 +60,17 @@ export function openLibrary(api,filter=api.template().id){
  let backupTask=0;
  let backupModule=null;
  function releaseBackup(){if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl='';}}
- async function getBackupModule(){if(!backupModule)backupModule=await import('../core/backup.js');return backupModule;}
+ async function getBackupModule(){
+  if(backupModule)return backupModule;
+  try{
+   const mod=await import('../core/backup.js?v=backup-d306303');
+   if(typeof mod.buildBackup!=='function'||typeof mod.inspectBackup!=='function'||typeof mod.restoreBackup!=='function')throw new Error('备份模块不完整');
+   backupModule=mod;return mod;
+  }catch(error){
+   console.error('Bunny Doll backup module',error);
+   throw new Error('备份功能暂未加载成功，请检查网络并刷新工作室后重试。原有作品已保留。');
+  }
+ }
  function categoryTemplate(){return api.templates.get(activeFilter)||api.template();}
  function categoryName(){
   if(activeFilter==='all')return '全部作品';
