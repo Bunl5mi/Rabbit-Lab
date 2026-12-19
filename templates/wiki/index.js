@@ -6,7 +6,7 @@ import {toolbox} from '../../studio/ui/toolbox.js';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label)=>({key,label,type:'toggle'});
 const range=(key,label,min,max,step)=>({key,label,type:'range',min,max,step});
-const choices=(key,label,options)=>({key,label,type:'chips',options});
+const choices=(key,label,options)=>({key,label,type:'select',options});
 
 function makeId(prefix){
   return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
@@ -194,8 +194,8 @@ export default {
   description:'词条 · 正文 · 图片 · 章节 · 注释 · 引用',
   panelGroups:{basic:'components',blocks:'components',sources:'components'},
   panels:{
-    components:toolbox([['维基百科',[['词条信息','book','basic'],['正文编辑','write','focusBody','body'],['文章板块','layers','blocks'],['注释与引用','quote','sources']]]]),
-    basic:{title:'词条信息',fields:[choices('language','顶栏样式',[['zh','中文维基百科'],['en','English Wikipedia']]),choices('interfaceLanguage','固定文字语言',[['zh','中文'],['en','English']]),text('searchText','搜索框文字'),text('title','词条标题'),text('subtitle','引言'),{type:'textarea',key:'disambiguation',label:'顶注'},{type:'textarea',key:'footer',label:'底部说明'},text('privacyText','第一个底部链接'),text('aboutText','第二个底部链接'),text('disclaimerText','第三个底部链接')]},
+    components:toolbox([['维基百科',[['词条设置','book','basic'],['正文编辑','write','focusBody','body'],['文章板块','layers','blocks'],['注释与引用','quote','sources']]]]),
+    basic:{title:'词条设置',fields:[choices('language','顶栏样式',[['zh','中文维基百科'],['en','English Wikipedia']]),choices('interfaceLanguage','固定文字语言',[['zh','中文'],['en','English']]),text('searchText','搜索框文字'),text('title','词条标题'),text('subtitle','引言'),{type:'textarea',key:'disambiguation',label:'顶注'},{type:'textarea',key:'footer',label:'底部说明'},text('privacyText','第一个底部链接'),text('aboutText','第二个底部链接'),text('disclaimerText','第三个底部链接')]},
     blocks:{title:'文章板块',render:renderBlocks,expandable:true},
     sources:{title:'注释与引用',render:renderSources,expandable:true},
     typography:{title:'正文排版',tabs:[['字体',[{type:'chips',key:'font',label:'页面字体',options:fontOptions},{type:'chips',key:'weight',label:'正文字重',options:[['300','细体'],['400','常规'],['500','中等'],['600','半粗'],['700','粗体']]}]],['字号',[{...range('size','字号 · px',10,24,.5),presets:[11,12,14,16]}]],['间距',[range('line','行高 · 倍',1.2,3,.05),range('gap','段距 · em',0,3,.05),range('tracking','字距 · px',-1,5,.1)]]]},
