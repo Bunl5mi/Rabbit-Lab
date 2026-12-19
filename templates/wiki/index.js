@@ -32,6 +32,7 @@ function normalizeBlock(block){
     date:typeof block?.date==='string'?block.date:'',
     color:typeof block?.color==='string'?block.color:'#959392',
     background:typeof block?.background==='string'?block.background:'#fafaf9',
+    icon:typeof block?.icon==='string'?block.icon:'',
     title:typeof block?.title==='string'?block.title:'',
     summary:typeof block?.summary==='string'?block.summary:'',
     open:block?.open===true,
@@ -64,6 +65,17 @@ function updateBlock(api,id,patch){
   api.patch({blocks});
 }
 
+function scrollWikiBlockIntoView(id){
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      const card=document.querySelector('[data-wiki-block-id="'+id+'"]');
+      if(card){
+        card.scrollIntoView({behavior:'smooth',block:'center'});
+      }
+    });
+  });
+}
+
 function renderBlocks(root,api){
   const data=api.read();
   const wrap=document.createElement('div');
@@ -78,7 +90,11 @@ function renderBlocks(root,api){
     const button=document.createElement('button');
     button.type='button';
     button.textContent='＋ '+blockName(type);
-    button.onclick=()=>api.patch({blocks:[...api.read().blocks,newBlock(type)]});
+    button.onclick=()=>{
+      const block=newBlock(type);
+      api.patch({blocks:[...api.read().blocks,block]});
+      scrollWikiBlockIntoView(block.id);
+    };
     addRow.append(button);
   });
   wrap.append(addRow);
@@ -93,6 +109,7 @@ function renderBlocks(root,api){
   data.blocks.forEach((block,index)=>{
     const card=document.createElement('section');
     card.className='wiki-block-card';
+    card.dataset.wikiBlockId=block.id;
     const head=document.createElement('div');
     head.className='wiki-block-head';
     const label=document.createElement('strong');
@@ -130,6 +147,47 @@ function renderBlocks(root,api){
     }else if(block.type==='notice'){
       card.append(field('textarea','text','填写维护提示内容',block.text));
       card.append(field('text','date','日期或补充文字，可留空',block.date));
+
+      const iconRow=document.createElement('div');
+      iconRow.className='wiki-file-row';
+
+      const uploadLabel=document.createElement('label');
+      uploadLabel.className='wiki-file-label';
+      uploadLabel.textContent=block.icon?'更换提示图片':'＋ 上传提示图片';
+
+      const fileInput=document.createElement('input');
+      fileInput.type='file';
+      fileInput.accept='image/*';
+      fileInput.hidden=true;
+      uploadLabel.append(fileInput);
+
+      const iconPreview=document.createElement('img');
+      iconPreview.className='wiki-icon-preview';
+      iconPreview.alt='维护提示图片';
+      iconPreview.hidden=!block.icon;
+      if(block.icon)iconPreview.src=block.icon;
+
+      const removeIcon=document.createElement('button');
+      removeIcon.type='button';
+      removeIcon.textContent='移除图片';
+      removeIcon.className='wiki-danger';
+      removeIcon.disabled=!block.icon;
+
+      fileInput.onchange=()=>{
+        const file=fileInput.files&&fileInput.files[0];
+        if(!file)return;
+        if(!file.type.startsWith('image/'))return;
+        const reader=new FileReader();
+        reader.onload=event=>{
+          const icon=String(event.target&&event.target.result||'');
+          updateBlock(api,block.id,{icon});
+        };
+        reader.readAsDataURL(file);
+      };
+
+      removeIcon.onclick=()=>updateBlock(api,block.id,{icon:''});
+      iconRow.append(uploadLabel,removeIcon,iconPreview);
+      card.append(iconRow);
     }else if(block.type==='facts'){
       card.append(field('text','title','事实速览标题',block.title));
       card.append(field('text','summary','标题旁摘要',block.summary));

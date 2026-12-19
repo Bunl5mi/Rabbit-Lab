@@ -25,7 +25,23 @@ function renderBlock(block,data){
     return figure;
   }
   if(block.type==='notice'&&block.text){
-    const notice=el('div','wiki-preview-notice');notice.style.setProperty('--notice-color',block.color||'#959392');notice.style.setProperty('--notice-bg',block.background||'#fafaf9');notice.append(el('span','',block.text),block.date?el('small','wiki-preview-notice-date','（'+block.date+'）'):document.createDocumentFragment());return notice;
+    const notice=el('div','wiki-preview-notice');
+    notice.style.setProperty('--notice-color',block.color||'#959392');
+    notice.style.setProperty('--notice-bg',block.background||'#fafaf9');
+
+    if(block.icon){
+      const icon=document.createElement('img');
+      icon.className='wiki-preview-notice-icon';
+      icon.src=block.icon;
+      icon.alt='';
+      icon.onerror=()=>icon.remove();
+      notice.append(icon);
+    }
+
+    const body=el('span','wiki-preview-notice-body',block.text);
+    if(block.date)body.append(el('small','wiki-preview-notice-date','（'+block.date+'）'));
+    notice.append(body);
+    return notice;
   }
   if(block.type==='facts'){
     if(!block.title&&!block.summary&&!block.items?.length)return null;
