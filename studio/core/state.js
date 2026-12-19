@@ -16,13 +16,13 @@ export function createState(id,defaults,onStatus,normalize){
    for(const k of Object.keys(defaults)){if(matches(k,saved?.[k]))restored[k]=saved[k];}
    const clean=typeof normalize==='function'?normalize(restored):restored;
    data=immutable(clean);
-   onStatus('测试草稿已恢复');
+   onStatus('本机草稿已恢复');
   }
  }catch(e){blocked=true;onStatus('草稿读取失败 · 暂存内存');}
  function save(){
   clearTimeout(timer);timer=null;
   if(blocked)return;
-  try{localStorage.setItem(key,JSON.stringify(data));onStatus('测试草稿已保存');}
+  try{localStorage.setItem(key,JSON.stringify(data));onStatus('本机草稿已保存');}
   catch(e){onStatus('未能保存 · 请勿关闭');}
  }
  function queue(){

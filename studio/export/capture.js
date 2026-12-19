@@ -17,6 +17,12 @@ function asData(blob){
  });
 }
 function imageName(img,index){
+ if(img.dataset.wikiAsset)return img.dataset.wikiAsset;
+ if(img.closest('.wk-cover'))return '维基百科文章头图';
+ if(img.classList.contains('wiki-preview-notice-icon'))return '维基百科维护提示图标';
+ if(img.closest('.wk-facts-figure'))return '维基百科事实速览图片';
+ if(img.closest('.wiki-preview-relation-person'))return '维基百科人物头像';
+ if(img.closest('.wiki-preview-figure'))return '维基百科正文图片';
  if(img.classList.contains('kd-texture'))return 'Kindle 硫酸纸原始素材';
  if(img.dataset.translateAsset)return '苹果翻译底部原版图标';
  if(img.dataset.assetIcon)return img.dataset.assetIcon;
@@ -163,6 +169,17 @@ function inspectCanvas(canvas){
   const different=opaque-dominant;
   return {opaque,colors:colors.size,contrast:Math.round(max-min),different,blank:opaque===0||colors.size<2||(max-min<3&&different<12)};
  }finally{check.width=1;check.height=1;}
+}
+let verifiedCapabilities=null;
+async function checkCapabilities(log,signal){
+ if(signal.aborted)throw new Error('已取消');
+ if(verifiedCapabilities){
+  log('✓ 当前页面已完成浏览器绘制能力验证');
+  return verifiedCapabilities;
+ }
+ const results=await runDiagnostics(log,signal);
+ if(!signal.aborted&&results.canvas&&results.svg&&results.html&&results.text&&results.png)verifiedCapabilities=Object.freeze({...results});
+ return results;
 }
 async function runDiagnostics(log,signal){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
@@ -968,7 +985,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  const fixed=!!original.querySelector('[data-page-scroll]');
  const scroll=original.querySelector('[data-page-scroll]');
  const scale=[1,2,3].includes(Number(multiplier))?Number(multiplier):1;
- log('导出实验：LAB 09 · 按需字体嵌入与高清渲染');
+ log('导出方式：本地高清渲染与按需字体嵌入');
  log('清晰度：'+scale+'×');
  if(template.id==='kindle'){
   log('Kindle 导出内核：LAB 13.16');
@@ -990,7 +1007,7 @@ export async function capture({paper,template,data,full,log,progress,signal,mult
  if(scroll)log('内部滚动：'+Math.round(scroll.scrollTop)+' px');
  log('字体：'+(data.font||'system'));
  progress('正在检测浏览器绘制能力…');
- const diagnostics=await runDiagnostics(log,signal);
+ const diagnostics=await checkCapabilities(log,signal);
  if(!diagnostics.canvas||!diagnostics.svg)throw new Error('浏览器基础绘制检测失败');
  if(!diagnostics.html||!diagnostics.text)log('! 当前浏览器的 SVG 内嵌 HTML 渲染可能受限');
  if(!diagnostics.png)log('! 当前浏览器的内嵌 PNG 绘制可能受限');

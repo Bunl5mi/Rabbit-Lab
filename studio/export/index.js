@@ -42,7 +42,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  const box=el('div','re-box');
  const header=el('div','re-head');
  const title=el('strong','','导出图片');
- if(template.id==='kindle')title.textContent='导出图片 · 13.16';
+
  title.id='rabbit-export-title';title.tabIndex=-1;
  title.setAttribute('autofocus','');title.setAttribute('role','heading');title.setAttribute('aria-level','2');
  dialog.setAttribute('aria-labelledby',title.id);
@@ -68,29 +68,51 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  quality.setAttribute('role','group');quality.setAttribute('aria-label','图片清晰度');
  const qualityButtons=[];
  const edgeAvailable=template.id==='kindle'&&paper.firstElementChild?.matches('.kd-device.page-fixed-height');
- const edgeRow=el('label');
- const edgeBox=el('input');edgeBox.type='checkbox';edgeBox.checked=false;
- edgeBox.style.cssText='width:15px;height:15px;margin:0;accent-color:#333;flex-shrink:0;';
- edgeRow.style.cssText='display:flex;align-items:center;gap:8px;padding:6px 0 12px;font-size:12px;line-height:1.5;color:#555;cursor:pointer;';
- edgeRow.append(edgeBox,el('span','','同时检测屏幕光影（耗时较长）'));
- const surfaceRow=el('label');
- const surfaceBox=el('input');surfaceBox.type='checkbox';surfaceBox.checked=false;
- surfaceBox.style.cssText=edgeBox.style.cssText;
- surfaceRow.style.cssText=edgeRow.style.cssText;
- surfaceRow.append(surfaceBox,el('span','','原版屏幕整体渲染（实验）'));
+ const advanced=el('details','re-advanced');
+ const advancedTitle=el('summary','','高级设置');
+ const advancedBody=el('div','re-advanced-body');
+ function advancedOption(title,description){
+  const row=el('label','re-advanced-row');
+  const box=el('input','switch');box.type='checkbox';box.checked=false;
+  const text=el('div','re-advanced-text');text.append(el('strong','',title),el('small','',description));
+  row.append(text,box);return {row,box};
+ }
+ const surfaceOption=advancedOption('原版屏幕整体渲染','尝试整体绘制屏幕底色与边缘，失败时自动使用兼容方案。');
+ const edgeOption=advancedOption('屏幕光影检测','额外检查屏幕边缘与阴影，生成时间会更长。');
+ const surfaceBox=surfaceOption.box,edgeBox=edgeOption.box;
+ const surfaceRow=surfaceOption.row,edgeRow=edgeOption.row;
+ advancedBody.append(surfaceRow,edgeRow);advanced.append(advancedTitle,advancedBody);
  const info=el('div','re-info');
  const resolution=el('strong');
  info.setAttribute('aria-label','预计输出尺寸');info.setAttribute('aria-live','polite');
  info.append(resolution,el('span','re-format','PNG'));
  function updateResolution(){
-  edgeRow.hidden=!edgeAvailable||full||multiplier!==3;
-  if(edgeRow.hidden)edgeBox.checked=false;
-  surfaceRow.hidden=edgeRow.hidden;
-  if(surfaceRow.hidden)surfaceBox.checked=false;
+  const available=!!edgeAvailable&&!full&&multiplier===3;
+  advanced.hidden=!available;
+  edgeRow.hidden=!available;surfaceRow.hidden=!available;
+  if(!available){advanced.open=false;edgeBox.checked=false;surfaceBox.checked=false;}
   const page=paper.firstElementChild;
   const fixed=!!page?.querySelector('[data-page-scroll]');
   const w=template.width*multiplier;
-  const h=page?Math.ceil(page.offsetHeight)*multiplier:0;
+  let logicalHeight=page?Math.ceil(page.offsetHeight):0;
+  if(page&&template.id==='wiki'&&!fixed){
+   const measure=document.createElement('div');measure.className='lab-export-root';
+   measure.setAttribute('aria-hidden','true');measure.inert=true;
+   measure.style.cssText='position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;width:'+template.width+'px;height:auto;';
+   const clone=page.cloneNode(true);
+   clone.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable'));
+   clone.querySelectorAll('.rich-size-guard,.selected').forEach(n=>n.classList.remove('rich-size-guard','selected'));
+   clone.querySelectorAll('.wiki-preview-content.empty,.wk-empty-title,.wk-empty-header').forEach(n=>n.remove());
+   if(full)clone.querySelectorAll('.wiki-preview-relations-track').forEach(n=>n.classList.add('wk-export-wrap'));
+   const originalImages=Array.from(page.querySelectorAll('img'));
+   Array.from(clone.querySelectorAll('img')).forEach((img,i)=>{
+    const source=originalImages[i];
+    if(source?.naturalWidth&&source.naturalHeight){img.setAttribute('width',String(source.naturalWidth));img.setAttribute('height',String(source.naturalHeight));}
+   });
+   measure.append(clone);document.body.append(measure);
+   try{const h=Math.ceil(clone.getBoundingClientRect().height);if(h>0)logicalHeight=h;}finally{measure.remove();}
+  }
+  const h=logicalHeight*multiplier;
   resolution.textContent=full&&fixed?w+' px 宽 · 自动长图':w+' × '+h+' px';
   for(const item of qualityButtons)item.button.setAttribute('aria-pressed',String(item.value===multiplier));
  }
@@ -186,8 +208,7 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
  },'re-copy');
  details.append(summary,report,copy);
  body.append(label,modes,description,qualityLabel,quality,info,generate,progressLine,status,reopen,details);
- if(edgeAvailable)body.insertBefore(edgeRow,generate);
- if(edgeAvailable)body.insertBefore(surfaceRow,edgeRow);
+ if(edgeAvailable)body.insertBefore(advanced,generate);
  surfaceBox.addEventListener('change',()=>{if(!busy){clearResult();details.hidden=true;status.textContent='';generate.textContent='生成图片';}});
  edgeBox.addEventListener('change',()=>{if(!busy){clearResult();details.hidden=true;status.textContent='';generate.textContent='生成图片';}});
  box.append(ornament,header,body);dialog.append(box,preview);document.body.append(dialog);
@@ -202,9 +223,11 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
   full=value;savePreference(preferenceKey,full,multiplier);
   current.setAttribute('aria-pressed',String(!full));long.setAttribute('aria-pressed',String(full));
   updateResolution();generate.textContent='生成图片';
-  description.textContent=full?'包含全部作品内容':'保留当前高度和滚动位置';
+  const fixed=!!paper.firstElementChild?.querySelector('[data-page-scroll]');
+  description.textContent=full?'展开画布，导出完整作品':fixed?'保留当前画布高度与滚动位置':'按照当前画布尺寸导出';
  }
- function log(text){logs.push(String(text));report.textContent=logs.join('\n');}
+ function log(text){logs.push(String(text));}
+ function updateReport(){report.textContent=logs.join('\n');}
  function dispose(){
   if(closed)return;closed=true;controller?.abort();clearResult();
   viewer.destroy();
@@ -224,7 +247,17 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
   log('导出界面模块：LAB 13.16');
   if(template.id==='kindle')log('Kindle 模板模块：'+(template.runtimeVersion||'未识别旧版'));
   log('浏览器：'+browserName());log('屏幕：'+window.innerWidth+' × '+window.innerHeight);log('像素倍率：'+window.devicePixelRatio);
-  const progress=text=>{if(!closed)status.textContent=text;};
+  const progress=text=>{
+   if(closed)return;
+   const value=String(text||'');
+   let message='正在生成图片…';
+   if(/字体|排版/.test(value))message='正在整理文字排版…';
+   else if(/素材|图标|解码|资源/.test(value))message='正在准备图片素材…';
+   else if(/光影|屏幕|边缘|机身/.test(value))message='正在处理屏幕质感…';
+   else if(/浏览器|绘制能力/.test(value))message='正在准备作品…';
+   else if(/高清 PNG/.test(value))message='正在生成高清图片…';
+   if(status.textContent!==message)status.textContent=message;
+  };
   try{
    const edgeTest=!!(edgeAvailable&&!edgeRow.hidden&&edgeBox.checked);
    edgeBox.disabled=true;
@@ -238,13 +271,16 @@ export function openExport({paper,template,data,toast,onClose,appVersion}){
    if(closed)return;
    size.textContent=output.width+' × '+output.height+' · PNG · '+(output.blob.size/1048576).toFixed(2)+' MB';
    status.textContent='';generate.textContent='重新生成';
-   details.hidden=false;details.open=false;summary.textContent='查看导出记录';
+   details.hidden=!(edgeTest||surfaceTest);details.open=false;summary.textContent='查看渲染详情';
+   if(!details.hidden)updateReport();
    reopen.hidden=false;showViewer();
   }catch(error){
    if(closed)return;
    clearResult();
-   log('× 导出失败：'+(error.message||'未知错误'));progress(error.message||'生成失败');
-   summary.textContent='导出检测报告';details.hidden=false;details.open=true;generate.textContent='重新尝试';
+   const message=error.message||'图片生成失败，请重新尝试';
+   log('× 导出失败：'+message);updateReport();
+   status.textContent=message;
+   summary.textContent='查看错误详情';details.hidden=false;details.open=false;generate.textContent='重新尝试';
   }finally{
    busy=false;generate.disabled=false;current.disabled=false;long.disabled=false;
    edgeBox.disabled=false;

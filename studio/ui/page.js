@@ -21,6 +21,10 @@ export function createPagePanel({min=320,max=1600,step=10,presets=[430,600,780,9
    modes.setAttribute('role','group');modes.setAttribute('aria-label','页面高度模式');
    const controls=document.createElement('div');controls.className='page-height-controls';
    const hint=document.createElement('p');hint.className='hint page-height-hint';
+   const dimensions=document.createElement('div');dimensions.className='page-size-info';
+   const sizeTitle=document.createElement('span');sizeTitle.textContent='当前画布尺寸';
+   const sizeValue=document.createElement('output');sizeValue.dataset.canvasDimensions='';
+   dimensions.append(sizeTitle,sizeValue);
    const buttons=[];
    function sync(){
     const auto=api.read().autoHeight===true;
@@ -28,7 +32,7 @@ export function createPagePanel({min=320,max=1600,step=10,presets=[430,600,780,9
      button.setAttribute('aria-pressed',String(auto===value));
     }
     controls.hidden=auto;
-    hint.textContent=auto?'页面随内容自动伸缩，适合截完整长图。':'画布保持设定高度，超出的内容在画布内上下滑动。';
+    hint.textContent=auto?'高度随内容自动调整，适合导出完整长图。':'画布高度固定，超出部分可在画布内上下滑动。';
    }
    for(const [label,value] of [['适应内容',true],['固定高度',false]]){
     const button=document.createElement('button');
@@ -43,7 +47,7 @@ export function createPagePanel({min=320,max=1600,step=10,presets=[430,600,780,9
     type:'range',key:'height',label:'画布高度 · px',min,max,step,
     presets:presets.filter(v=>v>=min&&v<=max)
    }],api.read(),api.change);
-   container.append(heading,modes,controls,hint);
+   container.append(heading,modes,controls,dimensions,hint);
    root.replaceChildren(container);sync();
   }
  };

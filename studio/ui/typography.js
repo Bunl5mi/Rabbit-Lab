@@ -35,8 +35,20 @@ export function renderTypography(root,config,defaults,read,change,tab){
    for(const [value,label] of options){const b=button(label,()=>pick(value));if(isWeight)b.style.fontWeight=value;list.append(b);}
    sync();group.append(head,list);body.append(group);
    if(isFont||isWeight){
-    const selected=list.querySelector('[aria-pressed=true]');
-    if(selected)list.scrollLeft=Math.max(0,selected.offsetLeft-list.offsetLeft-list.clientWidth/2+selected.offsetWidth/2);
+    const updateEdges=()=>{
+     const max=list.scrollWidth-list.clientWidth;
+     list.classList.toggle('has-left',max>2&&list.scrollLeft>2);
+     list.classList.toggle('has-right',max>2&&list.scrollLeft<max-2);
+    };
+    const centerSelected=()=>{
+     if(!list.isConnected)return;
+     const selected=list.querySelector('[aria-pressed=true]');
+     if(selected){const a=selected.getBoundingClientRect(),b=list.getBoundingClientRect();list.scrollLeft+=a.left-b.left-(b.width-a.width)/2;}
+     updateEdges();
+    };
+    list.addEventListener('scroll',updateEdges,{passive:true});
+    list.addEventListener('click',()=>requestAnimationFrame(centerSelected));
+    requestAnimationFrame(centerSelected);
    }
   }
  }

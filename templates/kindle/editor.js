@@ -116,6 +116,7 @@ export function pagePanel(root,api){
  const wrap=group(root,'画布模式');
  choices(wrap,[['original','原版比例'],['fixed','固定高度'],['auto','适应内容']],d.canvasMode,value=>api.patch({canvasMode:value,autoHeight:value==='auto'}));
  if(d.canvasMode==='fixed')fields(root,api,[{...range('height','画布高度 · px',320,2000,1,573),presets:[430,573,780,932]}]);
+ const dimensions=el('div','page-size-info');const output=el('output');output.dataset.canvasDimensions='';dimensions.append(el('span','','当前画布尺寸'),output);root.append(dimensions);
  hint(root,d.canvasMode==='original'?'原版 3:4 比例，超出屏幕的正文可以上下滚动。':d.canvasMode==='auto'?'画布根据正文自动延伸，适合保存完整长图。':'保持设定高度，正文在屏幕内部滚动。');
 }
 export function contentTools(root,api){

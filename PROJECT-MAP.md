@@ -29,6 +29,7 @@
 - studio/icons.js：工作室公共 SVG、相机图标。
 - studio/ARCHITECTURE.md：详细架构及接口说明。
 - studio/core/state.js：草稿读写、不可变数组、撤回重做、批量 patch。
+- studio/core/preferences.js：独立本机工作室偏好、最近模板、画布缩放与滚动位置、排版分类及抽屉高度。
 - studio/core/characters.js：公共角色库。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
 - studio/core/fonts.js：字体配置、按需加载、字重匹配。
@@ -67,7 +68,7 @@ LAB 草稿键 rabbitLabDraft:v1:模板ID，角色库 rabbitLabCharacters:v1。
 ## 待开发方向
 - 公共收藏夹、草稿管理、查找替换、酒馆脚本联动。
 - 大图片存储升级，避免 localStorage 容量不足。
-- 迁移备忘录、翻译、豆瓣、微信读书、Kindle、维基百科。
+- 已注册推文、备忘录、苹果翻译、豆瓣、微信读书、Kindle、维基百科，继续验证模板编辑体验与成品一致性。
 - 正式发布前验证旧数据兼容、字体素材、移动端适配及回退方案。
 
 ## 维护要求

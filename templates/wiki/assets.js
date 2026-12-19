@@ -7,11 +7,6 @@ export const wikiAssets={
  }
 };
 
-const fallback={
- zh:'https://s3.bmp.ovh/2026/09/27/PSyAHdkk.jpg',
- en:'https://s3.bmp.ovh/2026/09/28/ATrZbEMM.jpg'
-};
-
 export function wikiTopImage(language){
  const key=language==='en'?'en':'zh';
  const img=document.createElement('img');
@@ -22,13 +17,9 @@ export function wikiTopImage(language){
  img.dataset.wikiAsset=key==='en'?'维基百科英文顶栏':'维基百科中文顶栏';
  img.dataset.wikiAssetSource='local';
  img.addEventListener('error',()=>{
-  if(img.dataset.wikiAssetSource==='local'){
-   img.dataset.wikiAssetSource='fallback';
-   img.src=fallback[key];
-  }else{
-   img.dataset.wikiAssetSource='error';
-  }
- });
+  img.dataset.wikiAssetSource='error';
+  img.title='仓库顶栏素材加载失败，请刷新后重试';
+ },{once:true});
  img.src=wikiAssets.top[key];
  return img;
 }

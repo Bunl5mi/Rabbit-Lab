@@ -9,6 +9,11 @@ export const cameraIcon=`<svg xmlns='http://www.w3.org/2000/svg' width='1em' hei
 </svg>`;
 
 const paths={
+readerDevice:'M6 2.5h12a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5ZM7 5h10v12H7zM10.5 19.3h3',
+encyclopedia:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c-2.5 2.4-3.8 5.6-3.8 9s1.3 6.6 3.8 9c2.5-2.4 3.8-5.6 3.8-9S14.5 5.4 12 3ZM5 6.5c4.6 2 9.4 2 14 0M5 17.5c4.6-2 9.4-2 14 0',
+movieBoard:'M3 10h18v10H3zM3 10 2 5.8l17.6-3.5 1 4.2L3 10ZM6 5l3.5 3.5M12 3.8l3.5 3.5M7 14h10M7 17h6',
+readingBook:'M12 6.5C9 4.3 5.5 4 2.5 5.2v13.6c3.2-1.1 6.5-.8 9.5 1.2 3-2 6.3-2.3 9.5-1.2V5.2C18.5 4 15 4.3 12 6.5ZM12 6.5V20M5.5 8.5c1.4-.1 2.7.2 4 .8M14.5 9.3c1.3-.6 2.6-.9 4-.8',
+notesPage:'M5 3h14v18H5zM5 7h14M8 11h8M8 14.5h8M8 18h5M9 2v3M15 2v3',
 contents:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
 canvas:'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 7h10v10H7z',
 guide:'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 6v2M12 16v2M6 12h2M16 12h2',

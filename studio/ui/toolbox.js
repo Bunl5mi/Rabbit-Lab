@@ -41,12 +41,13 @@ export function toolbox(groups){
  };
 }
 
+const templateSymbols={tweet:'comment',notes:'notesPage',translate:'language',douban:'movieBoard',weread:'readingBook',kindle:'readerDevice',wiki:'encyclopedia'};
 export function renderTemplatePicker(root,items,current,select){
  const grid=document.createElement('div');grid.className='atelier-templates';
  for(const item of items){
   const b=document.createElement('button');b.type='button';b.className='atelier-template';
   b.setAttribute('aria-pressed',String(item===current));
-  const art=document.createElement('span');art.className='atelier-template-icon';art.innerHTML=icon(item.templateIcon||'page');
+  const art=document.createElement('span');art.className='atelier-template-icon';art.innerHTML=icon(templateSymbols[item.id]||item.templateIcon||'page');
   const title=document.createElement('strong');title.textContent=item.name;
   const mark=document.createElement('span');mark.className='atelier-check';mark.setAttribute('aria-hidden','true');
   b.append(art,title,mark);b.onclick=()=>select(item);grid.append(b);
