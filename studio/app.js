@@ -1,6 +1,6 @@
 import {renderTypography,bindGrip} from './ui/typography.js';
 import {createRichEditor} from './ui/rich-editor.js';
-import {templates} from './registry.js?v=138';
+import {templates} from './registry.js?v=138-roles-cf4faad';
 import {createState} from './core/state.js';
 import {renderFields} from './ui/fields.js';
 import {icon} from './icons.js';
@@ -8,7 +8,8 @@ import {studioTools,renderTemplatePicker} from './ui/toolbox.js';
 import {dollIcon} from './ui/doll-icons.js';
 import {lastTemplate,rememberTemplate,readView,rememberView} from './core/preferences.js';
 import {readSession,readDraft,selectDocument,writeDocument,storageMessage} from './core/library.js?v=backup-d306303';
-import {openLibrary} from './ui/library.js?v=backup-d306303';
+import {openLibrary} from './ui/library.js?v=roles-cf4faad';
+import {openCharacters} from './ui/characters.js?v=roles-cf4faad';
 const $=id=>document.getElementById(id);
 const studio=$('studio'),stage=$('stage'),paper=$('paper'),wrap=$('paper-wrap'),sheet=$('sheet'),content=$('sheet-content'),dock=$('dock');
 let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFrame=0,toastTimer;
@@ -683,6 +684,14 @@ function flushCurrent(){if(!state)return;rich.flush();state.flush();saveWorkspac
 window.addEventListener('pagehide',flushCurrent);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCurrent();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(immersive)setPreview(false);else if(rich.active)rich.finish();else closeSheet();}});
 $('work-library').onclick=()=>showLibrary();
+$('character-library').innerHTML=icon('profile');
+$('character-library').onclick=()=>{
+ if(!state||switching||immersive||openingExport||document.querySelector('dialog[open]'))return;
+ if(rich.composing){toast('请先完成当前文字输入');return;}
+ if(rich.active)rich.finish();
+ document.activeElement?.blur();setGuide(false);closeSheet();
+ openCharacters({toast});
+};
 async function startWorkspace(){
  const item=lastTemplate(templates);
  const ok=await activate(item);

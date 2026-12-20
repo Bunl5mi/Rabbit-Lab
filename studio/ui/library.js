@@ -63,7 +63,7 @@ export function openLibrary(api,filter=api.template().id){
  async function getBackupModule(){
   if(backupModule)return backupModule;
   try{
-   const mod=await import('../core/backup.js?v=backup-d306303');
+   const mod=await import('../core/backup.js?v=roles-cf4faad');
    if(typeof mod.buildBackup!=='function'||typeof mod.inspectBackup!=='function'||typeof mod.restoreBackup!=='function')throw new Error('备份模块不完整');
    backupModule=mod;return mod;
   }catch(error){

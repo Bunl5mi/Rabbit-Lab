@@ -1,4 +1,4 @@
-import tweet from '../templates/tweet/index.js';
+import tweet from '../templates/tweet/index.js?v=roles-cf4faad';
 import notes from '../templates/notes/index.js';
 import translate from '../templates/translate/index.js';
 import douban from '../templates/douban/index.js';

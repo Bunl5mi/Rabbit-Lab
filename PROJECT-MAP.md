@@ -35,7 +35,9 @@
 - studio/ui/library.js：全局作品库、筛选、搜索、收藏、复制、重命名、单份工程导入导出、完整备份与恢复面板、紧急工程导出。
 - studio/styles/library.css：作品库与顶部文件夹入口样式。
 - templates/wiki/entries.js：旧维基词条读取与兼容迁移，保留原数据库。
-- studio/core/characters.js：公共角色库。
+- studio/core/characters.js：公共角色库 IndexedDB 储存、旧角色兼容复制、收藏、回收站、并发版本检查及备份合并。
+- studio/ui/characters.js：全局角色库与共用人物选择器，支持头像、名称、英文名、ID、认证、备注、搜索、编辑及复制。
+- studio/styles/characters.css：角色库抽屉、头像、人物列表、角色选择器、顶部入口及手机端适配。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
 - studio/core/fonts.js：字体配置、按需加载、字重匹配。
 - studio/core/squircle.js：连续圆角。
@@ -68,15 +70,15 @@
 自定义面板 render(root,api)，支持 read、change、patch、open、back、refresh、current、toast、detail。
 点击成品通过 data-edit 指向面板，data-field 定位字段或评论图片 ID。
 公共表单支持 visibleWhen 条件显示。数组更新使用不可变方式。
-LAB 草稿键 rabbitLabDraft:v1:模板ID，角色库 rabbitLabCharacters:v1。
+LAB 旧草稿键 rabbitLabDraft:v1:模板ID。角色库使用独立 IndexedDB rabbitLabCharacterLibrary v1，characters 与 meta 对象仓库。首次兼容读取 rabbitLabCharacters:v1，保留原始 localStorage 数据；新版调用均为异步接口。角色资料独立复制，不自动改写已有作品。
 
 ## 全局备份约定
-- 完整备份为 BunnyDollBackup v1，扩展名 .bunny，单份工程仍为 BunnyDollWork v1 JSON。
+- 完整备份导出 BunnyDollBackup v2，扩展名 .bunny，兼容读取 v1。v2 将角色作为独立分条记录保存在头部和作品记录之间，包含角色收藏、回收站、英文名与备注。单份工程仍为 BunnyDollWork v1 JSON。
 - 备份包含作品、回收站、已有独立草稿、历史记录、角色、编辑会话及工作室视图偏好。图片随工程本身保存。
 - 使用带长度的分条记录和分块完整性校验。单条记录最大 64MB，头部最大 16MB，最多 20000 份内容；仍需考虑 iOS 本机可用内存。
 - 恢复采用逐份事务合并，冲突创建独立副本，草稿不覆盖本机草稿。migration 的 backup:v1: 前缀用于记录已恢复工程，保留原 wiki: 迁移记录。
 - 恢复不自动切换正在编辑的作品。编辑会话通过恢复结果中的入口主动打开，视图偏好仅可选补充缺失项。
-- 备份不加密，完整性校验不等于来源认证。仅导入可信文件。角色库仍为原 localStorage 储存，后续升级需同步维护备份模块。
+- 备份不加密，完整性校验不等于来源认证。仅导入可信文件。角色使用独立 IndexedDB，恢复时非覆盖合并并映射作品引用。旧版工作室不支持读取新版 v2 完整备份。
 - 功能上线后需实测七模板富文本、本地图片、备份下载、恢复、重复导入以及空间不足场景。
 
 ## 待开发方向

@@ -1,8 +1,9 @@
 import {snapshotLibrary,mergeBackupDocument,storageMessage} from './library.js?v=backup-d306303';
-import {getCharacters,validateBackupCharacters,mergeBackupCharacters} from './characters.js?v=backup-d306303';
+import {snapshotCharacters,validateBackupCharacters,mergeBackupCharacters} from './characters.js?v=roles-cf4faad';
 import {readView} from './preferences.js';
 
 const MAGIC='BUNNY-DOLL-BACKUP-1\n';
+const MAGIC2='BUNNY-DOLL-BACKUP-2\n';
 const MAX_RECORD=64*1024*1024;
 const MAX_HEADER=16*1024*1024;
 const CHUNK=2*1024*1024;
@@ -84,8 +85,9 @@ function remapRoles(value,mapping){
  return result;
 }
 function validateHeader(header,templates){
- if(!plain(header)||header.format!=='BunnyDollBackup'||header.version!==1||!Number.isInteger(header.count)||header.count<0||header.count>MAX_COUNT||!Number.isFinite(header.createdAt)||header.createdAt<0||header.createdAt>8640000000000000)throw new Error('备份版本或文件信息不正确');
+ if(!plain(header)||header.format!=='BunnyDollBackup'||![1,2].includes(header.version)||!Number.isInteger(header.count)||header.count<0||header.count>MAX_COUNT||!Number.isFinite(header.createdAt)||header.createdAt<0||header.createdAt>8640000000000000)throw new Error('备份版本或文件信息不正确');
  if(!Array.isArray(header.sessions)||header.sessions.length>templates.size||!plain(header.views))throw new Error('备份的编辑记录异常');
+ if(header.version===2&&(!Number.isInteger(header.roleCount)||header.roleCount<0||header.roleCount>5000||!Array.isArray(header.characters)||header.characters.length))throw new Error('角色备份记录信息异常');
  const seen=new Set();
  for(const row of header.sessions){
   if(!plain(row)||!templates.has(row.id)||seen.has(row.id)||typeof row.work!=='string'||(row.work&&!validId(row.work)))throw new Error('模板编辑记录异常');
@@ -111,9 +113,11 @@ export async function buildBackup(api,report){
  api.saveView?.();
  report('正在整理作品与草稿…');
  const ids=Array.from(api.templates.keys());
- const roles=validateBackupCharacters(getCharacters());
+ const roleParts=[];
+ report('正在整理公共角色库…');
+ const roleCount=await snapshotCharacters(item=>{roleParts.push(frame(item));if(roleParts.length%10===0)report('正在整理第 '+roleParts.length+' 个角色…');});
  const views=Object.fromEntries(ids.map(id=>[id,readView(id)]));
- const parts=[];const stats={works:0,drafts:0,trash:0,history:0,favorites:0,roles:roles.length};
+ const parts=[];const stats={works:0,drafts:0,trash:0,history:0,favorites:0,roles:roleCount};
  const sessions=await snapshotLibrary(ids,(doc,previous)=>{
   if(!api.templates.has(doc.template))throw new Error('存在当前版本尚未注册的模板，已暂停备份');
   if(!doc.data)throw new Error('存在无法读取的工程，已暂停备份');
@@ -126,10 +130,10 @@ export async function buildBackup(api,report){
   if(previous)stats.history++;
   if(parts.length%8===0)report('正在整理第 '+parts.length+' 份内容…');
  });
- const header={format:'BunnyDollBackup',version:1,createdAt:Date.now(),count:parts.length,characters:roles,sessions,views,last:api.template().id};
+ const header={format:'BunnyDollBackup',version:2,createdAt:Date.now(),count:parts.length,characters:[],roleCount,sessions,views,last:api.template().id};
  validateHeader(header,api.templates);
- const body=new Blob([MAGIC,frame(header,MAX_HEADER),...parts],{type:TYPE});
- parts.length=0;
+ const body=new Blob([MAGIC2,frame(header,MAX_HEADER),...roleParts,...parts],{type:TYPE});
+ roleParts.length=0;parts.length=0;
  const sum=await integrity(body,n=>report('正在生成完整性校验 · '+n+'%'));
  const blob=new Blob([body,sum],{type:TYPE});
  const date=new Date();
@@ -157,15 +161,28 @@ async function* records(archive,api,verify){
 export async function inspectBackup(file,api,verify,report){
  requireCrypto();
  if(!file||file.size<MAGIC.length+74)throw new Error('这不是完整的 Bunny Doll 备份');
- if(await file.slice(0,MAGIC.length).text()!==MAGIC)throw new Error('请选择 .bunny 完整备份。单份 JSON 请使用作品库的「导入」');
+ const magic=await file.slice(0,MAGIC.length).text();
+ if(magic!==MAGIC&&magic!==MAGIC2)throw new Error('请选择 .bunny 完整备份。单份 JSON 请使用作品库的「导入」');
  const body=file.slice(0,file.size-64);const expected=await file.slice(-64).text();
  if(!/^[0-9a-f]{64}$/.test(expected))throw new Error('备份文件缺少完整性信息');
  const actual=await integrity(body,n=>report('正在检查文件完整性 · '+n+'%'));
  if(actual!==expected)throw new Error('备份文件已损坏或不完整，未写入本机');
  const first=await readFrame(body,MAGIC.length,MAX_HEADER);
  const header=validateHeader(first.value,api.templates);
- const archive={body,header,start:first.end};
- const stats={works:0,drafts:0,trash:0,history:0,favorites:0,roles:header.characters.length};
+ if((magic===MAGIC2?2:1)!==header.version)throw new Error('备份版本标识不一致');
+ let start=first.end;
+ if(header.version===2){
+  const ids=new Set();
+  for(let i=0;i<header.roleCount;i++){
+   const role=await readFrame(body,start);start=role.end;
+   const item=validateBackupCharacters([role.value])[0];
+   if(ids.has(item.id))throw new Error('备份中存在重复的角色编号');
+   ids.add(item.id);
+   if(i%8===0){report('正在检查角色 · '+(i+1)+' / '+header.roleCount);await wait();}
+  }
+ }
+ const archive={body,header,start,rolesStart:first.end};
+ const stats={works:0,drafts:0,trash:0,history:0,favorites:0,roles:header.version===2?header.roleCount:header.characters.length};
  for await(const {doc,previous,index} of records(archive,api,verify)){
   if(doc.draft)stats.drafts++;else if(doc.trashed)stats.trash++;else stats.works++;
   if(doc.favorite)stats.favorites++;if(previous)stats.history++;
@@ -180,8 +197,22 @@ export async function restoreBackup(archive,api,verify,report,preferences=false)
  const result={added:0,copy:0,draft:0,skipped:0,roles:0,roleSkipped:0,roleConflicts:0,views:0,viewFailed:0,processed:0,sessions:[]};
  try{
   report('正在合并角色资料…');
-  const roles=mergeBackupCharacters(archive.header.characters);
-  result.roles=roles.added;result.roleSkipped=roles.skipped;result.roleConflicts=roles.conflicts;
+  const roles={mapping:new Map()};
+  const mergeRoles=async entries=>{
+   const part=await mergeBackupCharacters(entries);
+   result.roles+=part.added;result.roleSkipped+=part.skipped;result.roleConflicts+=part.conflicts;
+   for(const [from,to] of part.mapping)roles.mapping.set(from,to);
+  };
+  if(archive.header.version===1){await mergeRoles(archive.header.characters);}
+  else{
+   let offset=archive.rolesStart;
+   for(let i=0;i<archive.header.roleCount;i++){
+    const r=await readFrame(archive.body,offset);offset=r.end;
+    await mergeRoles([r.value]);
+    if(i%5===0){report('正在恢复角色 · '+(i+1)+' / '+archive.header.roleCount);await wait();}
+   }
+   if(offset!==archive.start)throw new Error('角色备份边界异常');
+  }
   const map=new Map();
   for await(const {doc,previous,index,part} of records(archive,api,verify)){
    report('正在恢复作品 · '+index+' / '+archive.header.count);
