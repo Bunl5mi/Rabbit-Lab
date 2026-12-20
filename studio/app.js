@@ -295,10 +295,75 @@ function draw(){
 }
 function change(key,value,merge){state.set(key,value,merge);draw();}
 let panelDetail='';
-function closeSheet(){panel='';panelDetail='';trail=[];panelHistory.length=0;sheet.hidden=true;sheet.classList.remove('type-open');content.replaceChildren();markSelection();requestLayout();}
+let fitFrame=0,manualSheet=false,gripPending=false,gripStartY=0,gripMoved=false;
+const sheetGrip=$('sheet-grip');
+const sheetHint=document.createElement('button');
+sheetHint.type='button';sheetHint.id='sheet-more-hint';sheetHint.hidden=true;
+sheetHint.setAttribute('aria-label','向下滚动查看更多设置');
+sheetHint.innerHTML='<span>下滑查看更多</span>'+icon('down');
+sheet.append(sheetHint);
+function autoSheetEnabled(){
+ return !!panel&&panel!=='typography'&&panel!=='components'&&panel!=='templates'&&!sheet.hidden;
+}
+function updateSheetHint(){
+ const more=!!panel&&!sheet.hidden&&panel!=='typography'&&content.clientHeight>0&&content.scrollHeight-content.clientHeight-content.scrollTop>8&&!studio.classList.contains('typing');
+ sheetHint.hidden=!more;
+}
+function fitSheet(){
+ fitFrame=0;
+ if(!panel||sheet.hidden)return;
+ if(autoSheetEnabled()&&!manualSheet&&!gripPending){
+  const typing=studio.classList.contains('typing');
+  const available=studio.clientHeight;
+  const fixed=studio.querySelector('.topbar').offsetHeight+studio.querySelector('.workspace-label').offsetHeight+dock.offsetHeight;
+  const reserve=typing?38:Math.min(105,Math.round(available*.15));
+  const limit=Math.max(120,Math.floor(Math.min(available*(typing?.78:.68),available-fixed-reserve)));
+  const height=limit+'px';
+  if(sheet.style.getPropertyValue('--fit-limit')!==height)sheet.style.setProperty('--fit-limit',height);
+  sheet.classList.add('fit-content-sheet');
+ }else sheet.classList.remove('fit-content-sheet');
+ updateSheetHint();requestLayout();
+}
+function queueSheetFit(){if(!fitFrame&&panel&&!sheet.hidden)fitFrame=requestAnimationFrame(fitSheet);}
+function resetSheetFit(){
+ if(fitFrame)cancelAnimationFrame(fitFrame);fitFrame=0;manualSheet=false;gripPending=false;gripMoved=false;
+ sheet.classList.remove('fit-content-sheet');sheet.style.removeProperty('--fit-limit');sheetHint.hidden=true;
+}
+sheetHint.onclick=()=>{
+ content.scrollBy({top:Math.max(90,content.clientHeight*.7),behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+};
+content.addEventListener('scroll',updateSheetHint,{passive:true});
+content.addEventListener('input',queueSheetFit);content.addEventListener('change',queueSheetFit);
+content.addEventListener('load',queueSheetFit,true);
+if(window.ResizeObserver){
+ const sheetObserver=new ResizeObserver(()=>queueSheetFit());
+ sheetObserver.observe(content);sheetObserver.observe(studio);
+}
+if(window.MutationObserver){
+ const sheetChanges=new MutationObserver(()=>queueSheetFit());
+ sheetChanges.observe(content,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open']});
+}
+sheetGrip.addEventListener('pointerdown',e=>{
+ if(!autoSheetEnabled()||manualSheet)return;
+ gripPending=true;gripMoved=false;gripStartY=e.clientY;
+},true);
+sheetGrip.addEventListener('pointermove',e=>{
+ if(!gripPending||gripMoved||Math.abs(e.clientY-gripStartY)<4)return;
+ gripMoved=true;manualSheet=true;sheet.classList.remove('fit-content-sheet');
+},true);
+function finishSheetGrip(){
+ if(!gripPending)return;gripPending=false;queueSheetFit();
+}
+window.addEventListener('pointerup',finishSheetGrip,true);window.addEventListener('pointercancel',finishSheetGrip,true);
+sheetGrip.addEventListener('click',()=>{
+ if(!autoSheetEnabled())return;manualSheet=true;gripPending=false;sheet.classList.remove('fit-content-sheet');queueSheetFit();
+},true);
+
+function closeSheet(){resetSheetFit();panel='';panelDetail='';trail=[];panelHistory.length=0;sheet.hidden=true;sheet.classList.remove('type-open');content.replaceChildren();markSelection();requestLayout();}
 function drawPanel(){
  if(!panel)return;
  sheet.classList.toggle('type-open',panel==='components'||!!template.panels[panel]?.expandable||(panel==='typography'&&!!template.panels[panel]?.tabs));sheet.hidden=false;content.scrollTop=0;
+ sheet.classList.toggle('fit-content-sheet',autoSheetEnabled()&&!manualSheet);sheetHint.hidden=true;
  $('sheet-back').innerHTML=icon(trail.length?'back':'close');
  $('sheet-back').setAttribute('aria-label',trail.length?'返回上一级':'关闭面板');
  $('sheet-done').hidden=!trail.length&&(panel==='templates'||panel==='components');
@@ -355,7 +420,7 @@ function drawPanel(){
    if(required>0)sheet.style.setProperty('--components-height',required+'px');
   }
  }
- markSelection();requestLayout();
+ markSelection();fitSheet();queueSheetFit();requestLayout();
 }
 function openPanel(key,nested=false,field=''){
  if(immersive||switching)return;
@@ -373,6 +438,7 @@ function openPanel(key,nested=false,field=''){
   trail.push(panel);
   panelHistory.push({key:panel,detail:panelDetail,top:content.scrollTop});
  }else if(!nested){trail=[];panelHistory.length=0;}
+ if(panel!==key||panelDetail!==field)resetSheetFit();
  panel=key;panelDetail=field;drawPanel();
  const target=field?Array.from(content.querySelectorAll('[id]')).find(node=>node.id==='field-'+field):null;
  if(target){
@@ -544,6 +610,7 @@ $('sheet-done').onclick=()=>{document.activeElement?.blur();closeSheet();};
 $('sheet-back').onclick=()=>{
  document.activeElement?.blur();
  if(!trail.length){closeSheet();return;}
+ resetSheetFit();
  const previous=panelHistory.pop();panel=trail.pop();
  panelDetail=previous?.key===panel?previous.detail:'';
  drawPanel();
@@ -608,6 +675,7 @@ function viewport(){
   studio.style.top=Math.max(0,Math.round(vv.offsetTop))+'px';
  }else{studio.style.height='';studio.style.top='';}
  requestLayout();
+ if(panel)queueSheetFit();
  if(richActive&&!editingColor&&!zoomed)requestCaretReveal();
 }
 let fieldRevealFrame=0;
@@ -687,6 +755,10 @@ $('work-library').onclick=()=>showLibrary();
 $('character-library').innerHTML=icon('profile');
 $('character-library').onclick=()=>{
  if(!state||switching||immersive||openingExport||document.querySelector('dialog[open]'))return;
+ if(template.id==='weread'&&panel==='review'){
+  const choose=content.querySelector('[data-review-character]');
+  if(choose){if(!choose.disabled)choose.click();return;}
+ }
  if(rich.composing){toast('请先完成当前文字输入');return;}
  if(rich.active)rich.finish();
  document.activeElement?.blur();setGuide(false);closeSheet();
