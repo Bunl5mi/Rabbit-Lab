@@ -1,6 +1,7 @@
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage,isLocalImage} from '../../studio/core/images.js';
 import {sampleImageURL,hexRgb} from '../../studio/core/colors.js';
+import {characterPicker} from '../../studio/ui/characters.js?v=sync-121a545';
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function button(label,fn,cls='db-button'){const b=node('button',cls,label);b.type='button';b.onclick=fn;return b;}
@@ -83,8 +84,10 @@ export function userPanel(root,api){
  root.className='db-editor';const d=api.read();
  const avatar=node('div','db-avatar-preview');
  if(isLocalImage(d.avatar)){const img=node('img');img.src=d.avatar;img.alt='用户头像';avatar.append(img);}else avatar.textContent=Array.from(d.name.trim())[0]||'兔';
- root.append(avatar);pickImage(root,api,true);
- fields(root,[text('name','用户昵称')],api,(key,value,merge)=>{api.change(key,value,merge);if(!d.avatar)avatar.textContent=Array.from(value.trim())[0]||'兔';});
+ root.append(avatar);
+ const choose=characterPicker(api,{label:'从公共角色库选择豆瓣用户',apply:values=>api.patch(values)});
+ root.append(choose);pickImage(root,api,true);
+ fields(root,[text('name','用户昵称')],api,(key,value,merge)=>{api.change(key,value,merge);if(!api.read().avatar)avatar.textContent=Array.from(value.trim())[0]||'兔';});
 }
 export function coverPanel(root,api){
  root.className='db-editor';const d=api.read();

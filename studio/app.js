@@ -499,7 +499,7 @@ async function activate(item,requested=null,fresh=false){
    nextState=createState(item.id,item.defaults,saveStatus,item.normalize);
    toast('作品库暂不可用，正在使用旧版草稿');
   }
-  if(item.id==='tweet'||item.id==='weread'){
+  if(['tweet','weread','douban','wiki'].includes(item.id)){
    try{
     const initial=nextState.data;
     const resolved=await resolveRoles(item.id,initial);
@@ -792,15 +792,15 @@ $('work-library').onclick=()=>showLibrary();
 function refreshRoleView(){
  if(!state||!template||rich.active)return;
  draw();
- if(panel&&['account','comment','comments','review','reviews'].includes(panel)){
+ if(panel&&['account','comment','comments','review','reviews','user','blocks'].includes(panel)){
   const top=content.scrollTop;drawPanel();content.scrollTop=top;
  }
 }
 function roleChanged(role){
- if(!state||!role?.id||!['tweet','weread'].includes(template.id))return;
+ if(!state||!role?.id||!['tweet','weread','douban','wiki'].includes(template.id))return;
  const id=template.id;
  const changed=state.rebase(snapshot=>syncRole(id,snapshot,role),true);
- if(changed||['account','comment','review'].includes(panel))refreshRoleView();
+ if(changed||['account','comment','review','user','blocks'].includes(panel))refreshRoleView();
 }
 async function preserveBeforeErase(role){
  if(switching||!state||!activeDocument||!activeStorage)throw new Error('作品库暂不可用，已暂停永久删除');
@@ -811,7 +811,7 @@ async function preserveBeforeErase(role){
  if(owner!==state||docId!==activeDocument?.id)throw new Error('当前作品已切换，请重新打开角色库');
  if(result.current){activeDocument=result.current;activeStorage.adopt(result.current);syncLibraryButton();}
  const changed=owner.rebase(snapshot=>syncRole(id,snapshot,role,true));
- if(changed||['account','comment','review'].includes(panel))refreshRoleView();
+ if(changed||['account','comment','review','user','blocks'].includes(panel))refreshRoleView();
 }
 $('character-library').innerHTML=icon('profile');
 $('character-library').onclick=()=>{

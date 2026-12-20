@@ -1,6 +1,8 @@
 import {el,btn,actions,hint,field,fields,text,toggle,range,select,move,locate,colorField,imageControl,paintCover} from './common.js';
 import {uid,names,newBlock,clamp,revisionText,sourceLabel} from './model.js';
 import {smallRich,summary} from './rich.js';
+import {characterPicker} from '../../studio/ui/characters.js?v=sync-121a545';
+import {localWikiRoleEdit} from '../../studio/core/role-sync.js?v=sync-121a545';
 export function basicPanel(root,api){
  const d=api.read();root.className='wk-editor';
  const box=fields(root,[text('title','词条标题 · 这篇文章介绍的对象'),text('subtitle','引言 · 用一句话介绍它')],d,api.change);
@@ -136,8 +138,28 @@ export function blocksPanel(root,api){
     const del=btn('删除',()=>{if(!confirm('确定删除这一项吗？'))return;change({items:get().items.filter(x=>x.id!==item.id)},false);api.open('blocks',b.id);},'wk-icon-btn wk-danger');
     itemHead.append(before,after,del);sub.append(itemHead);
     if(people){
-     imageControl(sub,api,{value:item.image,label:'人物头像',square:true,maxSize:400,save:image=>{save({image},false);api.refresh();}});
-     field(sub,'姓名',item.name,v=>save({name:v}),'例如：熊二');field(sub,'人物关系',item.relation,v=>save({relation:v}),'例如：朋友');
+     const readPerson=()=>get()?.items.find(x=>x.id===item.id);
+     const savePerson=(patch,merge=false)=>{
+      const person=readPerson();if(!api.current()||!person)return;
+      save(localWikiRoleEdit(person,patch),merge);
+     };
+     imageControl(sub,api,{value:item.image,label:'人物头像',square:true,maxSize:400,save:image=>{savePerson({image});if(api.current())api.refresh();}});
+     const choose=characterPicker(api,{
+      read:()=>{
+       const person=readPerson();if(!person)return null;
+       return {roleId:person.roleId||'',roleSync:person.roleSync||'',name:person.name||'',avatar:person.image||''};
+      },
+      label:'从公共角色库选择人物',
+      apply:values=>{
+       if(!api.current()||!readPerson())return;
+       const patch={roleId:values.roleId,roleSync:values.roleSync};
+       if(Object.hasOwn(values,'name'))patch.name=values.name;
+       if(Object.hasOwn(values,'avatar'))patch.image=values.avatar;
+       save(patch,false);if(api.current())api.refresh();
+      }
+     });
+     sub.append(choose);
+     field(sub,'姓名',item.name,v=>savePerson({name:v},true),'例如：熊二');field(sub,'人物关系',item.relation,v=>save({relation:v}),'例如：朋友');
     }else if(item.type==='subtitle')field(sub,'分组小标题',item.text,v=>save({text:v}),'例如：基本资料');
     else{
      field(sub,'项目名称',item.key,v=>save({key:v}),'例如：平均寿命');

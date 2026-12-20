@@ -59,11 +59,11 @@ export function createState(id,defaults,onStatus,normalize,storage=null){
   const gesture=typeof merge==='symbol';
   const group=gesture?merge:merge?(mergeKey||k):'';
   if(!group||lastKey!==group||(!gesture&&now-lastTime>700)){past.push({...data});if(past.length>40)past.shift();}
-  const values=id==='tweet'?localRoleEdit(data,{[k]:v}):{[k]:v};
+  const values=['tweet','douban'].includes(id)?localRoleEdit(data,{[k]:v}):{[k]:v};
   lastKey=group;lastTime=now;future=[];data={...data,...values};queue();
  }
  function patch(values){
-  if(id==='tweet')values=localRoleEdit(data,values);
+  if(['tweet','douban'].includes(id))values=localRoleEdit(data,values);
   const changes={};
   for(const [k,v] of Object.entries(values)){
    if(!matches(k,v)||Object.is(data[k],v))continue;

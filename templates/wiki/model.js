@@ -12,7 +12,14 @@ export function initial(){return {
 export function normalizeBlock(raw){
  const b=raw&&typeof raw==='object'?raw:{};
  const type=Object.hasOwn(names,b.type)?b.type:'paragraph';
- const items=Array.isArray(b.items)?b.items.filter(x=>x&&typeof x==='object').map(x=>({...x,id:str(x.id)||uid('item')})):[];
+ const items=Array.isArray(b.items)?b.items.filter(x=>x&&typeof x==='object').map(x=>{
+  const item={...x,id:str(x.id)||uid('item')};
+  if(type==='relations'){
+   item.roleId=str(x.roleId);item.roleSync=str(x.roleSync);
+   item.name=str(x.name);item.image=str(x.image);item.relation=str(x.relation);
+  }
+  return item;
+ }):[];
  return {...b,id:str(b.id)||uid('block'),type,text:str(b.text),html:str(b.html),body:str(b.body),bodyHtml:typeof b.bodyHtml==='string'?b.bodyHtml:str(b.html),src:str(b.src),alt:str(b.alt),caption:str(b.caption),width:clamp(b.width,10,100,100),date:str(b.date),color:color(b.color,'#959392'),background:color(b.background,'#fafaf9'),icon:str(b.icon),title:str(b.title),summary:str(b.summary),open:b.open===true,image:str(b.image),imageAlt:str(b.imageAlt),imageCaption:str(b.imageCaption),imageRatio:['3-4','original'].includes(b.imageRatio)?b.imageRatio:'4-3',items};
 }
 export function newBlock(type){return normalizeBlock({type,title:type==='relations'?'人物关系':'',open:type==='facts'});}

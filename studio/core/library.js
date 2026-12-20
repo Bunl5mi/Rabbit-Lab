@@ -231,7 +231,7 @@ export function mergeBackupDocument(source,previous,marker){
 }
 export async function preserveRoleBeforeErase(role,active=null){
  if(!role?.id||!role.trashed)throw new Error('角色状态不正确');
- for(const template of ['tweet','weread']){
+ for(const template of ['tweet','weread','douban','wiki']){
   const existing=await getDocument(draftKey(template));
   if(!existing&&localStorage.getItem('rabbitLabDraft:v1:'+template))await readDraft(template);
  }
@@ -246,7 +246,7 @@ export async function preserveRoleBeforeErase(role,active=null){
      const doc=cursor.value;
      const isCurrent=!history&&active&&doc.id===active.id;
      if(isCurrent&&(doc.revision||0)!==(active.revision||0))throw new Error('当前作品已在其他页面更新，请重新打开后再删除角色');
-     if(!['tweet','weread'].includes(doc.template)||!doc.data){cursor.continue();return;}
+     if(!['tweet','weread','douban','wiki'].includes(doc.template)||!doc.data){cursor.continue();return;}
      const data=syncRole(doc.template,doc.data,role,true);
      if(data===doc.data){cursor.continue();return;}
      const next={...doc,data,revision:(doc.revision||0)+1};

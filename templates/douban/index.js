@@ -9,7 +9,7 @@ function initial(movie=false){
   title:movie?'春天从他的遗址经过':'漫长的回声',year:movie?'2026':'',
   meta:movie?'中国 / 剧情 爱情 / 兔丽叶':'示例作者 / 2026 / 示例出版社',
   movieTextColor:'white',score:8.4,name:'兔兔',date:today(),dateSync:true,status:'',stars:5,
-  bodyHtml:'',
+  bodyHtml:'',roleId:'',roleSync:'',
   body:movie?'有些故事，在春天结束，又在另一个春天重新开始。':'读到最后一页的时候，窗外已经暗下来了。我把书合上，坐了一会儿，忽然想起小时候住过的那间屋子。',
   footer:'',image:'',avatar:'',color:'#e9e9e6',colorMode:'default',sample:{},crop:{x:50,y:50,zoom:1},
   font:'system',weight:'400',size:15,line:1.78,gap:.55,tracking:0,align:'left',height:780,autoHeight:true
