@@ -105,8 +105,9 @@ export function renderCommentPanel(root,api){
  function fields(items,cls=''){
   const host=el('div',cls);root.append(host);renderFields(host,items,current,change,api.open);return host;
  }
- const account=fields([textField('name','用户名'),textField('handle','用户 ID')],'lab-comment-pair');
- account.querySelector('#field-handle').placeholder='无需填写 @';
+ const account=fields([textField('name','用户名'),textField('handle','社交账号')],'lab-comment-pair');
+ const handleInput=account.querySelector('#field-handle');
+ handleInput.placeholder='无需填写 @';handleInput.autocapitalize='off';handleInput.spellcheck=false;handleInput.setAttribute('autocorrect','off');
  fields([{type:'toggle',key:'verified',label:'蓝 V 认证'}]);
  const body=fields([{type:'textarea',key:'body',label:'评论正文'}]);
  body.querySelector('textarea').placeholder='输入评论内容……';

@@ -37,7 +37,7 @@
 - templates/wiki/entries.js：旧维基词条读取与兼容迁移，保留原数据库。
 - studio/core/characters.js：公共角色库 IndexedDB 储存、旧角色兼容复制、收藏、回收站、并发版本检查及备份合并。
 - studio/core/role-sync.js：公共角色按字段同步、独立修改、资料读取、解除同步及人物快照。支持推文主账号、评论、微信读书书评、豆瓣用户及维基人物关系。
-- studio/ui/characters.js：全局角色管理与公共 characterPicker 轻量选择组件。顶部统一管理角色；模板选择器提供搜索、收藏、调用、另存当前资料及新建并使用。支持账号完整资料或仅名称与头像两种调用方式。
+- studio/ui/characters.js：公共角色管理及 characterPicker 轻量选择组件。角色仅名称必填，头像、备注、收藏为基础设置；英文名、社交账号与蓝 V 认证收纳至可折叠的更多资料。支持搜索、收藏、调用、另存当前资料及新建并使用。
 - studio/styles/characters.css：角色库抽屉、头像、人物列表、角色选择器、顶部入口及手机端适配。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
 - studio/core/fonts.js：字体配置、按需加载、字重匹配。
@@ -77,6 +77,8 @@ LAB 旧草稿键 rabbitLabDraft:v1:模板ID。角色库使用独立 IndexedDB ra
 - 顶部角色图标始终打开完整角色管理，不根据模板改变用途；保留原编辑面板。
 - 模板使用 characterPicker(api,{read,apply,account,label,className}) 创建轻量角色选择按钮。read 返回当前资料，apply 接收需要一次性写入的资料。
 - account:true 用于推文账号和评论，复制 roleId、name、avatar、handle、verified；默认只复制 roleId、name、avatar，用于微信读书等人物资料。
+- account:true 的选择器新建与另存角色时默认展开更多资料；公共管理及非社交模板默认收起。折叠仅影响显示，不清空扩展资料。
+- 列表不展示认证勾选图标；选择器仅使用小圆点标识当前人物。公共列表摘要优先备注、账号、英文名；账号模板优先账号；普通人物选择器优先备注与英文名。认证仍由支持的成品模板正常渲染。
 - 模板自由编辑不反向更新角色库。roleSync 使用前缀 1，n 代表名称、a 代表头像、h 代表账号、v 代表认证；单独修改字段移除对应同步标识，重新选择角色恢复同步。选择器内另存当前资料只创建独立新角色；空白新建角色保存后直接调用。
 - 角色库保存后使用 state.rebase 同步当前资料与撤回重做快照；其他作品打开时按需读取角色，不批量重写已有作品。旧版无 roleSync 的人物保留原有资料。
 - 永久删除前使用 preserveRoleBeforeErase 在作品库事务内保留关联资料并解除同步；角色数据库与作品数据库为独立事务，删除失败时提示检查。回收站内角色仍保留资料。

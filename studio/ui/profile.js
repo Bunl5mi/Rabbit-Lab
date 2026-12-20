@@ -45,7 +45,7 @@ export function renderProfile(root,api){
  top.append(avatarWrap,choose,picker);
  root.append(top);
  const fields=el('div','profile-fields');root.append(fields);
- renderFields(fields,[{type:'text',key:'name',label:'用户名'},{type:'text',key:'handle',label:'用户 ID'},{type:'toggle',key:'verified',label:'蓝 V 认证'}],data,(key,value,merge)=>{
+ renderFields(fields,[{type:'text',key:'name',label:'用户名'},{type:'text',key:'handle',label:'社交账号'},{type:'toggle',key:'verified',label:'蓝 V 认证'}],data,(key,value,merge)=>{
   api.change(key,value,merge);
   if(key==='name'&&!hasAvatar)avatar.textContent=Array.from(value.trim())[0]||'兔';
  },api.open);
