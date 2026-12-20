@@ -36,13 +36,13 @@
 - studio/styles/library.css：作品库与顶部文件夹入口样式。
 - templates/wiki/entries.js：旧维基词条读取与兼容迁移，保留原数据库。
 - studio/core/characters.js：公共角色库 IndexedDB 储存、旧角色兼容复制、收藏、回收站、并发版本检查及备份合并。
-- studio/ui/characters.js：全局角色库与共用人物选择器，支持头像、名称、英文名、ID、认证、备注、搜索、编辑及复制。
+- studio/ui/characters.js：全局角色管理与公共 characterPicker 轻量选择组件。顶部统一管理角色；模板选择器提供搜索、收藏、调用、另存当前资料及新建并使用。支持账号完整资料或仅名称与头像两种调用方式。
 - studio/styles/characters.css：角色库抽屉、头像、人物列表、角色选择器、顶部入口及手机端适配。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
 - studio/core/fonts.js：字体配置、按需加载、字重匹配。
 - studio/core/squircle.js：连续圆角。
 - studio/ui/fields.js：公共表单、开关、滑块、条件显示、导航行。
-- studio/ui/profile.js：账号、角色选择、头像上传。
+- studio/ui/profile.js：推文账号资料、公共角色调用、手机本地头像上传与移除。
 - studio/ui/rich-editor.js：正文编辑、选区、粗斜体、粘贴、段落、专注模式。
 - studio/ui/typography.js：排版分类、选项、抽屉拖动。
 
@@ -71,6 +71,13 @@
 点击成品通过 data-edit 指向面板，data-field 定位字段或评论图片 ID。
 公共表单支持 visibleWhen 条件显示。数组更新使用不可变方式。
 LAB 旧草稿键 rabbitLabDraft:v1:模板ID。角色库使用独立 IndexedDB rabbitLabCharacterLibrary v1，characters 与 meta 对象仓库。首次兼容读取 rabbitLabCharacters:v1，保留原始 localStorage 数据；新版调用均为异步接口。角色资料独立复制，不自动改写已有作品。
+
+## 公共角色调用约定
+- 顶部角色图标始终打开完整角色管理，不根据模板改变用途；保留原编辑面板。
+- 模板使用 characterPicker(api,{read,apply,account,label,className}) 创建轻量角色选择按钮。read 返回当前资料，apply 接收需要一次性写入的资料。
+- account:true 用于推文账号和评论，复制 roleId、name、avatar、handle、verified；默认只复制 roleId、name、avatar，用于微信读书等人物资料。
+- 模板自由编辑不反向更新角色库，保留 roleId 兼容旧数据及备份映射，不自动同步。选择器内另存当前资料只创建独立新角色；空白新建角色保存后直接调用。
+- 角色修改、复制、回收站和永久删除统一由完整管理界面提供；选择器仅保留全部、收藏、搜索、选择、收藏切换及新建操作。
 
 ## 全局备份约定
 - 完整备份导出 BunnyDollBackup v2，扩展名 .bunny，兼容读取 v1。v2 将角色作为独立分条记录保存在头部和作品记录之间，包含角色收藏、回收站、英文名与备注。单份工程仍为 BunnyDollWork v1 JSON。

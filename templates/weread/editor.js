@@ -1,7 +1,6 @@
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage} from '../../studio/core/images.js';
-import {getCharacter,saveCharacter,characterError} from '../../studio/core/characters.js?v=roles-cf4faad';
-import {openCharacters} from '../../studio/ui/characters.js?v=review-b75ddcf';
+import {characterPicker} from '../../studio/ui/characters.js?v=picker-d557eec';
 import {icon} from '../../studio/icons.js';
 import {wereadRanks,wereadBadges} from './assets.js';
 import {rating,rollTag,rollRating,newTag,newReview,numberText,month} from './model.js';
@@ -161,7 +160,7 @@ export function reviewPanel(root,api){
  if(!d){root.append(btn('返回书评管理',()=>api.open('reviews')));return;}
  root.dataset.reviewEditor=id;
  const token=mergeToken();const update=(values,refresh=false,key='')=>updateItem(api,'reviews',id,values,refresh,key?token(key):false);
- let selected=null,busy=false,loading=false,loadVersion=0;
+ let busy=false;
  const profileTop=el('div','wr-person-top');
  root.classList.add('wr-review-editor');
  const identity=el('div','wr-person-identity');
@@ -179,19 +178,11 @@ export function reviewPanel(root,api){
  const remove=btn('',()=>{if(!busy&&api.current())update({avatar:''},true);},'wr-person-remove');
  remove.innerHTML=icon('close');remove.hidden=!d.avatar;remove.setAttribute('aria-label','移除头像');
  avatarBox.append(avatar,remove);
- const choose=btn('',()=>{
-  if(busy||!api.current()||!read())return;
-  document.activeElement?.blur();
-  const current=read();
-  openCharacters({selected:current.roleId||'',seed:{name:current.name,avatar:current.avatar},toast:api.toast,pick:role=>{
-   if(!api.current()||!read())return;
-   update({roleId:role.id,name:role.name,avatar:role.avatar},true);
-   api.toast('已使用角色头像和名称');
-  },onClose:()=>{if(api.current())loadSelected();}});
- },'wr-person-choose');
- choose.setAttribute('aria-label','从公共角色库选择书评人物');
- choose.dataset.reviewCharacter='true';
- const chooseLabel=el('span','','从角色库选择');choose.append(chooseLabel);choose.insertAdjacentHTML('beforeend',icon('next'));
+ const choose=characterPicker(api,{
+  read,label:'从公共角色库选择书评人物',className:'wr-person-choose',
+  apply:values=>update(values,true)
+ });
+ const chooseLabel=choose.querySelector('span');
  const camera=btn('',()=>picker.click(),'wr-person-camera');
  camera.innerHTML=icon('picture');camera.append(el('span','',d.avatar?'更换头像':'上传头像'));camera.setAttribute('aria-label','从手机相册上传头像');
  profileTop.append(avatarBox,identity,picker);root.append(profileTop);
@@ -208,53 +199,15 @@ export function reviewPanel(root,api){
  const profile=fields(root,[{type:'text',key:'status',label:'阅读状态'}],d,(key,value)=>update({[key]:value},false,key),api.open);
  profile.classList.add('wr-person-fields');
  profile.querySelector('#field-status').placeholder='读完推荐';
- const roleActions=el('div','wr-person-actions');
- const addRole=btn('另存新角色',()=>saveRole(false),'wr-person-action primary');
- const editRole=btn('更新角色',()=>saveRole(true),'wr-person-action');
- const detach=btn('取消关联',()=>{if(!busy&&api.current())update({roleId:''},true);},'wr-person-action');
- roleActions.append(addRole,editRole,detach);root.append(roleActions);
- const roleHint=el('p','hint wr-person-hint');roleHint.hidden=true;root.append(roleHint);
  function sync(){
-  const value=read();
-  chooseLabel.textContent=selected?'切换角色 · '+selected.name:'从角色库选择';
+  chooseLabel.textContent=busy?'正在处理头像…':'从角色库选择';
   nameInput.disabled=busy;
   choose.disabled=avatar.disabled=camera.disabled=remove.disabled=busy;
-  addRole.disabled=busy;editRole.disabled=busy||loading||!selected;detach.disabled=busy||!value?.roleId;
   profile.querySelectorAll('input').forEach(input=>input.disabled=busy);
- }
- async function loadSelected(){
-  const request=++loadVersion;const roleId=read()?.roleId;
-  selected=null;loading=!!roleId;roleHint.hidden=true;sync();
-  if(!roleId)return;
-  try{
-   const entry=await getCharacter(roleId);
-   if(!api.current()||request!==loadVersion||read()?.roleId!==roleId)return;
-   selected=entry&&!entry.trashed?entry:null;
-   if(!selected){roleHint.textContent='原角色已不可用，当前书评资料仍然保留。';roleHint.hidden=false;}
-  }catch(error){
-   if(api.current()&&request===loadVersion){roleHint.textContent=characterError(error);roleHint.hidden=false;}
-  }finally{if(api.current()&&request===loadVersion){loading=false;sync();}}
- }
- async function saveRole(refresh){
-  if(busy||!api.current())return;
-  const current=read();if(!current)return;
-  if(!current.name.trim()){api.toast('请先填写用户名');return;}
-  const old=selected;
-  if(refresh&&(!old||loading||current.roleId!==old.id||!confirm('更新角色「'+old.name+'」的头像和名称？其他角色资料保持不变。')))return;
-  busy=true;sync();
-  try{
-   const entry=await saveCharacter({name:current.name,avatar:current.avatar},refresh?old.id:'',refresh?old.revision:null);
-   if(!api.current()||!read())return;
-   selected=entry;
-   if(read().roleId!==entry.id)update({roleId:entry.id},true);
-   else{roleHint.hidden=true;sync();}
-   api.toast(refresh?'角色资料已更新':'已保存新角色');
-  }catch(error){if(api.current())api.toast(characterError(error));}
-  finally{busy=false;if(api.current())sync();}
  }
  picker.onchange=async()=>{
   const file=picker.files?.[0];picker.value='';if(!file||busy||!api.current())return;
-  busy=true;sync();chooseLabel.textContent='正在处理头像…';
+  busy=true;sync();
   try{
    const src=await compressLocalImage(file,{maxSize:260,quality:.9,square:true});
    if(!api.current()||!read())return;
@@ -263,7 +216,6 @@ export function reviewPanel(root,api){
   }catch(error){if(api.current())api.toast(error.message||'头像处理失败');}
   finally{busy=false;if(api.current())sync();}
  };
- loadSelected();
  const pair=el('div','wr-pair');root.append(pair);
  numeric(pair,'like','点赞',d.like,v=>update({like:v},false,'like'));
  numeric(pair,'comment','评论',d.comment,v=>update({comment:v},false,'comment'));

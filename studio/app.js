@@ -1,6 +1,6 @@
 import {renderTypography,bindGrip} from './ui/typography.js?v=review-b75ddcf';
 import {createRichEditor} from './ui/rich-editor.js';
-import {templates} from './registry.js?v=138-review-b75ddcf';
+import {templates} from './registry.js?v=138-picker-d557eec';
 import {createState} from './core/state.js';
 import {renderFields} from './ui/fields.js';
 import {icon} from './icons.js';
@@ -9,7 +9,7 @@ import {dollIcon} from './ui/doll-icons.js';
 import {lastTemplate,rememberTemplate,readView,rememberView} from './core/preferences.js';
 import {readSession,readDraft,selectDocument,writeDocument,storageMessage} from './core/library.js?v=backup-d306303';
 import {openLibrary} from './ui/library.js?v=roles-cf4faad';
-import {openCharacters} from './ui/characters.js?v=review-b75ddcf';
+import {openCharacters} from './ui/characters.js?v=picker-d557eec';
 const $=id=>document.getElementById(id);
 const studio=$('studio'),stage=$('stage'),paper=$('paper'),wrap=$('paper-wrap'),sheet=$('sheet'),content=$('sheet-content'),dock=$('dock');
 let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFrame=0,toastTimer;
@@ -783,13 +783,9 @@ $('work-library').onclick=()=>showLibrary();
 $('character-library').innerHTML=icon('profile');
 $('character-library').onclick=()=>{
  if(!state||switching||immersive||openingExport||document.querySelector('dialog[open]'))return;
- if(template.id==='weread'&&panel==='review'){
-  const choose=content.querySelector('[data-review-character]');
-  if(choose){if(!choose.disabled)choose.click();return;}
- }
  if(rich.composing){toast('请先完成当前文字输入');return;}
  if(rich.active)rich.finish();
- document.activeElement?.blur();setGuide(false);closeSheet();
+ document.activeElement?.blur();setGuide(false);
  openCharacters({toast});
 };
 async function startWorkspace(){

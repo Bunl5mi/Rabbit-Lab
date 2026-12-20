@@ -1,8 +1,7 @@
-import {icon,cameraIcon} from '../../studio/icons.js';
+import {cameraIcon} from '../../studio/icons.js';
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage,isLocalImage} from '../../studio/core/images.js';
-import {characterValues,getCharacter,saveCharacter,characterError} from '../../studio/core/characters.js?v=roles-cf4faad';
-import {openCharacters} from '../../studio/ui/characters.js?v=roles-cf4faad';
+import {characterPicker} from '../../studio/ui/characters.js?v=picker-d557eec';
 import {rollCommentMetrics,rollAllComments} from './social.js';
 import {iconSlot} from './asset-icons.js';
 import {grokIcon,verifiedIcon,commentMoreIcon,chevronIcon} from './icons.js';
@@ -83,50 +82,24 @@ export function renderCommentPanel(root,api){
  const head=el('div','lab-comment-profile');root.append(head);
  const avatar=btn('',null,'lab-comment-avatar-edit');avatar.append(avatarNode(current,'lab-comment-thumb'));
  const picker=el('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
- const roles=btn('',()=>{
-  if(!api.current()||!read())return;
-  openCharacters({selected:read().roleId,seed:read(),toast:api.toast,pick:role=>{
-   if(!api.current()||!read())return;
-   update(characterValues(role),true);api.toast('已使用角色资料');
-  },onClose:()=>{if(api.current())refreshRole();}});
- },'cr-choose');
- roles.setAttribute('aria-label','从公共角色库选择评论账号');
- const roleLabel=el('span','','从角色库选择');roles.append(roleLabel);roles.insertAdjacentHTML('beforeend',icon('next'));
- async function refreshRole(){
-  const roleId=read()?.roleId;
-  roleLabel.textContent='从角色库选择';if(!roleId)return;
-  try{const entry=await getCharacter(roleId);if(api.current()&&read()?.roleId===roleId&&entry&&!entry.trashed)roleLabel.textContent=entry.name;}catch{}
- }
- refreshRole();
+ const roles=characterPicker(api,{
+  read,account:true,label:'从公共角色库选择评论账号',
+  apply:values=>update(values,true)
+ });
  const upload=btn('',()=>picker.click(),'profile-camera');upload.innerHTML=cameraIcon;upload.setAttribute('aria-label','选择评论头像');
  avatar.onclick=()=>picker.click();avatar.setAttribute('aria-label','更换评论头像');
  head.append(avatar,roles,upload,picker);
- const roleTools=el('div','cr-account-tools');
- const saveRole=btn('另存新角色',async()=>{
-  const item=read();if(!api.current()||!item||saveRole.disabled)return;
-  if(!item.name.trim()){api.toast('请先填写评论用户名');return;}
-  saveRole.disabled=true;
-  try{
-   const entry=await saveCharacter({name:item.name,handle:item.handle,avatar:item.avatar,verified:item.verified});
-   if(!api.current()||!read())return;
-   if(read()===item)update({roleId:entry.id},true);
-   api.toast('评论账号已保存为角色');
-  }catch(e){if(api.current())api.toast(characterError(e));}
-  finally{if(api.current())saveRole.disabled=false;}
- },'cr-link');
- roleTools.append(saveRole);
- if(current.roleId)roleTools.append(btn('取消关联',()=>update({roleId:''},true),'cr-link'));
- root.append(roleTools);
+ let avatarBusy=false;
  picker.onchange=async()=>{
-  const file=picker.files?.[0];picker.value='';if(!file)return;
-  upload.disabled=avatar.disabled=roles.disabled=saveRole.disabled=true;upload.classList.add('is-loading');
+  const file=picker.files?.[0];picker.value='';if(!file||avatarBusy||!api.current()||!read())return;
+  avatarBusy=true;upload.disabled=avatar.disabled=roles.disabled=true;upload.classList.add('is-loading');
   try{
    const source=await compressLocalImage(file,{maxSize:240,quality:.84,square:true});
    if(api.current())update({avatar:source},true);
   }catch(e){if(api.current())api.toast(e.message||'头像处理失败');}
-  finally{if(api.current()){upload.disabled=avatar.disabled=roles.disabled=saveRole.disabled=false;upload.classList.remove('is-loading');}}
+  finally{avatarBusy=false;if(api.current()){upload.disabled=avatar.disabled=roles.disabled=false;upload.classList.remove('is-loading');}}
  };
- if(current.avatar)root.append(btn('移除头像',()=>update({avatar:''},true),'lab-comment-remove-avatar'));
+ if(current.avatar)root.append(btn('移除头像',()=>{if(!avatarBusy&&api.current())update({avatar:''},true);},'lab-comment-remove-avatar'));
  function fields(items,cls=''){
   const host=el('div',cls);root.append(host);renderFields(host,items,current,change,api.open);return host;
  }
