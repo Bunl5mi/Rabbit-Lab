@@ -91,11 +91,11 @@ function command(text,fn){const b=node('button','vl-button',text);b.type='button
 function row(label){const r=node('label','vl-row');r.append(node('span','',label));panelBody.append(r);return r;}
 function textField(label,value,fn,area=false){
  const r=area?node('label','vl-area',label):row(label);const input=document.createElement(area?'textarea':'input');input.value=value;
- input.addEventListener('input',e=>{if(!e.isComposing)fn(input.value);});input.addEventListener('compositionend',()=>fn(input.value));r.append(input);if(area)panelBody.append(r);
+ input.addEventListener('input',e=>{if(!e.isComposing)fn(input.value);});input.addEventListener('compositionend',()=>fn(input.value));r.append(input);if(area)panelBody.append(r);return r;
 }
 function toggle(label,key,obj=d,fn=draw){const r=row(label),input=document.createElement('input');input.type='checkbox';input.checked=!!obj[key];input.onchange=()=>{obj[key]=input.checked;fn();};r.append(input);}
 function select(label,key,options,obj=d,fn=draw){
- const r=row(label),s=document.createElement('select');options.forEach(([v,t])=>{const o=node('option','',t);o.value=String(v);s.append(o);});s.value=String(obj[key]);s.onchange=()=>{obj[key]=s.value;fn();};r.append(s);
+ const r=row(label),s=document.createElement('select');options.forEach(([v,t])=>{const o=node('option','',t);o.value=String(v);s.append(o);});s.value=String(obj[key]);s.onchange=()=>{obj[key]=s.value;fn();};r.append(s);s.dataset.setting=key;return s;
 }
 function range(label,key,min,max,step,obj=d,fn=draw){
  const r=row(label),input=document.createElement('input'),out=document.createElement('output');input.type='range';input.min=min;input.max=max;input.step=step;input.value=obj[key];out.textContent=obj[key];
@@ -113,9 +113,19 @@ function contentPanel(){
  command('更换帖子头像',chooseAvatar);
  command('清除帖子头像',()=>{release(d.avatar);d.avatar='';draw();});
  textField('用户名',d.username,v=>{d.username=v;draw();});
- textField('副标题',d.subtitle,v=>{d.subtitle=v;draw();});
- textField('帖子正文',d.caption,v=>{d.caption=v;d.translated=false;draw();},true);
- textField('翻译正文',d.translation,v=>{d.translation=v;draw();},true);
+ section('账号副标题');
+ segments([['hidden','隐藏'],['text','普通文字'],['music','音乐']],d.subtitleMode,v=>{d.subtitleMode=v;syncSubtitle();draw();});
+ const subtitleRow=textField('副标题',d.subtitle,v=>{d.subtitle=v;draw();});
+ const artistRow=textField('音乐人',d.musicArtist,v=>{d.musicArtist=v;draw();});
+ const titleRow=textField('歌曲名称',d.musicTitle,v=>{d.musicTitle=v;draw();});
+ function syncSubtitle(){
+  subtitleRow.hidden=d.subtitleMode!=='text';
+  artistRow.hidden=d.subtitleMode!=='music';
+  titleRow.hidden=d.subtitleMode!=='music';
+ }
+ syncSubtitle();
+ section('帖子正文');
+ textField('正文',d.caption,v=>{d.caption=v;draw();},true);
  textField('发布时间',d.time,v=>{d.time=v;draw();});
  section('快拍');
  d.stories.forEach((s,i)=>{
@@ -132,7 +142,7 @@ function contentPanel(){
 function visualPanel(){
  section('01　快拍彩虹圈');
  segments([['original','兔兔原版'],['silk','环形渐变'],['diagonal','斜向渐变']],d.gradient,v=>{d.gradient=v;draw();});
- hint('三种方案均保留原版外径 83px、彩虹圈 2.9px、内侧间隔 3px。');
+ hint('当前外径 90px、彩虹圈 2.9px、内侧间隔 3px。');
  section('02　关注按钮 · Squircle');
  range('圆角半径','radius',4,14,.25);
  range('曲率平滑度','smoothing',0,1,.05);
@@ -149,9 +159,12 @@ function layoutPanel(){
  command('移除当前图片',removeCurrentMedia);
  command('补回原版示例图片',restoreSamples);
  select('构图比例','ratio',[['original','原图比例'],['1:1','1 : 1'],['4:3','4 : 3'],['3:4','3 : 4'],['4:5','4 : 5'],['16:9','16 : 9']]);
- toggle('显示图片计数器','showCounter');toggle('显示静音图标','showMute');
+ toggle('显示图片计数器','showCounter');
+ section('声音图标');
+ select('声音状态','soundMode',[['hidden','隐藏'],['muted','静音'],['sound','有声']]);
+ hint('仅展示声音图标。点击图片右下角可切换静音与有声。');
  section('页面组成');toggle('顶部导航','showNavigation');toggle('快拍栏','showStories');toggle('爱心通知红点','notification');
- toggle('显示翻译入口','showTranslation');toggle('完整展开正文','expanded');
+ select('翻译提示','translationPrompt',[['hidden','隐藏'],['translate','查看翻译'],['original','查看原文']]);
  section('互动状态');toggle('已关注','followed');toggle('已点赞','liked');toggle('已收藏','saved');toggle('深色模式','dark');
 }
 function comparePanel(){
@@ -189,8 +202,18 @@ paper.addEventListener('click',e=>{
  else if(key==='follow'){d.followed=!d.followed;draw();}
  else if(key==='like'){d.liked=!d.liked;draw();if(d.liked)pop('.ig-action-like');}
  else if(key==='bookmark'){d.saved=!d.saved;draw();if(d.saved)pop('.ig-action-save');}
- else if(key==='expand'){d.expanded=!d.expanded;draw();}
- else if(key==='translate'){d.translated=!d.translated;draw();}
+ else if(key==='translate'){
+  d.translationPrompt=d.translationPrompt==='original'?'translate':'original';
+  const field=panelBody.querySelector('[data-setting="translationPrompt"]');
+  if(field)field.value=d.translationPrompt;
+  draw();
+ }
+ else if(key==='sound'){
+  d.soundMode=d.soundMode==='muted'?'sound':'muted';
+  const field=panelBody.querySelector('[data-setting="soundMode"]');
+  if(field)field.value=d.soundMode;
+  draw();
+ }
  else if(key==='repost')openPanel('visual');
  else openPanel('content');
 });

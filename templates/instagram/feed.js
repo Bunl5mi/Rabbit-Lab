@@ -1,4 +1,4 @@
-import {heart,plus,smallPlus,down,more,repost,comment,share,bookmark,mute,picture} from './icons.js';
+import {heart,plus,smallPlus,down,more,repost,comment,share,bookmark,music,mute,sound,picture} from './icons.js';
 import {instagramWordmark} from './wordmark.js';
 import {isSampleImage} from './assets.js';
 function el(tag,cls,text){
@@ -55,13 +55,23 @@ function account(post,d){
  const row=el('div','ig-post-head');
  const av=action('ig-post-avatar','avatar','更换头像');av.append(image(d.avatar,d.username));
  const info=action('ig-post-info','account','编辑账号');info.append(el('span','ig-post-name',d.username||'username'));
- if(d.subtitle)info.append(el('span','ig-post-sub',d.subtitle));
+ if(d.subtitleMode==='music'){
+  const track=[String(d.musicArtist||'').trim(),String(d.musicTitle||'').trim()].filter(Boolean).join(' · ');
+  if(track){
+   const sub=el('span','ig-post-sub ig-post-music');
+   sub.append(icon('ig-music-note',music),el('span','ig-music-title',track));
+   info.append(sub);
+  }
+ }else if(d.subtitleMode!=='hidden'&&d.subtitle){
+  info.append(el('span','ig-post-sub',d.subtitle));
+ }
  const follow=action('ig-post-follow','follow','切换关注状态');follow.textContent=d.followed?'已关注':'关注';follow.style.borderRadius=d.radius+'px';
  row.append(av,info,follow,icon('ig-post-more',more));post.append(row);
 }
 function media(post,d){
  if(!d.images.length)return;
  const index=Math.min(d.images.length-1,Math.max(0,d.imageIndex));
+ const mediaWrap=el('div','ig-media-wrap');
  const frame=action('ig-post-image','media','更换帖子图片');
  const ratios={'1:1':'1 / 1','4:3':'4 / 3','3:4':'3 / 4','4:5':'4 / 5','16:9':'16 / 9'};
  const original=d.ratio==='original';
@@ -79,8 +89,15 @@ function media(post,d){
  });
  frame.append(slider);
  if(d.showCounter&&d.images.length>1)frame.append(el('span','ig-post-counter',`${index+1}/${d.images.length}`));
- if(d.showMute)frame.append(icon('ig-post-mute',mute));
- post.append(frame);
+ mediaWrap.append(frame);
+ if(d.soundMode==='muted'||d.soundMode==='sound'){
+  const muted=d.soundMode==='muted';
+  const speaker=action('ig-post-sound','sound',muted?'切换为有声图标':'切换为静音图标');
+  speaker.setAttribute('aria-pressed',String(!muted));
+  speaker.append(icon('ig-speaker-icon',muted?mute:sound));
+  mediaWrap.append(speaker);
+ }
+ post.append(mediaWrap);
  if(d.images.length>1){
   const row=el('div','ig-post-dots');
   d.images.forEach((_,i)=>{const dot=action('ig-post-dot'+(i===index?' active':''),'slide','第 '+(i+1)+' 张');dot.dataset.index=String(i);row.append(dot);});post.append(row);
@@ -112,22 +129,20 @@ function fillTags(node,text){
  node.append(document.createTextNode(text.slice(last)));
 }
 function caption(post,d){
- const text=d.translated?d.translation:d.caption;
- const row=el('div','ig-post-caption'+(d.expanded?' expanded':' collapsed'));
+ const row=el('div','ig-post-caption');
  const name=action('ig-caption-name','account','编辑用户名');name.textContent=d.username||'username';
- const body=el('span','ig-caption-body');body.dataset.edit='caption';fillTags(body,text||'');
- const toggle=action('ig-more-toggle','expand',d.expanded?'收起正文':'展开正文');toggle.textContent=d.expanded?'收起':'展开';
- row.append(name,body,toggle);post.append(row);
- const meta=el('div','ig-post-meta');const time=action('ig-meta-time','time','编辑发布时间');time.textContent=d.time;meta.append(time);
- if(d.showTranslation){const t=action('ig-translate','translate','切换翻译');t.textContent=d.translated?'查看原文':'查看翻译';meta.append(el('span','ig-meta-dot','·'),t);}
- post.append(meta);
- requestAnimationFrame(()=>{
-  if(!row.isConnected)return;
-  const measure=el('span','ig-caption-measure');measure.textContent=text||'';row.append(measure);
-  const available=row.clientWidth-28-name.offsetWidth-4;
-  const long=measure.getBoundingClientRect().width>available*(row.getBoundingClientRect().width/row.offsetWidth)+.5||String(text).includes('\n');
-  measure.remove();toggle.hidden=!long;
- });
+ const body=el('span','ig-caption-body');body.dataset.edit='caption';fillTags(body,d.caption||'');
+ row.append(name,body);post.append(row);
+ const meta=el('div','ig-post-meta');
+ const time=action('ig-meta-time','time','编辑发布时间');time.textContent=d.time||'';
+ if(time.textContent)meta.append(time);
+ if(d.translationPrompt!=='hidden'){
+  const t=action('ig-translate','translate','切换翻译提示文字');
+  t.textContent=d.translationPrompt==='original'?'查看原文':'查看翻译';
+  if(time.textContent)meta.append(el('span','ig-meta-dot','·'));
+  meta.append(t);
+ }
+ if(meta.childElementCount)post.append(meta);
 }
 export function renderFeed(page,d){
  if(d.showNavigation)navigation(page,d);

@@ -26,8 +26,13 @@
 .lab-instagram .ig-post-name,.lab-instagram .ig-post-sub{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .lab-instagram .ig-post-name{font-size:13px;font-weight:580}
 .lab-instagram .ig-post-sub{font-size:10px;font-weight:500}
+.lab-instagram .ig-post-sub.ig-post-music{display:flex;align-items:center;gap:4px;width:100%;min-width:0;max-width:100%;overflow:hidden;font-size:10px;font-weight:500;line-height:1.2;color:var(--ig-text)}
+.lab-instagram .ig-music-note{display:flex;width:11px;height:11px;flex:0 0 11px;align-items:center;justify-content:center;color:inherit}
+.lab-instagram .ig-music-note svg{display:block;width:11px;height:11px}
+.lab-instagram .ig-music-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lab-instagram .ig-post-follow{display:flex;align-items:center;justify-content:center;flex:0 0 70px;width:70px;height:32px;font-size:12px;font-weight:600;background:var(--ig-btn);color:var(--ig-text);line-height:1;border-radius:8px;white-space:nowrap}
 .lab-instagram .ig-post-more{width:22px;height:22px}
+.lab-instagram .ig-media-wrap{display:block;position:relative;width:100%;min-width:0;overflow:hidden}
 .lab-instagram .ig-post-image{position:relative;display:block;width:100%;overflow:hidden;background:var(--ig-bg);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .lab-instagram .ig-post-slider{display:flex;width:100%;align-items:stretch;transition:transform .32s cubic-bezier(.4,0,.2,1);will-change:transform;cursor:grab}
 .lab-instagram .ig-post-slider:active{cursor:grabbing}
@@ -40,8 +45,10 @@
 .lab-instagram .ig-empty-icon{width:28px;height:28px}
 .lab-instagram .ig-empty-text{font-size:12px}
 .lab-instagram .ig-post-counter{position:absolute;right:14px;top:14px;min-width:34px;height:26px;padding:0 9px;display:flex;justify-content:center;align-items:center;border-radius:20px;background:rgba(24,24,24,.65);color:#fff;font-size:11px;font-weight:550;line-height:1;pointer-events:none}
-.lab-instagram .ig-post-mute{position:absolute;bottom:14px;right:14px;width:26px;height:26px;background:rgba(24,24,24,.65);border-radius:50%;color:#fff;pointer-events:none}
-.lab-instagram .ig-post-mute svg{width:15px;height:15px}
+.lab-instagram .ig-post-sound{position:absolute;z-index:2;bottom:14px;right:14px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(20,23,27,.72);color:#fff;line-height:0;cursor:pointer;touch-action:manipulation}
+.lab-instagram .ig-post-sound:after{content:'';position:absolute;inset:-7px;border-radius:50%}
+.lab-instagram .ig-speaker-icon{display:flex;align-items:center;justify-content:center;width:13px;height:13px;flex:0 0 13px;pointer-events:none;color:#fff}
+.lab-instagram .ig-speaker-icon svg{display:block;width:13px;height:13px;fill:currentColor}
 .lab-instagram .ig-post-dots{display:flex;justify-content:center;align-items:center;gap:4px;padding:12px 0 2px}
 .lab-instagram .ig-post-dot{position:relative;display:block;width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:rgba(0,0,0,.18);transition:background .2s,transform .2s,width .2s}
 .lab-instagram .ig-post-dot:after{content:'';position:absolute;inset:-7px -2px}
@@ -65,12 +72,7 @@
 .lab-instagram .ig-post-caption{position:relative;padding:8px 14px 6px;font-size:12px;font-weight:460;line-height:1.4;color:var(--ig-text);overflow-wrap:anywhere}
 .lab-instagram .ig-caption-name{display:inline;font-size:inherit;font-weight:600;margin-right:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
 .lab-instagram .ig-caption-body{white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
-.lab-instagram .ig-post-caption.collapsed{display:flex;align-items:baseline;flex-wrap:nowrap;overflow:hidden}
-.lab-instagram .ig-post-caption.collapsed .ig-caption-name{flex-shrink:0;max-width:55%}
-.lab-instagram .ig-post-caption.collapsed .ig-caption-body{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lab-instagram .ig-more-toggle{display:inline;white-space:nowrap;color:var(--ig-more);font-weight:500;flex-shrink:0}
 .lab-instagram .ig-hashtag{color:var(--ig-blue);font-weight:500}
-.lab-instagram .ig-caption-measure{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;width:max-content}
 .lab-instagram .ig-post-meta{display:flex;align-items:center;gap:4px;padding:6px 14px 20px;font-size:11px;font-weight:500;color:var(--ig-soft)}
 .lab-instagram .ig-meta-dot{font-weight:900;font-size:13px;line-height:1;margin-top:-2px}
 .lab-instagram .ig-translate{color:var(--ig-text);font-weight:600}
