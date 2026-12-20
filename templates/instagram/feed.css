@@ -27,8 +27,8 @@
 .lab-instagram .ig-post-name{font-size:13px;font-weight:580}
 .lab-instagram .ig-post-sub{font-size:10px;font-weight:500}
 .lab-instagram .ig-post-sub.ig-post-music{display:flex;align-items:center;gap:4px;width:100%;min-width:0;max-width:100%;overflow:hidden;font-size:10px;font-weight:500;line-height:1.2;color:var(--ig-text)}
-.lab-instagram .ig-music-note{display:flex;width:11px;height:11px;flex:0 0 11px;align-items:center;justify-content:center;color:inherit}
-.lab-instagram .ig-music-note svg{display:block;width:11px;height:11px}
+.lab-instagram .ig-music-note{display:flex;width:12px;height:12px;flex:0 0 12px;align-items:center;justify-content:center;color:inherit}
+.lab-instagram .ig-music-note svg{display:block;width:12px;height:12px}
 .lab-instagram .ig-music-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lab-instagram .ig-post-follow{display:flex;align-items:center;justify-content:center;flex:0 0 70px;width:70px;height:32px;font-size:12px;font-weight:600;background:var(--ig-btn);color:var(--ig-text);line-height:1;border-radius:8px;white-space:nowrap}
 .lab-instagram .ig-post-more{width:22px;height:22px}
