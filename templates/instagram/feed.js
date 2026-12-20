@@ -1,4 +1,6 @@
 import {heart,plus,smallPlus,down,more,repost,comment,share,bookmark,mute,picture} from './icons.js';
+import {instagramWordmark} from './wordmark.js';
+import {isSampleImage} from './assets.js';
 function el(tag,cls,text){
  const n=document.createElement(tag);n.className=cls;
  if(text!==undefined)n.textContent=text;
@@ -9,20 +11,26 @@ function action(cls,key,label){
 }
 function icon(cls,svg){const n=el('span','ig-svg '+cls);n.innerHTML=svg;return n;}
 function image(src,name){
- if(src&&/^(?:blob:|data:image\/)/i.test(src)){
-  const n=el('img','ig-image');n.src=src;n.alt='';n.draggable=false;return n;
+ const fallback=()=>el('span','ig-avatar-fallback',Array.from(name||'兔')[0]);
+ if(src&&(/^(?:blob:|data:image\/)/i.test(src)||isSampleImage(src))){
+  const n=el('img','ig-image');n.alt='';n.draggable=false;
+  if(isSampleImage(src))n.referrerPolicy='no-referrer';
+  n.onerror=()=>{
+   if(!n.parentElement)return;
+   if(n.parentElement.classList.contains('ig-post-slide')){
+    const empty=el('span','ig-media-empty');empty.append(icon('ig-empty-icon',picture),el('span','ig-empty-text','图片加载失败，点击更换'));
+    n.parentElement.classList.add('ig-slide-missing');n.replaceWith(empty);
+   }else n.replaceWith(fallback());
+  };
+  n.src=src;return n;
  }
- return el('span','ig-avatar-fallback',Array.from(name||'兔')[0]);
+ return fallback();
 }
 function navigation(page,d){
  const nav=el('div','ig-nav');
  nav.append(icon('ig-nav-plus',plus));
  const brand=el('div','ig-brand');
- if(d.logoPath&&/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\s-]+$/.test(d.logoPath)){
-  const ns='http://www.w3.org/2000/svg';
-  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 512 146');svg.setAttribute('class','ig-logo');
-  const path=document.createElementNS(ns,'path');path.setAttribute('d',d.logoPath);path.setAttribute('fill','currentColor');svg.append(path);brand.append(svg);
- }else brand.append(el('span','ig-logo-fallback','Instagram'));
+ brand.innerHTML=instagramWordmark;
  brand.append(icon('ig-nav-down',down));
  const fav=icon('ig-nav-heart',heart(false,true));
  if(d.notification)fav.append(el('span','ig-nav-dot'));
@@ -56,13 +64,20 @@ function media(post,d){
  const index=Math.min(d.images.length-1,Math.max(0,d.imageIndex));
  const frame=action('ig-post-image','media','更换帖子图片');
  const ratios={'1:1':'1 / 1','4:3':'4 / 3','3:4':'3 / 4','4:5':'4 / 5','16:9':'16 / 9'};
- const src=d.images[index];
- if(d.ratio!=='original'||!src)frame.style.aspectRatio=ratios[d.ratio]||'4 / 3';
- if(src){
-  const img=image(src,'');if(d.ratio==='original')frame.classList.add('ig-original');frame.append(img);
- }else{
-  const empty=el('span','ig-media-empty');empty.append(icon('ig-empty-icon',picture),el('span','ig-empty-text','点击选择测试图片'));frame.append(empty);
- }
+ const original=d.ratio==='original';
+ if(original)frame.classList.add('ig-original');
+ const slider=el('span','ig-post-slider');
+ slider.style.transform=`translateX(-${index*100}%)`;
+ d.images.forEach(source=>{
+  const slide=el('span','ig-post-slide');
+  if(!original||!source)slide.style.aspectRatio=ratios[d.ratio]||'4 / 3';
+  if(source)slide.append(image(source,''));
+  else{
+   const empty=el('span','ig-media-empty');empty.append(icon('ig-empty-icon',picture),el('span','ig-empty-text','点击选择测试图片'));slide.append(empty);
+  }
+  slider.append(slide);
+ });
+ frame.append(slider);
  if(d.showCounter&&d.images.length>1)frame.append(el('span','ig-post-counter',`${index+1}/${d.images.length}`));
  if(d.showMute)frame.append(icon('ig-post-mute',mute));
  post.append(frame);
@@ -71,13 +86,20 @@ function media(post,d){
   d.images.forEach((_,i)=>{const dot=action('ig-post-dot'+(i===index?' active':''),'slide','第 '+(i+1)+' 张');dot.dataset.index=String(i);row.append(dot);});post.append(row);
  }
 }
+export function likeCount(value,liked){
+ const raw=String(value??'');
+ if(!liked||!/^\d{1,3}(?:,\d{3})*$|^\d+$/.test(raw))return raw;
+ const count=Number(raw.replace(/,/g,''));
+ if(!Number.isSafeInteger(count)||count>=Number.MAX_SAFE_INTEGER)return raw;
+ return (count+1).toLocaleString('en-US');
+}
 function actions(post,d){
  const row=el('div','ig-post-actions');const left=el('div','ig-left-actions');
  const list=[['like',heart(d.liked),'点赞'],['comment',comment,'评论'],['repost',repost(d.repostStyle),'转发'],['share',share,'分享']];
  list.forEach(([key,art,label],i)=>{
   const g=action('ig-action-group ig-group-'+key,key,label);
   g.append(icon('ig-action-'+key+(key==='like'&&d.liked?' liked':''),art));
-  if(d.metricVisible[i]&&d.metrics[i]!=='')g.append(el('span','ig-count',d.metrics[i]));left.append(g);
+  if(d.metricVisible[i]&&d.metrics[i]!=='')g.append(el('span','ig-count',i===0?likeCount(d.metrics[i],d.liked):d.metrics[i]));left.append(g);
  });
  const save=action('ig-save','bookmark','收藏');save.append(icon('ig-action-save',bookmark(d.saved)));row.append(left,save);post.append(row);
 }

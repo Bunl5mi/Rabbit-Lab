@@ -15,9 +15,9 @@ export function repost(type='classic'){
  const [d,w]=paths[type]||paths.classic;
  return line(`<path d="${d}"/><path d="${d}" transform="rotate(180 12 12)"/>`,w);
 }
-export const plus=line('<path d="M12 5v14M5 12h14"/>',1.75);
-export const smallPlus=line('<path d="M12 4v16M4 12h16"/>',3);
-export const down=line('<path d="M6 9l6 6 6-6"/>',2.2);
+export const plus=line('<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14"/><path d="M5 12l14 0"/>',1.75);
+export const smallPlus=svg('<path d="M8 12h8"/><path d="M12 8v8"/>','6 6 12 12','fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"');
+export const down=line('<polyline points="6,9 12,15 18,9"/>',2.2);
 export const more=svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>','0 0 24 24','fill="currentColor"');
 export const comment=line('<path d="M12 21a9 9 0 1 0-7.605-4.185L3 21l4.185-1.395A8.96 8.96 0 0 0 12 21"/>');
 export const share=svg('<path fill="currentColor" d="M19.5 2a3.5 3.5 0 0 1 3.031 5.25l-7.5 12.99a3.5 3.5 0 0 1-6.41-.842l-1.768-6.594l-4.828-4.83A3.5 3.5 0 0 1 4.5 2zm-15 2a1.5 1.5 0 0 0-1.06 2.56l4.474 4.475l6.977-4.028a1 1 0 0 1 1 1.732l-6.977 4.029 1.638 6.11a1.5 1.5 0 0 0 2.747.361l7.5-12.989A1.5 1.5 0 0 0 19.5 4z"/>');

@@ -1,8 +1,7 @@
 .lab-instagram .ig-nav{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 12px}
 .lab-instagram .ig-nav-plus{width:30px;height:30px}
 .lab-instagram .ig-brand{display:flex;align-items:center;gap:6px;margin-top:4px}
-.lab-instagram .ig-brand .ig-logo{width:126.25px;height:36px}
-.lab-instagram .ig-logo-fallback{font-family:'Snell Roundhand','Brush Script MT',cursive;font-size:32px;font-weight:700;letter-spacing:-1.6px;line-height:36px;height:36px}
+.lab-instagram .ig-brand .ig-logo{height:36px;width:auto;aspect-ratio:512 / 146;display:block;flex-shrink:0}
 .lab-instagram .ig-nav-down{width:14px;height:14px}
 .lab-instagram .ig-nav-heart{width:32px;height:32px;position:relative}
 .lab-instagram .ig-nav-dot{position:absolute;top:3.5px;right:2px;width:8.8px;height:8.8px;background:var(--ig-red);border-radius:50%;box-shadow:0 0 0 1.7px var(--ig-bg)}
@@ -11,14 +10,15 @@
 .lab-instagram .ig-story{display:flex;flex:0 0 83px;width:83px;align-items:center;flex-direction:column;gap:6px}
 .lab-instagram .ig-story-own{position:relative;display:grid;place-items:center;width:83px;height:83px}
 .lab-instagram .ig-story-own-avatar{display:block;width:71px;height:71px;border-radius:50%;overflow:hidden}
-.lab-instagram .ig-story-add{position:absolute;width:22px;height:22px;bottom:4px;right:4px;border-radius:50%;background:var(--ig-text);box-shadow:0 0 0 2.5px var(--ig-bg);color:var(--ig-bg)}
+.lab-instagram .ig-story-add{position:absolute;width:22px;height:22px;bottom:4px;right:4px;border-radius:50%;background:#000;box-shadow:0 0 0 2.5px var(--ig-bg);color:#fff}
+.lab-instagram.dark .ig-story-add{background:#fff;color:#000}
 .lab-instagram .ig-story-add svg{width:13px;height:13px}
 .lab-instagram .ig-story-ring{display:block;width:83px;height:83px;padding:2.9px;border-radius:50%;background:linear-gradient(42deg,#ffcd00 4%,#ff9400 23%,#ff3522 44%,#ff005f 60%,#ec009f 79%,#d900c0 100%)}
 .lab-instagram[data-gradient=silk] .ig-story-ring{background:conic-gradient(from 0deg,#f00091 0deg,#df00ba 35deg,#f000a3 75deg,#ff0061 115deg,#ff3820 145deg,#ff9700 180deg,#ffca00 215deg,#ffab00 245deg,#ff6900 278deg,#ff1738 315deg,#f00091 360deg)}
 .lab-instagram[data-gradient=original] .ig-story-ring{background:linear-gradient(80deg,#ffe500 0%,#ff7700 30%,#ff0066 62%,#ff00aa 84%,#8800ff 100%)}
 .lab-instagram .ig-story-inner{display:block;width:100%;height:100%;padding:3px;background:var(--ig-bg);border-radius:50%}
 .lab-instagram .ig-story-avatar{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
-.lab-instagram .ig-story-name{display:block;width:83px;max-width:83px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-size:10px;font-weight:400;line-height:1.25}
+.lab-instagram .ig-story-name{display:block;width:83px;max-width:83px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;font-size:10px;font-weight:400;line-height:normal}
 .lab-instagram .ig-post{padding-bottom:8px}
 .lab-instagram .ig-post-head{display:flex;align-items:center;gap:10px;padding:10px 14px}
 .lab-instagram .ig-post-avatar{display:block;width:35px;height:35px;flex:0 0 35px;overflow:hidden;border-radius:50%}
@@ -28,9 +28,14 @@
 .lab-instagram .ig-post-sub{font-size:10px;font-weight:500}
 .lab-instagram .ig-post-follow{display:flex;align-items:center;justify-content:center;flex:0 0 70px;width:70px;height:32px;font-size:12px;font-weight:600;background:var(--ig-btn);color:var(--ig-text);line-height:1;border-radius:8px;white-space:nowrap}
 .lab-instagram .ig-post-more{width:22px;height:22px}
-.lab-instagram .ig-post-image{position:relative;display:block;width:100%;overflow:hidden;background:var(--ig-placeholder);touch-action:pan-y pinch-zoom}
-.lab-instagram .ig-post-image>img{width:100%;height:100%;display:block;object-fit:cover}
-.lab-instagram .ig-post-image.ig-original>img{height:auto;max-height:none}
+.lab-instagram .ig-post-image{position:relative;display:block;width:100%;overflow:hidden;background:var(--ig-bg);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lab-instagram .ig-post-slider{display:flex;width:100%;align-items:stretch;transition:transform .32s cubic-bezier(.4,0,.2,1);will-change:transform;cursor:grab}
+.lab-instagram .ig-post-slider:active{cursor:grabbing}
+.lab-instagram .ig-post-slide{position:relative;display:flex;flex:0 0 100%;width:100%;min-width:0;align-items:center;justify-content:center;overflow:hidden;background:var(--ig-bg)}
+.lab-instagram .ig-post-slide>img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.lab-instagram .ig-post-image:not(.ig-original) .ig-post-slide>img{position:absolute;inset:0}
+.lab-instagram .ig-post-image.ig-original .ig-post-slide>img{width:100%;height:auto;max-height:600px;object-fit:contain}
+.lab-instagram .ig-post-slide.ig-slide-missing{aspect-ratio:4 / 3;background:var(--ig-placeholder)}
 .lab-instagram .ig-media-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--ig-soft)}
 .lab-instagram .ig-empty-icon{width:28px;height:28px}
 .lab-instagram .ig-empty-text{font-size:12px}
@@ -38,18 +43,23 @@
 .lab-instagram .ig-post-mute{position:absolute;bottom:14px;right:14px;width:26px;height:26px;background:rgba(24,24,24,.65);border-radius:50%;color:#fff;pointer-events:none}
 .lab-instagram .ig-post-mute svg{width:15px;height:15px}
 .lab-instagram .ig-post-dots{display:flex;justify-content:center;align-items:center;gap:4px;padding:12px 0 2px}
-.lab-instagram .ig-post-dot{display:block;width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:rgba(0,0,0,.16)}
+.lab-instagram .ig-post-dot{position:relative;display:block;width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:rgba(0,0,0,.18);transition:background .2s,transform .2s,width .2s}
+.lab-instagram .ig-post-dot:after{content:'';position:absolute;inset:-7px -2px}
 .lab-instagram.dark .ig-post-dot{background:rgba(255,255,255,.25)}
 .lab-instagram .ig-post-dot.active{background:#4f64ff}
 .lab-instagram.dark .ig-post-dot.active{background:#5b9fff}
-.lab-instagram .ig-post-actions{display:flex;align-items:center;padding:12px 12px 4px;gap:8px}
-.lab-instagram .ig-left-actions{display:flex;align-items:center;gap:15px;flex:1;min-width:0;flex-wrap:wrap}
+.lab-instagram .ig-post-actions{display:flex;align-items:center;padding:12px 12px 4px}
+.lab-instagram .ig-left-actions{display:flex;align-items:center;gap:15px;flex:1;min-width:0;flex-wrap:nowrap}
 .lab-instagram .ig-action-group{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .lab-instagram .ig-action-group .ig-svg{width:26px;height:26px}
 .lab-instagram .ig-action-group .ig-action-like{width:30px;height:30px}
 .lab-instagram .ig-action-like.liked{color:var(--ig-red)}
+.lab-instagram .ig-action-like{transition:transform .2s ease}
+.lab-instagram .ig-action-save svg{transition:fill .2s ease,stroke .2s ease}
+.lab-instagram .ig-action-like.ig-pop,.lab-instagram .ig-action-save.ig-pop{animation:igFeedPop .35s ease}
+@keyframes igFeedPop{0%{transform:scale(1)}40%{transform:scale(1.25)}70%{transform:scale(.92)}100%{transform:scale(1)}}
 .lab-instagram .ig-action-comment{transform:scaleX(-1)}
-.lab-instagram .ig-count{font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap}
+.lab-instagram .ig-count{font-size:13px;font-weight:600;line-height:normal;white-space:nowrap}
 .lab-instagram .ig-save,.lab-instagram .ig-action-save{display:flex;width:26px;height:26px;flex:0 0 26px}
 .lab-instagram .ig-post-caption{position:relative;padding:8px 14px 6px;font-size:12px;font-weight:460;line-height:1.4;color:var(--ig-text);overflow-wrap:anywhere}
 .lab-instagram .ig-caption-name{display:inline;font-size:inherit;font-weight:600;margin-right:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
@@ -57,7 +67,7 @@
 .lab-instagram .ig-post-caption.collapsed{display:flex;align-items:baseline;flex-wrap:nowrap;overflow:hidden}
 .lab-instagram .ig-post-caption.collapsed .ig-caption-name{flex-shrink:0;max-width:55%}
 .lab-instagram .ig-post-caption.collapsed .ig-caption-body{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lab-instagram .ig-more-toggle{display:inline;white-space:nowrap;color:var(--ig-more);font-weight:500;margin-left:3px;flex-shrink:0}
+.lab-instagram .ig-more-toggle{display:inline;white-space:nowrap;color:var(--ig-more);font-weight:500;flex-shrink:0}
 .lab-instagram .ig-hashtag{color:var(--ig-blue);font-weight:500}
 .lab-instagram .ig-caption-measure{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;width:max-content}
 .lab-instagram .ig-post-meta{display:flex;align-items:center;gap:4px;padding:6px 14px 20px;font-size:11px;font-weight:500;color:var(--ig-soft)}

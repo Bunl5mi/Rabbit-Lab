@@ -1,4 +1,5 @@
 import {createInstagramData} from '../model.js';
+import {sampleAvatar,samplePost,sampleStories,isSampleImage} from '../assets.js';
 import {render,prepareInstagram} from '../preview.js';
 const $=id=>document.getElementById(id);
 const paper=$('paper'),canvas=$('canvas'),space=$('space'),work=$('work');
@@ -15,6 +16,7 @@ function layout(){
  space.style.height=Math.ceil(paper.offsetHeight*scale)+'px';
 }
 function draw(){
+ swipe=null;
  const scroll=paper.querySelector('.ig-stories')?.scrollLeft||0;
  render(paper,d);
  const bar=paper.querySelector('.ig-stories');if(bar)bar.scrollLeft=scroll;
@@ -46,7 +48,42 @@ function chooseAvatar(){choose(false,([src])=>{release(d.avatar);d.avatar=src;})
 function chooseStory(index){choose(false,([src])=>{release(d.stories[index].src);d.stories=d.stories.map((s,i)=>i===index?{...s,src}:s);});}
 function chooseMedia(){choose(true,sources=>{d.images.forEach(release);d.images=sources;d.imageIndex=0;});}
 function chooseReference(){choose(false,([src])=>{release(ref.getAttribute('src'));ref.src=src;compare.visible=true;updateRef();if(activePanel==='compare')openPanel('compare');});}
-function jump(index){if(!d.images.length)return;d.imageIndex=Math.max(0,Math.min(index,d.images.length-1));draw();}
+function jump(index){
+ if(!d.images.length)return;
+ d.imageIndex=Math.max(0,Math.min(index,d.images.length-1));
+ const slider=paper.querySelector('.ig-post-slider');
+ if(!slider){draw();return;}
+ slider.style.transition='transform .32s cubic-bezier(.4,0,.2,1)';
+ slider.style.transform=`translateX(-${d.imageIndex*100}%)`;
+ paper.querySelectorAll('.ig-post-dot').forEach((dot,i)=>dot.classList.toggle('active',i===d.imageIndex));
+ const counter=paper.querySelector('.ig-post-counter');
+ if(counter)counter.textContent=`${d.imageIndex+1}/${d.images.length}`;
+}
+function clearSamples(){
+ if(isSampleImage(d.avatar))d.avatar='';
+ d.stories=d.stories.map(s=>isSampleImage(s.src)?{...s,src:''}:s);
+ d.images=d.images.filter(src=>!isSampleImage(src));
+ if(!d.images.length)d.images=[''];
+ d.imageIndex=Math.min(d.imageIndex,d.images.length-1);
+ draw();status('示例图片已清除，自己上传的图片已保留。');
+}
+function restoreSamples(){
+ if(!d.avatar)d.avatar=sampleAvatar;
+ d.stories=d.stories.map((s,i)=>!s.src&&sampleStories[i]?{...s,src:sampleStories[i].src}:s);
+ if(!d.images.some(Boolean)){d.images=[samplePost];d.imageIndex=0;}
+ draw();status('已补回空缺的示例图片，不覆盖自己上传的图片。');
+}
+function removeCurrentMedia(){
+ const index=d.imageIndex;
+ const src=d.images[index];
+ if(!src)return;
+ release(src);
+ d.images=d.images.filter((_,i)=>i!==index);
+ if(!d.images.length)d.images=[''];
+ d.imageIndex=Math.min(index,d.images.length-1);
+ draw();status('已移除当前测试图片。');
+}
+function pop(selector){const n=paper.querySelector(selector);if(!n)return;n.classList.add('ig-pop');n.addEventListener('animationend',()=>n.classList.remove('ig-pop'),{once:true});}
 function node(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function section(text){panelBody.append(node('p','vl-section',text));}
 function hint(text){panelBody.append(node('p','vl-hint',text));}
@@ -68,15 +105,23 @@ function segments(items,value,fn){
  const group=node('div','vl-segments');items.forEach(([v,t])=>{const b=node('button',v===value?'chosen':'',t);b.onclick=()=>{group.querySelectorAll('button').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');fn(v);};group.append(b);});panelBody.append(group);
 }
 function contentPanel(){
+ section('示例素材');
+ command('清除全部原版示例图片',clearSamples);
+ command('恢复缺失的原版示例图片',restoreSamples);
+ hint('只清除原版示例，不影响你自己上传的图片。刷新实验室会恢复默认示例。');
  section('账号与正文');
  command('更换帖子头像',chooseAvatar);
+ command('清除帖子头像',()=>{release(d.avatar);d.avatar='';draw();});
  textField('用户名',d.username,v=>{d.username=v;draw();});
  textField('副标题',d.subtitle,v=>{d.subtitle=v;draw();});
  textField('帖子正文',d.caption,v=>{d.caption=v;d.translated=false;draw();},true);
  textField('翻译正文',d.translation,v=>{d.translation=v;draw();},true);
  textField('发布时间',d.time,v=>{d.time=v;draw();});
  section('快拍');
- d.stories.forEach((s,i)=>{textField('快拍 '+(i+1),s.name,v=>{d.stories[i]={...d.stories[i],name:v};draw();});});
+ d.stories.forEach((s,i)=>{
+  textField('快拍 '+(i+1),s.name,v=>{d.stories[i]={...d.stories[i],name:v};draw();});
+  command('清除第 '+(i+1)+' 张快拍图片',()=>{release(d.stories[i].src);d.stories=d.stories.map((story,k)=>k===i?{...story,src:''}:story);draw();});
+ });
  hint('直接点击预览中的快拍头像，可从手机相册选择图片。');
  section('互动数据');
  ['点赞','评论','转发','分享'].forEach((name,i)=>{
@@ -96,12 +141,13 @@ function visualPanel(){
  segments([['classic','经典'],['slim','纤细'],['round','圆润']],d.repostStyle,v=>{d.repostStyle=v;draw();});
  hint('三个版本均为重新绘制的中心旋转对称 SVG。');
  section('04　Instagram 原版字标');
- command(d.logoPath?'重新读取原版字标':'从原版 HTML / TXT 读取字标',()=>{$('sourcePicker').value='';$('sourcePicker').click();});
- hint(d.logoPath?'已读取原始 SVG 路径。':'选择之前的 Instagram 原版代码文件即可。只提取字标路径，不运行其中的脚本。');
+ hint('已永久内置兔兔原版 Instagram SVG 字标，无需手动导入。');
  command('恢复本轮精修参数',()=>{Object.assign(d,{gradient:'silk',radius:8,smoothing:.9,repostStyle:'classic'});draw();openPanel('visual');});
 }
 function layoutPanel(){
  section('帖子图片');command('选择图片 · 支持多选',chooseMedia);
+ command('移除当前图片',removeCurrentMedia);
+ command('补回原版示例图片',restoreSamples);
  select('构图比例','ratio',[['original','原图比例'],['1:1','1 : 1'],['4:3','4 : 3'],['3:4','3 : 4'],['4:5','4 : 5'],['16:9','16 : 9']]);
  toggle('显示图片计数器','showCounter');toggle('显示静音图标','showMute');
  section('页面组成');toggle('顶部导航','showNavigation');toggle('快拍栏','showStories');toggle('爱心通知红点','notification');
@@ -132,18 +178,6 @@ $('closePanel').onclick=closePanel;
 $('theme').onclick=()=>{d.dark=!d.dark;draw();};
 $('clean').onclick=()=>{closePanel();document.body.classList.add('clean');$('exitClean').hidden=false;window.scrollTo(0,0);layout();};
 $('exitClean').onclick=()=>{document.body.classList.remove('clean');$('exitClean').hidden=true;layout();};
-$('sourcePicker').addEventListener('change',async e=>{
- const file=e.target.files?.[0];if(!file)return;
- try{
-  if(file.size>5000000)throw new Error();
-  const text=await file.text();
-  const match=text.match(/<svg\b[^>]*class\s*=\s*["']ig-logo["'][^>]*>([\s\S]*?)<\/svg>/i);
-  const paths=match?Array.from(match[1].matchAll(/<path\b[^>]*\sd\s*=\s*["']([^"']+)["']/gi),m=>m[1]):[];
-  const path=paths.filter(p=>p.length>500&&p.length<100000&&/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\s-]+$/.test(p)).sort((a,b)=>b.length-a.length)[0];
-  if(!path)throw new Error();
-  d.logoPath=path;draw();status('已载入兔兔原版 Instagram 字标。');if(activePanel==='visual')openPanel('visual');
- }catch{status('没有找到原版字标，请选择包含 ig-logo 的原始 HTML 或 TXT。');}
-});
 paper.addEventListener('click',e=>{
  const t=e.target.closest('[data-edit]');if(!t)return;
  const key=t.dataset.edit;
@@ -153,24 +187,54 @@ paper.addEventListener('click',e=>{
  else if(key==='media')chooseMedia();
  else if(key==='slide')jump(Number(t.dataset.index));
  else if(key==='follow'){d.followed=!d.followed;draw();}
- else if(key==='like'){d.liked=!d.liked;draw();}
- else if(key==='bookmark'){d.saved=!d.saved;draw();}
+ else if(key==='like'){d.liked=!d.liked;draw();if(d.liked)pop('.ig-action-like');}
+ else if(key==='bookmark'){d.saved=!d.saved;draw();if(d.saved)pop('.ig-action-save');}
  else if(key==='expand'){d.expanded=!d.expanded;draw();}
  else if(key==='translate'){d.translated=!d.translated;draw();}
  else if(key==='repost')openPanel('visual');
  else openPanel('content');
 });
 paper.addEventListener('pointerdown',e=>{
- const target=e.target.closest('.ig-post-image');if(!target||d.images.length<2||!e.isPrimary)return;
- swipe={id:e.pointerId,x:e.clientX,y:e.clientY,target};
- try{target.setPointerCapture(e.pointerId);}catch{}
+ const target=e.target.closest('.ig-post-image');
+ if(!target||d.images.length<=1||swipe||!e.isPrimary)return;
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ const slider=target.querySelector('.ig-post-slider');if(!slider)return;
+ const scale=slider.offsetWidth?slider.getBoundingClientRect().width/slider.offsetWidth:1;
+ swipe={id:e.pointerId,target,slider,startX:e.clientX,startY:e.clientY,dx:0,axis:null,scale:scale||1};
 });
-paper.addEventListener('pointerup',e=>{
+function finishSwipe(allow){
+ if(!swipe)return;
+ const state=swipe;swipe=null;
+ let next=d.imageIndex;
+ if(state.axis==='x'){
+  ignoreClickUntil=performance.now()+400;
+  const threshold=Math.max(30,Math.min(50,state.slider.getBoundingClientRect().width*.12));
+  if(allow&&Math.abs(state.dx)>=threshold)next+=state.dx<0?1:-1;
+  jump(next);
+ }
+ try{if(state.target.hasPointerCapture(state.id))state.target.releasePointerCapture(state.id);}catch{}
+}
+window.addEventListener('pointermove',e=>{
  if(!swipe||e.pointerId!==swipe.id)return;
- const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
- if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.2){ignoreClickUntil=performance.now()+400;jump(d.imageIndex+(dx<0?1:-1));}
-});
-paper.addEventListener('pointercancel',()=>{swipe=null;});
+ const dx=e.clientX-swipe.startX,dy=e.clientY-swipe.startY;
+ const ax=Math.abs(dx),ay=Math.abs(dy);
+ if(!swipe.axis){
+  if(Math.max(ax,ay)<10)return;
+  if(ay>ax*1.2){finishSwipe(false);return;}
+  if(ax<=ay*1.2)return;
+  swipe.axis='x';swipe.slider.style.transition='none';
+  try{swipe.target.setPointerCapture(e.pointerId);}catch{}
+ }
+ if(e.cancelable)e.preventDefault();
+ swipe.dx=dx;
+ let drag=dx/swipe.scale;
+ if((d.imageIndex===0&&dx>0)||(d.imageIndex===d.images.length-1&&dx<0))drag*=.25;
+ swipe.slider.style.transform=`translateX(calc(${-d.imageIndex*100}% + ${drag}px))`;
+},{passive:false});
+window.addEventListener('pointerup',e=>{if(swipe&&e.pointerId===swipe.id)finishSwipe(true);});
+window.addEventListener('pointercancel',e=>{if(swipe&&e.pointerId===swipe.id)finishSwipe(false);});
+paper.addEventListener('lostpointercapture',e=>{if(swipe&&e.pointerId===swipe.id)finishSwipe(false);});
+window.addEventListener('blur',()=>finishSwipe(false));
 window.addEventListener('resize',layout);
 if('ResizeObserver' in window)new ResizeObserver(layout).observe(paper);
 if(document.fonts)document.fonts.ready.then(()=>{prepareInstagram(paper,d);layout();});
