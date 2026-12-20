@@ -11,7 +11,7 @@ export function numberText(value,integer=true,max=1000000000){
  return String(Math.min(max,Math.max(0,integer?Math.floor(n):n)));
 }
 export function month(){const n=new Date();return n.getFullYear()+'年'+(n.getMonth()+1)+'月出版';}
-export function newReview(){return {id:uid(),roleId:'',avatar:'',name:'',status:'',body:'',bodyHtml:'',like:'',comment:''};}
+export function newReview(){return {id:uid(),roleId:'',roleSync:'',avatar:'',name:'',status:'',body:'',bodyHtml:'',like:'',comment:''};}
 export function newTag(){return {id:uid(),name:'',count:''};}
 export function rating(d){
  const counts=[d.good,d.average,d.bad].map(v=>Number(numberText(v))||0);
@@ -42,7 +42,7 @@ export const defaults={
  cover:'',rank:'飙升榜',todayReading:'536',readers:'10.3',friends:'1 个朋友在读',hours:'2',minutes:'26',progress:'45',words:'19.8',publish:'',publishSync:true,publisher:'兔兔小屋',
  showRating:true,badge:'好评如潮',good:'101',average:'13',bad:'0',
  tags:[{id:'tag1',name:'治愈',count:'1'},{id:'tag2',name:'感人',count:'1'},{id:'tag3',name:'推理',count:'2'},{id:'tag4',name:'想当兔兔侠',count:'1'}],
- reviews:[{id:'review1',roleId:'',avatar:'',name:'兔兔',status:'',like:'5',comment:'',body:'我最喜欢的，是小兔子并非一个天生勇敢的勇士。它也喜欢这里的莓果派，舍不得温暖的小屋，更害怕失去那些真心对它好、却又参与了这一切的人。对它而言，视而不见并不需要做什么坏事，只需要回家，关好门，像昨天一样生活。可它已经知道，自己的“像昨天一样”，意味着另一些人的苦难也要像昨天一样。',bodyHtml:''}],
+ reviews:[{id:'review1',roleId:'',roleSync:'',avatar:'',name:'兔兔',status:'',like:'5',comment:'',body:'我最喜欢的，是小兔子并非一个天生勇敢的勇士。它也喜欢这里的莓果派，舍不得温暖的小屋，更害怕失去那些真心对它好、却又参与了这一切的人。对它而言，视而不见并不需要做什么坏事，只需要回家，关好门，像昨天一样生活。可它已经知道，自己的“像昨天一样”，意味着另一些人的苦难也要像昨天一样。',bodyHtml:''}],
  font:'system',bookFont:'original',numberFont:'independent',size:13,weight:'400',line:1.55,gap:.4,tracking:0,align:'left',autoHeight:true,height:932
 };
 function normalizeList(list,review){

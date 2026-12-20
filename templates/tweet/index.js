@@ -2,17 +2,17 @@ import {fontOptions} from '../../studio/core/fonts.js';
 import {toolbox} from '../../studio/ui/toolbox.js';
 import {createPagePanel} from '../../studio/ui/page.js';
 import {render} from './preview.js';
-import {renderProfile} from '../../studio/ui/profile.js?v=picker-d557eec';
+import {renderProfile} from '../../studio/ui/profile.js?v=sync-121a545';
 import {renderMetrics,renderTime,refreshTweetTime} from './social.js';
 import {renderMediaPanel,renderCropPanel,normalizeMedia} from './media.js';
-import {renderCommentsPanel,renderCommentPanel,normalizeComments} from './comments.js?v=picker-d557eec';
+import {renderCommentsPanel,renderCommentPanel,normalizeComments} from './comments.js?v=sync-121a545';
 const text=(key,label)=>({key,label,type:'text'});
 const toggle=(key,label,open)=>({key,label,type:'toggle',open});
 const range=(key,label,min,max,step)=>({key,label,type:'range',min,max,step});
 export default {
  id:'tweet',name:'推文',width:430,render,tick:refreshTweetTime,
  normalize(data){return {...data,media:normalizeMedia(data.media),comments:normalizeComments(data.comments)};},
- defaults:{replyText:'发布你的回复',showBottom:true,media:[],comments:[],commentsEnabled:false,roleId:'',avatar:'',timeSync:false,bodyHtml:'',tracking:0,align:'left',name:'Rabbit',handle:'rabbit',body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',verified:false,translation:false,language:'英语',rate:false,time:'12:00',date:'2026/10/12',views:'32万',reply:'26',retweet:'35',like:'263',bookmark:'18',size:14,line:1.55,gap:0.55,weight:'580',font:'system',dark:false,height:600,autoHeight:true},
+ defaults:{replyText:'发布你的回复',showBottom:true,media:[],comments:[],commentsEnabled:false,roleId:'',roleSync:'',avatar:'',timeSync:false,bodyHtml:'',tracking:0,align:'left',name:'Rabbit',handle:'rabbit',body:'月亮落在兔子的耳朵上。\n今天也是很温柔的一天。',verified:false,translation:false,language:'英语',rate:false,time:'12:00',date:'2026/10/12',views:'32万',reply:'26',retweet:'35',like:'263',bookmark:'18',size:14,line:1.55,gap:0.55,weight:'580',font:'system',dark:false,height:600,autoHeight:true},
  templateIcon:'comment',description:'帖子 · 图片 · 评论',
  panelGroups:{account:'components',translation:'components',media:'components',crop:'components',comments:'components',comment:'components',meta:'components',metrics:'components',bottom:'components'},
  panels:{

@@ -1,7 +1,7 @@
 import {cameraIcon,icon} from '../icons.js';
 import {renderFields} from './fields.js';
 import {compressLocalImage,isLocalImage} from '../core/images.js';
-import {characterPicker} from './characters.js?v=picker-d557eec';
+import {characterPicker} from './characters.js?v=sync-121a545';
 
 function el(tag,cls,text){
  const node=document.createElement(tag);

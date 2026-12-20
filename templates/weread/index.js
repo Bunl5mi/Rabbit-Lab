@@ -1,9 +1,9 @@
 import {fontOptions} from '../../studio/core/fonts.js';
 import {createPagePanel} from '../../studio/ui/page.js';
 import {toolbox} from '../../studio/ui/toolbox.js';
-import {defaults,normalize} from './model.js';
+import {defaults,normalize} from './model.js?v=sync-121a545';
 import {render,tick,refreshRich,prepareExport} from './preview.js?v=review-b75ddcf';
-import {coverPanel,readersPanel,timePanel,publishPanel,assetPanel,ratingPanel,tagsPanel,tagPanel,reviewsPanel,reviewPanel,addReview} from './editor.js?v=picker-d557eec';
+import {coverPanel,readersPanel,timePanel,publishPanel,assetPanel,ratingPanel,tagsPanel,tagPanel,reviewsPanel,reviewPanel,addReview} from './editor.js?v=sync-121a545';
 const text=(key,label)=>({type:'text',key,label});
 const options=(key,label,values)=>({type:'chips',key,label,options:values});
 const range=(key,label,min,max,step)=>({type:'range',key,label,min,max,step});

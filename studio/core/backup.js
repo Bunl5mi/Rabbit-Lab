@@ -1,4 +1,5 @@
-import {snapshotLibrary,mergeBackupDocument,storageMessage} from './library.js?v=backup-d306303';
+import {snapshotLibrary,mergeBackupDocument,storageMessage} from './library.js?v=sync-121a545';
+import {linkedIds} from './role-sync.js?v=sync-121a545';
 import {snapshotCharacters,validateBackupCharacters,mergeBackupCharacters} from './characters.js?v=roles-cf4faad';
 import {readView} from './preferences.js';
 
@@ -76,8 +77,9 @@ function validateDocument(doc,templates,verify,history=false){
  return {...doc,name:entry.name,data:entry.data};
 }
 function remapRoles(value,mapping){
- if(!value||typeof value!=='object'||!mapping.size)return value;
+ if(!value||typeof value!=='object')return value;
  let result=value;
+ if(typeof value.roleId==='string'&&value.roleId&&!mapping.has(value.roleId)&&value.roleSync){result={...value,roleId:'',roleSync:''};}
  for(const [key,item] of Object.entries(value)){
   const next=key==='roleId'&&typeof item==='string'&&mapping.has(item)?mapping.get(item):item&&typeof item==='object'?remapRoles(item,mapping):item;
   if(next!==item){if(result===value)result=Array.isArray(value)?value.slice():{...value};result[key]=next;}
@@ -216,7 +218,9 @@ export async function restoreBackup(archive,api,verify,report,preferences=false)
   const map=new Map();
   for await(const {doc,previous,index,part} of records(archive,api,verify)){
    report('正在恢复作品 · '+index+' / '+archive.header.count);
-   const marker='backup:v1:'+await integrity(part);
+   const ids=new Set([...linkedIds(doc.template,doc.data),...linkedIds(doc.template,previous?.data)]);
+   const changedIds=Array.from(ids).filter(id=>roles.mapping.get(id)!==id).sort().map(id=>[id,roles.mapping.get(id)||'']);
+   const marker='backup:v1:'+await integrity(changedIds.length?new Blob([part,JSON.stringify(changedIds)]):part);
    const source={...doc,data:remapRoles(doc.data,roles.mapping)};
    if(source.draft)source.name=api.templates.get(source.template).name;
    const history=previous?{...previous,data:remapRoles(previous.data,roles.mapping)}:null;

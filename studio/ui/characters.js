@@ -1,6 +1,7 @@
 import {icon,cameraIcon} from '../icons.js';
 import {compressLocalImage} from '../core/images.js';
-import {getCharacters,saveCharacter,changeCharacter,deleteCharacter,eraseCharacter,characterError,characterValues} from '../core/characters.js?v=roles-cf4faad';
+import {getCharacters,getCharacter,saveCharacter,changeCharacter,deleteCharacter,eraseCharacter,characterError} from '../core/characters.js?v=roles-cf4faad';
+import {roleSelection,roleMask} from '../core/role-sync.js?v=sync-121a545';
 
 function el(tag,cls='',text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function button(text,fn,cls='cr-action'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b;}
@@ -20,24 +21,42 @@ export function characterPicker(api,{read=api.read,apply,account=false,label='�
   const seed={name:typeof current.name==='string'?current.name:'',avatar:typeof current.avatar==='string'?current.avatar:''};
   if(account){seed.handle=typeof current.handle==='string'?current.handle:'';seed.verified=current.verified===true;}
   openCharacters({
-   selected:current.roleId||'',seed,toast:api.toast,
+   selected:roleMask(current)?current.roleId:'',seed,toast:api.toast,
+   detach:roleMask(current)?()=>{
+    if(!api.current()||!read())return;
+    apply({roleId:'',roleSync:''});api.toast('已解除同步，当前资料已保留');
+   }:null,
    pick:role=>{
     if(!api.current()||!read())return;
-    const values=characterValues(role);
-    const result=account?values:{roleId:values.roleId,name:values.name,avatar:values.avatar};
-    apply(result);
-    api.toast(account?'已使用角色资料':'已使用角色头像和名称');
+    apply(roleSelection(role,account));
+    api.toast(current.roleId===role.id&&roleMask(current)?'已恢复角色资料同步':'已使用角色资料');
    }
   });
  },className);
  control.setAttribute('aria-label',label);
  control.setAttribute('aria-haspopup','dialog');
- control.append(el('span','','从角色库选择'));
- control.insertAdjacentHTML('beforeend',icon('next'));
+ const caption=el('span','','从角色库选择');
+ control.append(caption);control.insertAdjacentHTML('beforeend',icon('next'));
+ let sequence=0;
+ control.refreshRoleLabel=async()=>{
+  const request=++sequence;
+  const current=read();const id=roleMask(current)?current.roleId:'';
+  control.classList.remove('cr-linked');caption.textContent='从角色库选择';
+  control.setAttribute('aria-label',label);
+  if(!id)return;
+  try{
+   const role=await getCharacter(id);
+   if(!api.current()||request!==sequence||read()?.roleId!==id||control.disabled)return;
+   if(!role||role.trashed)return;
+   caption.textContent=role.name;control.classList.add('cr-linked');
+   control.setAttribute('aria-label',label+'，当前角色：'+role.name);
+  }catch{}
+ };
+ control.refreshRoleLabel();
  return control;
 }
 
-export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,seed=null}={}){
+export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,seed=null,detach=null,onRoleChange=null,beforeErase=null}={}){
  if(document.getElementById('bd-characters')||document.querySelector('dialog[open]'))return;
  const dialog=el('dialog');dialog.id='bd-characters';dialog.setAttribute('aria-label',pick?'选择角色':'角色库');
  const wrap=el('div','cr-wrap');const head=el('header','cr-head');const tools=el('div','cr-tools');
@@ -104,6 +123,10 @@ export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,
   for(const [id,label] of labels){
    const b=button(label,()=>{filter=id;query='';search.value='';scroll=0;render();},'cr-tab');b.dataset.filter=id;tabs.append(b);
   }
+  if(pick&&selected&&detach){
+   const unlink=button('解除同步',()=>{if(busy||closed)return;close(true);detach();},'cr-link cr-unlink');
+   unlink.setAttribute('aria-label','解除同步并保留当前资料');tabs.append(unlink);
+  }
   tools.append(tabs,search);
   search.oninput=e=>{if(e.isComposing)return;query=search.value;scroll=0;render();};
   search.oncompositionend=()=>{query=search.value;scroll=0;render();};
@@ -115,14 +138,14 @@ export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,
     if(filter==='favorite'&&!item.favorite)return false;
     return !q||[item.name,item.english,item.handle,'@'+item.handle,item.note].join(' ').toLowerCase().includes(q);
    });
-   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
+   for(const b of tabs.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
    const heading=head.querySelector('strong');heading.textContent=pick?'选择角色':'角色库';if(rows.length)heading.append(el('small','',String(rows.length)));
    for(const item of rows){
     const row=el('div','cr-row');
     const main=button('',()=>{scroll=body.scrollTop;if(item.trashed)actions(item);else choose(item);},'cr-person');
     const details=el('span','cr-detail');const line=el('span','cr-name');line.append(el('strong','',item.name));
     if(item.verified){const badge=el('span','cr-badge');badge.innerHTML=icon('check');badge.setAttribute('aria-label','已认证');line.append(badge);}
-    if(pick&&item.id===selected&&(!seed||(item.name===seed.name&&item.avatar===seed.avatar&&(!('handle' in seed)||(item.handle===seed.handle.replace(/^@+/,'')&&item.verified===seed.verified))))){
+    if(pick&&item.id===selected){
      const mark=el('i','cr-selected');mark.setAttribute('aria-label','当前使用');line.append(mark);
     }
     details.append(line);
@@ -164,16 +187,25 @@ export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,
   for(const [label,value] of [['英文名',item.english],['备注',item.note]])if(value){const row=el('div','cr-info');row.append(el('span','',label),el('p','',value));body.append(row);}
   const menu=el('div','cr-menu');body.append(menu);
   if(item.trashed){
-   menu.append(button('恢复角色',()=>task(async()=>{const next=await changeCharacter(item.id,{trashed:false},item.revision);if(closed)return;updateEntry(next);filter='all';query='';scroll=0;showList();say('角色已恢复');}),'cr-primary'));
+   menu.append(button('恢复角色',()=>task(async()=>{const next=await changeCharacter(item.id,{trashed:false},item.revision);onRoleChange?.(next);if(closed)return;updateEntry(next);filter='all';query='';scroll=0;showList();say('角色已恢复');}),'cr-primary'));
    menu.append(button('永久删除',()=>{
-    if(!confirm('永久删除「'+item.name+'」？删除后无法从角色库恢复。'))return;
-    task(async()=>{await eraseCharacter(item.id,item.revision);if(closed)return;list=list.filter(x=>x.id!==item.id);showList();say('角色已永久删除');});
+    if(!confirm('永久删除「'+item.name+'」？关联作品将保留当前人物资料并解除同步，角色无法恢复。'))return;
+    task(async()=>{
+     if(!beforeErase)throw new Error('请从顶部角色库执行永久删除');
+     say('正在保留关联作品资料…');
+     const latest=await getCharacter(item.id);
+     if(!latest?.trashed||latest.revision!==item.revision)throw new Error('角色状态已变化，请重新打开');
+     await beforeErase(latest);
+     try{await eraseCharacter(item.id,item.revision);}
+     catch(error){throw new Error('关联资料已保留，角色删除未完成，请重新打开角色库检查。');}
+     if(closed)return;list=list.filter(x=>x.id!==item.id);showList();say('角色已永久删除');
+    });
    },'cr-action cr-danger'));
    return;
   }
   menu.append(button('编辑资料',()=>edit(item)),button('复制为新角色',()=>edit(null,{...item,name:item.name+' · 副本',favorite:false})),button('移入回收站',()=>{
    if(!confirm('将「'+item.name+'」移入回收站？已有作品不受影响。'))return;
-   task(async()=>{const next=await deleteCharacter(item.id,item.revision);if(closed)return;updateEntry(next);showList();say('已移入回收站');});
+   task(async()=>{const next=await deleteCharacter(item.id,item.revision);onRoleChange?.(next);if(closed)return;updateEntry(next);showList();say('已移入回收站');});
   },'cr-action cr-danger'));
  }
  function edit(item=null,initial=null){
@@ -189,6 +221,7 @@ export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,
    if(!value.name.trim()){say('请先填写角色名称');name.focus();return;}
    task(async()=>{
     const next=await saveCharacter(value,item?.id||'',item?.revision??null);
+    if(item)onRoleChange?.(next);
     if(closed)return;
     modified=false;updateEntry(next);filter='all';query='';scroll=0;
     if(pick&&!item){
@@ -232,6 +265,7 @@ export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,
   function toggle(key,label){const row=el('label','cr-toggle');const input=el('input','switch');input.type='checkbox';input.checked=value[key];input.onchange=()=>{value[key]=input.checked;modified=true;};row.append(el('span','',label),input);return row;}
   body.append(toggle('verified','蓝 V 认证'),toggle('favorite','收藏角色'),field('note','备注','仅在角色库中显示',true).group);
   if(fromTemplate)body.append(el('p','cr-hint','保存为独立的新角色，不会覆盖已有角色或修改当前作品。'));
+  if(item)body.append(el('p','cr-hint','修改后，关联作品中的对应资料会同步更新。'));
   footer.append(button(item?'保存修改':fromTemplate?'另存为新角色':pick?'保存并使用':'保存角色',()=>save.click(),'cr-primary'));
  }
  dialog.addEventListener('click',e=>{if(busy||composing){e.preventDefault();e.stopImmediatePropagation();}},true);

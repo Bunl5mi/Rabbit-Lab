@@ -1,5 +1,6 @@
 import {icon} from '../icons.js';
-import {listWorks,getDocument,getPrevious,createWork,updateWork,eraseWork,updateThumbnail,storageMessage} from '../core/library.js?v=backup-d306303';
+import {listWorks,getDocument,getPrevious,createWork,updateWork,eraseWork,updateThumbnail,storageMessage} from '../core/library.js?v=sync-121a545';
+import {resolveRoles,unlinkAllRoles} from '../core/role-sync.js?v=sync-121a545';
 import {migrateLegacyWiki} from '../../templates/wiki/entries.js';
 let legacyChecked=false;
 const el=(tag,cls='',text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -63,7 +64,7 @@ export function openLibrary(api,filter=api.template().id){
  async function getBackupModule(){
   if(backupModule)return backupModule;
   try{
-   const mod=await import('../core/backup.js?v=roles-cf4faad');
+   const mod=await import('../core/backup.js?v=sync-121a545');
    if(typeof mod.buildBackup!=='function'||typeof mod.inspectBackup!=='function'||typeof mod.restoreBackup!=='function')throw new Error('备份模块不完整');
    backupModule=mod;return mod;
   }catch(error){
@@ -193,7 +194,7 @@ export function openLibrary(api,filter=api.template().id){
   try{
    const template=api.template();const data=api.data();
    const name=api.currentName?.()||defaultName(template,data);
-   const value={format:'BunnyDollWork',version:1,template:template.id,name,data};
+   const value={format:'BunnyDollWork',version:1,template:template.id,name,data:unlinkAllRoles(template.id,data)};
    const blob=new Blob([JSON.stringify(value)],{type:'application/json'});
    const filename='BunnyDoll-Emergency-'+template.id+'-'+Date.now()+'.json';
    main.append(backupText('已从当前编辑内容生成独立工程，不依赖本机自动保存。此文件不包含其他作品和角色库。'));
@@ -316,12 +317,18 @@ export function openLibrary(api,filter=api.template().id){
   act(item.favorite?'取消收藏':'收藏作品',async()=>{const updated=await updateWork(item.id,{favorite:!item.favorite});api.metadata(updated);closeOptions();await refresh();});
   act('复制作品',async()=>{
    const doc=await getDocument(item.id);if(!doc)throw new Error('作品不存在');
-   await createWork(doc.template,doc.name+' · 副本',doc.data);
+   const data=await resolveRoles(doc.template,doc.data);
+   await createWork(doc.template,doc.name+' · 副本',data);
    closeOptions();
    if(activeFilter==='favorite'||activeFilter==='trash')activeFilter=doc.template;
    search.value='';await refresh();body.scrollTop=0;message('已创建独立副本');
   });
-  act('导出工程备份',async()=>{const doc=await getDocument(item.id);if(!doc)throw new Error('作品不存在');download(doc);closeOptions();message('已请求下载工程文件，请保存到“文件”或 iCloud。');});
+  act('导出工程备份',async()=>{
+   const doc=await getDocument(item.id);if(!doc)throw new Error('作品不存在');
+   const data=await resolveRoles(doc.template,doc.data);
+   download({...doc,data:unlinkAllRoles(doc.template,data)});
+   closeOptions();message('已请求下载独立工程，人物资料已包含在文件中。');
+  });
   act('恢复上个版本',async()=>{
    const previous=await getPrevious(item.id);if(!previous?.data)throw new Error('暂时没有可恢复的历史版本');
    if(!confirm('将上一个版本恢复为一份独立作品？当前版本会保留。'))return;
@@ -431,6 +438,7 @@ export function openLibrary(api,filter=api.template().id){
    if(file.size>32*1024*1024)throw new Error('工程文件超过 32MB，请先保留原文件');
    let payload;try{payload=JSON.parse(await file.text());}catch{throw new Error('无法读取工程文件');}
    const entry=verifyImport(payload,api.templates);
+   entry.data=unlinkAllRoles(entry.template,entry.data);
    if(!confirm('导入“'+entry.name+'”为一份新作品？不会覆盖现有作品。'))return;
    await createWork(entry.template,entry.name,entry.data);activeFilter=entry.template;search.value='';await refresh();body.scrollTop=0;message('工程已导入到'+categoryName()+'，原作品已保留');
   });

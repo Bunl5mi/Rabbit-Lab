@@ -1,3 +1,5 @@
+import {syncRole} from './role-sync.js?v=sync-121a545';
+
 const DB='rabbitLabWorkLibrary';
 const VERSION=1;
 let opening=null;
@@ -225,6 +227,46 @@ export function mergeBackupDocument(source,previous,marker){
     inspectOriginal();
    });
   });
+ });
+}
+export async function preserveRoleBeforeErase(role,active=null){
+ if(!role?.id||!role.trashed)throw new Error('角色状态不正确');
+ for(const template of ['tweet','weread']){
+  const existing=await getDocument(draftKey(template));
+  if(!existing&&localStorage.getItem('rabbitLabDraft:v1:'+template))await readDraft(template);
+ }
+ return transact(['documents','previous','catalog'],'readwrite',(s,done,fail)=>{
+  let current=null,count=0;
+  const visit=(store,history,finish)=>{
+   const request=store.openCursor();
+   request.onsuccess=()=>{
+    try{
+     const cursor=request.result;
+     if(!cursor){finish();return;}
+     const doc=cursor.value;
+     const isCurrent=!history&&active&&doc.id===active.id;
+     if(isCurrent&&(doc.revision||0)!==(active.revision||0))throw new Error('当前作品已在其他页面更新，请重新打开后再删除角色');
+     if(!['tweet','weread'].includes(doc.template)||!doc.data){cursor.continue();return;}
+     const data=syncRole(doc.template,doc.data,role,true);
+     if(data===doc.data){cursor.continue();return;}
+     const next={...doc,data,revision:(doc.revision||0)+1};
+     cursor.update(next);
+     if(isCurrent)current=next;
+     if(!history){
+      count++;
+      if(!doc.draft){
+       const c=s.catalog.get(doc.id);
+       c.onsuccess=()=>{
+        try{const thumb=localImage(doc.data)===localImage(data)?c.result?.thumb||'':'';s.catalog.put(metadata(next,thumb));}
+        catch(error){fail(error);}
+       };
+      }
+     }
+     cursor.continue();
+    }catch(error){fail(error);}
+   };
+  };
+  visit(s.documents,false,()=>visit(s.previous,true,()=>done({current,count})));
  });
 }
 export function storageMessage(error){

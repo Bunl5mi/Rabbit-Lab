@@ -1,3 +1,5 @@
+import {localRoleEdit} from './role-sync.js?v=sync-121a545';
+
 export function createState(id,defaults,onStatus,normalize,storage=null){
  function immutable(value){
   if(!value||typeof value!=='object'||Object.isFrozen(value))return value;
@@ -57,9 +59,11 @@ export function createState(id,defaults,onStatus,normalize,storage=null){
   const gesture=typeof merge==='symbol';
   const group=gesture?merge:merge?(mergeKey||k):'';
   if(!group||lastKey!==group||(!gesture&&now-lastTime>700)){past.push({...data});if(past.length>40)past.shift();}
-  lastKey=group;lastTime=now;future=[];data={...data,[k]:v};queue();
+  const values=id==='tweet'?localRoleEdit(data,{[k]:v}):{[k]:v};
+  lastKey=group;lastTime=now;future=[];data={...data,...values};queue();
  }
  function patch(values){
+  if(id==='tweet')values=localRoleEdit(data,values);
   const changes={};
   for(const [k,v] of Object.entries(values)){
    if(!matches(k,v)||Object.is(data[k],v))continue;
@@ -89,9 +93,24 @@ export function createState(id,defaults,onStatus,normalize,storage=null){
   if(!merge||lastKey!==group||now-lastTime>700){past.push({...data});if(past.length>40)past.shift();}
   data={...data,[textKey]:body,[htmlKey]:bodyHtml};future=[];lastKey=group;lastTime=now;queue();
  }
+ function rebase(transform,persist=false){
+  if(typeof transform!=='function')return false;
+  const convert=snapshot=>{
+   const next=transform(snapshot);
+   return next===snapshot?snapshot:immutable(next);
+  };
+  const next=convert(data);
+  past=past.map(convert);future=future.map(convert);
+  const changed=next!==data;
+  if(changed){
+   data=next;lastKey='';lastTime=0;
+   if(persist||dirty||writing)queue();
+  }
+  return changed;
+ }
  function move(from,to){
   if(!from.length)return;
   to.push({...data});data=from.pop();lastKey='';queue();
  }
- return {get data(){return data;},set,patch,setBody,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush,get dirty(){return dirty;}};
+ return {get data(){return data;},set,patch,setBody,rebase,undo:()=>move(past,future),redo:()=>move(future,past),get canUndo(){return past.length>0;},get canRedo(){return future.length>0;},flush,get dirty(){return dirty;}};
 }

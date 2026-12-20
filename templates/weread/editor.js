@@ -1,9 +1,10 @@
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage} from '../../studio/core/images.js';
-import {characterPicker} from '../../studio/ui/characters.js?v=picker-d557eec';
+import {characterPicker} from '../../studio/ui/characters.js?v=sync-121a545';
+import {localRoleEdit} from '../../studio/core/role-sync.js?v=sync-121a545';
 import {icon} from '../../studio/icons.js';
 import {wereadRanks,wereadBadges} from './assets.js';
-import {rating,rollTag,rollRating,newTag,newReview,numberText,month} from './model.js';
+import {rating,rollTag,rollRating,newTag,newReview,numberText,month} from './model.js?v=sync-121a545';
 
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function btn(label,fn,cls='wr-button'){const b=el('button',cls,label);b.type='button';b.onclick=fn;return b;}
@@ -159,7 +160,11 @@ export function reviewPanel(root,api){
  root.className='wr-editor';const id=api.detail;const read=()=>api.read().reviews.find(r=>r.id===id);const d=read();
  if(!d){root.append(btn('返回书评管理',()=>api.open('reviews')));return;}
  root.dataset.reviewEditor=id;
- const token=mergeToken();const update=(values,refresh=false,key='')=>updateItem(api,'reviews',id,values,refresh,key?token(key):false);
+ const token=mergeToken();
+ const update=(values,refresh=false,key='')=>{
+  const current=read();if(!current||!api.current())return;
+  updateItem(api,'reviews',id,localRoleEdit(current,values),refresh,key?token(key):false);
+ };
  let busy=false;
  const profileTop=el('div','wr-person-top');
  root.classList.add('wr-review-editor');
@@ -200,7 +205,7 @@ export function reviewPanel(root,api){
  profile.classList.add('wr-person-fields');
  profile.querySelector('#field-status').placeholder='读完推荐';
  function sync(){
-  chooseLabel.textContent=busy?'正在处理头像…':'从角色库选择';
+  if(busy)chooseLabel.textContent='正在处理头像…';else choose.refreshRoleLabel?.();
   nameInput.disabled=busy;
   choose.disabled=avatar.disabled=camera.disabled=remove.disabled=busy;
   profile.querySelectorAll('input').forEach(input=>input.disabled=busy);

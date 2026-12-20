@@ -1,7 +1,8 @@
 import {cameraIcon} from '../../studio/icons.js';
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage,isLocalImage} from '../../studio/core/images.js';
-import {characterPicker} from '../../studio/ui/characters.js?v=picker-d557eec';
+import {characterPicker} from '../../studio/ui/characters.js?v=sync-121a545';
+import {localRoleEdit} from '../../studio/core/role-sync.js?v=sync-121a545';
 import {rollCommentMetrics,rollAllComments} from './social.js';
 import {iconSlot} from './asset-icons.js';
 import {grokIcon,verifiedIcon,commentMoreIcon,chevronIcon} from './icons.js';
@@ -9,7 +10,7 @@ import {grokIcon,verifiedIcon,commentMoreIcon,chevronIcon} from './icons.js';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function btn(text,fn,cls='lab-comment-btn'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b;}
 function uid(){return globalThis.crypto?.randomUUID?.()||'cm_'+Date.now()+'_'+Math.random().toString(36).slice(2);}
-function emptyComment(){return {id:uid(),roleId:'',name:'',handle:'',avatar:'',verified:false,time:'',translation:false,language:'英语',body:'',reply:'',retweet:'',like:'',views:''};}
+function emptyComment(){return {id:uid(),roleId:'',roleSync:'',name:'',handle:'',avatar:'',verified:false,time:'',translation:false,language:'英语',body:'',reply:'',retweet:'',like:'',views:''};}
 export function normalizeComments(list){
  if(!Array.isArray(list))return [];
  const seen=new Set();
@@ -70,7 +71,8 @@ export function renderCommentPanel(root,api){
  const groups=new Map();
  function update(values,refresh=false,merge=false,key=''){
   if(!api.current()||!read())return;
-  const list=api.read().comments.map(c=>c.id===id?{...c,...values}:c);
+  const patch=localRoleEdit(read(),values);
+  const list=api.read().comments.map(c=>c.id===id?{...c,...patch}:c);
   if(refresh){api.patch({comments:list});return;}
   if(merge){
    let entry=groups.get(key);const now=Date.now();

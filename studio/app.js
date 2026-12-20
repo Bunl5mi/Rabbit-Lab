@@ -1,22 +1,23 @@
 import {renderTypography,bindGrip} from './ui/typography.js?v=review-b75ddcf';
 import {createRichEditor} from './ui/rich-editor.js';
-import {templates} from './registry.js?v=138-picker-d557eec';
-import {createState} from './core/state.js';
+import {templates} from './registry.js?v=138-sync-121a545';
+import {createState} from './core/state.js?v=sync-121a545';
+import {syncRole,resolveRoles} from './core/role-sync.js?v=sync-121a545';
 import {renderFields} from './ui/fields.js';
 import {icon} from './icons.js';
 import {studioTools,renderTemplatePicker} from './ui/toolbox.js';
 import {dollIcon} from './ui/doll-icons.js';
 import {lastTemplate,rememberTemplate,readView,rememberView} from './core/preferences.js';
-import {readSession,readDraft,selectDocument,writeDocument,storageMessage} from './core/library.js?v=backup-d306303';
-import {openLibrary} from './ui/library.js?v=roles-cf4faad';
-import {openCharacters} from './ui/characters.js?v=picker-d557eec';
+import {readSession,readDraft,selectDocument,writeDocument,storageMessage,preserveRoleBeforeErase} from './core/library.js?v=sync-121a545';
+import {openLibrary} from './ui/library.js?v=sync-121a545';
+import {openCharacters} from './ui/characters.js?v=sync-121a545';
 const $=id=>document.getElementById(id);
 const studio=$('studio'),stage=$('stage'),paper=$('paper'),wrap=$('paper-wrap'),sheet=$('sheet'),content=$('sheet-content'),dock=$('dock');
 let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFrame=0,toastTimer;
 let guideVisible=false,guideTimer=0;
 let viewTimer=0,pendingView=null,previewOrigin=null,viewSerial=0;
 const panelHistory=[];
-let activeDocument=null,switching=false;
+let activeDocument=null,switching=false,activeStorage=null;
 function syncLibraryButton(){
  const button=$('work-library');
  button.dataset.linked=String(!!activeDocument&&!activeDocument.draft);
@@ -45,6 +46,7 @@ function documentStorage(doc){
  let keepPrevious=true;
  return {
   data:doc.data,work:!doc.draft,
+  adopt(next){if(next?.id===current.id)current=next;},
   async save(snapshot){
    try{
     const next=await writeDocument(current,snapshot,keepPrevious);
@@ -479,26 +481,33 @@ function openPanel(key,nested=false,field=''){
 async function activate(item,requested=null,fresh=false){
  if(!item||switching)return false;
  switching=true;studio.dataset.switching='true';
- const previousState=state,previousTemplate=template,previousDocument=activeDocument;
- let nextDocument=null,nextState=null;
+ const previousState=state,previousTemplate=template,previousDocument=activeDocument,previousStorage=activeStorage;
+ let nextDocument=null,nextState=null,nextStorage=null;
  try{
   if(!await flushBeforeSwitch())return false;
   if(state)saveWorkspaceView();
   try{
    nextDocument=requested||await readSession(item.id);
    if(!nextDocument||nextDocument.template!==item.id||nextDocument.trashed)throw new Error('作品资料不可用');
-   const storage=documentStorage(nextDocument);
-   nextState=createState(item.id,item.defaults,text=>{if(state===nextState)saveStatus(text);},item.normalize,storage);
+   nextStorage=documentStorage(nextDocument);
+   nextState=createState(item.id,item.defaults,text=>{if(state===nextState)saveStatus(text);},item.normalize,nextStorage);
    await selectDocument(nextDocument);
   }catch(error){
    if(previousState){toast('载入失败，已保留当前内容');return false;}
    if(requested)throw error;
-   nextDocument=null;
+   nextDocument=null;nextStorage=null;
    nextState=createState(item.id,item.defaults,saveStatus,item.normalize);
    toast('作品库暂不可用，正在使用旧版草稿');
   }
+  if(item.id==='tweet'||item.id==='weread'){
+   try{
+    const initial=nextState.data;
+    const resolved=await resolveRoles(item.id,initial);
+    if(resolved!==initial)nextState.rebase(snapshot=>snapshot===initial?resolved:snapshot);
+   }catch{toast('角色库暂不可用，已保留作品中的人物资料');}
+  }
   cancelViewRestore();previewOrigin=null;
-  template=item;state=nextState;activeDocument=nextDocument;
+  template=item;state=nextState;activeDocument=nextDocument;activeStorage=nextStorage;
   syncLibraryButton();
  const remembered=readView(item.id);
  if(fresh){remembered.top=0;remembered.left=0;remembered.inner=0;}
@@ -530,7 +539,7 @@ async function activate(item,requested=null,fresh=false){
  }catch(error){
   console.error(error);
   if(previousState&&previousTemplate){
-   state=previousState;template=previousTemplate;activeDocument=previousDocument;syncLibraryButton();
+   state=previousState;template=previousTemplate;activeDocument=previousDocument;activeStorage=previousStorage;syncLibraryButton();
    if(previousDocument){try{await selectDocument(previousDocument);}catch{}}
    $('current-template').textContent=template.name;$('current-template').insertAdjacentHTML('beforeend',icon('down'));
    closeSheet();draw();
@@ -780,13 +789,37 @@ function flushCurrent(){if(!state)return;rich.flush();state.flush();saveWorkspac
 window.addEventListener('pagehide',flushCurrent);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCurrent();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(immersive)setPreview(false);else if(rich.active)rich.finish();else closeSheet();}});
 $('work-library').onclick=()=>showLibrary();
+function refreshRoleView(){
+ if(!state||!template||rich.active)return;
+ draw();
+ if(panel&&['account','comment','comments','review','reviews'].includes(panel)){
+  const top=content.scrollTop;drawPanel();content.scrollTop=top;
+ }
+}
+function roleChanged(role){
+ if(!state||!role?.id||!['tweet','weread'].includes(template.id))return;
+ const id=template.id;
+ const changed=state.rebase(snapshot=>syncRole(id,snapshot,role),true);
+ if(changed||['account','comment','review'].includes(panel))refreshRoleView();
+}
+async function preserveBeforeErase(role){
+ if(switching||!state||!activeDocument||!activeStorage)throw new Error('作品库暂不可用，已暂停永久删除');
+ const owner=state,docId=activeDocument.id,id=template.id;
+ if(!await flushBeforeSwitch())throw new Error('当前作品未能保存，已暂停删除');
+ if(owner!==state||docId!==activeDocument?.id||owner.dirty)throw new Error('当前作品发生变化，请重试');
+ const result=await preserveRoleBeforeErase(role,activeDocument);
+ if(owner!==state||docId!==activeDocument?.id)throw new Error('当前作品已切换，请重新打开角色库');
+ if(result.current){activeDocument=result.current;activeStorage.adopt(result.current);syncLibraryButton();}
+ const changed=owner.rebase(snapshot=>syncRole(id,snapshot,role,true));
+ if(changed||['account','comment','review'].includes(panel))refreshRoleView();
+}
 $('character-library').innerHTML=icon('profile');
 $('character-library').onclick=()=>{
  if(!state||switching||immersive||openingExport||document.querySelector('dialog[open]'))return;
  if(rich.composing){toast('请先完成当前文字输入');return;}
  if(rich.active)rich.finish();
  document.activeElement?.blur();setGuide(false);
- openCharacters({toast});
+ openCharacters({toast,onRoleChange:roleChanged,beforeErase:preserveBeforeErase});
 };
 async function startWorkspace(){
  const item=lastTemplate(templates);

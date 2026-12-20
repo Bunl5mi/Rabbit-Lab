@@ -36,6 +36,7 @@
 - studio/styles/library.css：作品库与顶部文件夹入口样式。
 - templates/wiki/entries.js：旧维基词条读取与兼容迁移，保留原数据库。
 - studio/core/characters.js：公共角色库 IndexedDB 储存、旧角色兼容复制、收藏、回收站、并发版本检查及备份合并。
+- studio/core/role-sync.js：公共角色按字段同步、独立修改、资料读取、解除同步及人物快照。支持推文主账号、评论及微信读书多书评。
 - studio/ui/characters.js：全局角色管理与公共 characterPicker 轻量选择组件。顶部统一管理角色；模板选择器提供搜索、收藏、调用、另存当前资料及新建并使用。支持账号完整资料或仅名称与头像两种调用方式。
 - studio/styles/characters.css：角色库抽屉、头像、人物列表、角色选择器、顶部入口及手机端适配。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
@@ -70,13 +71,17 @@
 自定义面板 render(root,api)，支持 read、change、patch、open、back、refresh、current、toast、detail。
 点击成品通过 data-edit 指向面板，data-field 定位字段或评论图片 ID。
 公共表单支持 visibleWhen 条件显示。数组更新使用不可变方式。
-LAB 旧草稿键 rabbitLabDraft:v1:模板ID。角色库使用独立 IndexedDB rabbitLabCharacterLibrary v1，characters 与 meta 对象仓库。首次兼容读取 rabbitLabCharacters:v1，保留原始 localStorage 数据；新版调用均为异步接口。角色资料独立复制，不自动改写已有作品。
+LAB 旧草稿键 rabbitLabDraft:v1:模板ID。角色库使用独立 IndexedDB rabbitLabCharacterLibrary v1，characters 与 meta 对象仓库。首次兼容读取 rabbitLabCharacters:v1，保留原始 localStorage 数据；新版调用均为异步接口。角色使用 roleId 和 roleSync 记录关联关系；旧资料没有同步标识时保留原有内容，重新选择后启用同步。
 
 ## 公共角色调用约定
 - 顶部角色图标始终打开完整角色管理，不根据模板改变用途；保留原编辑面板。
 - 模板使用 characterPicker(api,{read,apply,account,label,className}) 创建轻量角色选择按钮。read 返回当前资料，apply 接收需要一次性写入的资料。
 - account:true 用于推文账号和评论，复制 roleId、name、avatar、handle、verified；默认只复制 roleId、name、avatar，用于微信读书等人物资料。
-- 模板自由编辑不反向更新角色库，保留 roleId 兼容旧数据及备份映射，不自动同步。选择器内另存当前资料只创建独立新角色；空白新建角色保存后直接调用。
+- 模板自由编辑不反向更新角色库。roleSync 使用前缀 1，n 代表名称、a 代表头像、h 代表账号、v 代表认证；单独修改字段移除对应同步标识，重新选择角色恢复同步。选择器内另存当前资料只创建独立新角色；空白新建角色保存后直接调用。
+- 角色库保存后使用 state.rebase 同步当前资料与撤回重做快照；其他作品打开时按需读取角色，不批量重写已有作品。旧版无 roleSync 的人物保留原有资料。
+- 永久删除前使用 preserveRoleBeforeErase 在作品库事务内保留关联资料并解除同步；角色数据库与作品数据库为独立事务，删除失败时提示检查。回收站内角色仍保留资料。
+- 完整备份保留人物关联及字段同步标记，恢复时映射角色编号。独立工程及紧急工程保留人物资料快照但解除角色关联，避免跨设备误绑定。
+- 新增人物模板时需同时维护 role-sync.js 的模板遍历、模板数据规范化及本地编辑接口。
 - 角色修改、复制、回收站和永久删除统一由完整管理界面提供；选择器仅保留全部、收藏、搜索、选择、收藏切换及新建操作。
 
 ## 全局备份约定
