@@ -2,7 +2,7 @@
 .lab-instagram .ig-nav-plus{width:30px;height:30px}
 .lab-instagram .ig-brand{display:flex;align-items:center;gap:6px;margin-top:4px}
 .lab-instagram .ig-brand .ig-logo{height:36px;width:auto;aspect-ratio:512 / 146;display:block;flex-shrink:0}
-.lab-instagram .ig-nav-down{width:14px;height:14px}
+.lab-instagram .ig-nav-down{width:16px;height:16px}
 .lab-instagram .ig-nav-heart{width:32px;height:32px;position:relative}
 .lab-instagram .ig-nav-dot{position:absolute;top:3.5px;right:2px;width:8.8px;height:8.8px;background:var(--ig-red);border-radius:50%;box-shadow:0 0 0 1.7px var(--ig-bg)}
 .lab-instagram .ig-stories{display:flex;gap:12px;overflow-x:auto;padding:9px 12px 14px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -60,7 +60,7 @@
 .lab-instagram .ig-action-like.ig-pop,.lab-instagram .ig-action-save.ig-pop{animation:igFeedPop .35s ease}
 @keyframes igFeedPop{0%{transform:scale(1)}40%{transform:scale(1.25)}70%{transform:scale(.92)}100%{transform:scale(1)}}
 .lab-instagram .ig-action-comment{transform:scaleX(-1)}
-.lab-instagram .ig-count{font-size:13px;font-weight:600;line-height:normal;white-space:nowrap}
+.lab-instagram .ig-count{font-size:12px;font-weight:600;line-height:normal;white-space:nowrap}
 .lab-instagram .ig-save,.lab-instagram .ig-action-save{display:flex;width:25px;height:25px;flex:0 0 25px}
 .lab-instagram .ig-post-caption{position:relative;padding:8px 14px 6px;font-size:12px;font-weight:460;line-height:1.4;color:var(--ig-text);overflow-wrap:anywhere}
 .lab-instagram .ig-caption-name{display:inline;font-size:inherit;font-weight:600;margin-right:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
