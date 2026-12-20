@@ -1,7 +1,7 @@
 import {renderFields} from '../../studio/ui/fields.js';
 import {compressLocalImage} from '../../studio/core/images.js';
 import {getCharacter,saveCharacter,characterError} from '../../studio/core/characters.js?v=roles-cf4faad';
-import {openCharacters} from '../../studio/ui/characters.js?v=roles-cf4faad';
+import {openCharacters} from '../../studio/ui/characters.js?v=review-b75ddcf';
 import {icon} from '../../studio/icons.js';
 import {wereadRanks,wereadBadges} from './assets.js';
 import {rating,rollTag,rollRating,newTag,newReview,numberText,month} from './model.js';
@@ -159,9 +159,17 @@ export function reviewsPanel(root,api){
 export function reviewPanel(root,api){
  root.className='wr-editor';const id=api.detail;const read=()=>api.read().reviews.find(r=>r.id===id);const d=read();
  if(!d){root.append(btn('返回书评管理',()=>api.open('reviews')));return;}
+ root.dataset.reviewEditor=id;
  const token=mergeToken();const update=(values,refresh=false,key='')=>updateItem(api,'reviews',id,values,refresh,key?token(key):false);
  let selected=null,busy=false,loading=false,loadVersion=0;
  const profileTop=el('div','wr-person-top');
+ root.classList.add('wr-review-editor');
+ const identity=el('div','wr-person-identity');
+ const nameField=el('label','field wr-person-name-field');
+ const nameLabel=el('span','field-title','书评名称');
+ const nameInput=el('input');nameInput.type='text';nameInput.id='field-name';nameInput.value=d.name;nameInput.placeholder='点击填写名称';nameInput.autocomplete='off';nameInput.autocapitalize='off';nameInput.spellcheck=false;nameInput.enterKeyHint='done';
+ nameInput.setAttribute('aria-label','书评人物名称');
+ nameField.append(nameLabel,nameInput);identity.append(nameField);
  const avatarBox=el('div','wr-person-avatar-box');
  const picker=el('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
  const avatar=btn('',()=>picker.click(),'wr-person-avatar');
@@ -184,14 +192,21 @@ export function reviewPanel(root,api){
  choose.setAttribute('aria-label','从公共角色库选择书评人物');
  choose.dataset.reviewCharacter='true';
  const chooseLabel=el('span','','从角色库选择');choose.append(chooseLabel);choose.insertAdjacentHTML('beforeend',icon('next'));
- const camera=btn('',()=>picker.click(),'wr-person-camera');camera.innerHTML=icon('picture');camera.setAttribute('aria-label','从手机选择头像');
- profileTop.append(avatarBox,choose,camera,picker);root.append(profileTop);
- const profile=fields(root,[{type:'text',key:'name',label:'用户名'},{type:'text',key:'status',label:'阅读状态'}],d,(key,value)=>{
-  update({[key]:value},false,key);
-  if(key==='name'&&!d.avatar)avatar.textContent=Array.from(value.trim())[0]||'兔';
- },api.open);
+ const camera=btn('',()=>picker.click(),'wr-person-camera');
+ camera.innerHTML=icon('picture');camera.append(el('span','',d.avatar?'更换头像':'上传头像'));camera.setAttribute('aria-label','从手机相册上传头像');
+ profileTop.append(avatarBox,identity,picker);root.append(profileTop);
+ const personTools=el('div','wr-person-tools');personTools.append(choose,camera);root.append(personTools);
+ function changeName(){
+  if(!api.current()||!read())return;
+  const value=nameInput.value;update({name:value},false,'name');
+  if(!read()?.avatar)avatar.textContent=Array.from(value.trim())[0]||'兔';
+ }
+ nameInput.addEventListener('input',e=>{if(!e.isComposing)changeName();});
+ nameInput.addEventListener('compositionend',changeName);
+ nameInput.addEventListener('blur',changeName);
+ nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();nameInput.blur();}});
+ const profile=fields(root,[{type:'text',key:'status',label:'阅读状态'}],d,(key,value)=>update({[key]:value},false,key),api.open);
  profile.classList.add('wr-person-fields');
- profile.querySelector('#field-name').placeholder='填写角色名称';
  profile.querySelector('#field-status').placeholder='读完推荐';
  const roleActions=el('div','wr-person-actions');
  const addRole=btn('另存新角色',()=>saveRole(false),'wr-person-action primary');
@@ -201,7 +216,8 @@ export function reviewPanel(root,api){
  const roleHint=el('p','hint wr-person-hint');roleHint.hidden=true;root.append(roleHint);
  function sync(){
   const value=read();
-  chooseLabel.textContent=selected?selected.name:'从角色库选择';
+  chooseLabel.textContent=selected?'切换角色 · '+selected.name:'从角色库选择';
+  nameInput.disabled=busy;
   choose.disabled=avatar.disabled=camera.disabled=remove.disabled=busy;
   addRole.disabled=busy;editRole.disabled=busy||loading||!selected;detach.disabled=busy||!value?.roleId;
   profile.querySelectorAll('input').forEach(input=>input.disabled=busy);

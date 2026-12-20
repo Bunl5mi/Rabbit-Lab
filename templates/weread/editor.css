@@ -5,6 +5,15 @@
 #paper .wr-page .wr-body[contenteditable=true]:focus{outline:1px dashed rgba(128,128,128,.25);outline-offset:3px}
 #studio:not(.immersive) .wr-page .wr-body.empty:not(:focus):before{content:'点击输入书评正文';position:absolute;top:0;left:0;opacity:.4;pointer-events:none;font-size:13px}
 #studio.immersive .wr-body{outline:none!important;cursor:default!important}
+#studio:not(.immersive) #paper .wr-review-header{position:relative;cursor:pointer;touch-action:manipulation}
+#studio:not(.immersive) #paper .wr-review-header .wr-avatar,#studio:not(.immersive) #paper .wr-review-header .wr-review-name{cursor:pointer;touch-action:manipulation}
+#studio:not(.immersive) #paper .wr-review-header .wr-name-empty:before{content:'点击填写名称';font-size:12px;font-weight:400;color:#b0a9a1;white-space:nowrap;pointer-events:none}
+#studio:not(.immersive) #paper .wr-review-header .wr-avatar{position:relative}
+#studio:not(.immersive) #paper .wr-review-header:before{content:'';position:absolute;left:-6px;right:0;top:-6px;bottom:-5px;pointer-events:auto}
+#studio:not(.immersive) #paper .wr-review-header>.wr-review-name,#studio:not(.immersive) #paper .wr-review-header>.wr-review-status{position:relative}
+#studio .wr-review-editor>.wr-pair{margin:2px 0 5px}
+#studio .wr-review-editor>.wr-pair .field{padding:6px 0 8px;gap:5px}
+#studio .wr-review-editor>.wr-button.danger{margin-top:4px}
 .wr-editor{padding:3px 0 12px;min-width:0}
 .wr-editor .wr-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:9px 10px;border:0;background:var(--soft);border-radius:5px;color:#554e54;font-size:13px;letter-spacing:.3px;touch-action:manipulation}
 .wr-editor>.wr-button{margin-top:10px}

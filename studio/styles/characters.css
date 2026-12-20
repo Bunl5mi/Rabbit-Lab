@@ -4,7 +4,9 @@
 #studio.rich-active #character-library{display:none}
 #studio .workspace-label{column-gap:9px}
 #studio #save-status:not(.save-error){overflow:hidden;text-overflow:ellipsis;display:block;flex:0 1 auto}
-#bd-characters{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,600px);max-width:100%;height:min(86dvh,790px);max-height:none;border:0;padding:0;background:#fff;color:var(--ink);border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -14px 48px #42303b0c;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+#bd-characters{outline:none;-webkit-tap-highlight-color:transparent;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,600px);max-width:100%;height:min(86dvh,790px);max-height:none;border:0;padding:0;background:#fff;color:var(--ink);border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -14px 48px #42303b0c;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif}
+#bd-characters:focus,#bd-characters:focus-visible,#bd-characters .cr-head:focus,#bd-characters .cr-head:focus-visible{outline:none!important}
+#bd-characters button:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 #bd-characters::backdrop{background:rgba(38,30,35,.17);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #bd-characters .cr-wrap{height:100%;display:flex;flex-direction:column;min-height:0;position:relative;padding-top:9px}
 #bd-characters .cr-wrap:before{content:'';position:absolute;top:8px;left:50%;width:3.5px;height:3.5px;border-radius:50%;background:#cbbfc6;box-shadow:-8px 0 #ddd3d8,8px 0 #ddd3d8}

@@ -135,10 +135,13 @@ function recommendation(d){
 }
 function reviewCard(review,index,d){
  const card=el('article','wr-review wr-round');card.dataset.reviewId=review.id;
- const header=edit(el('div','wr-review-header'),'review','编辑书评用户 '+(index+1),review.id);
+ const header=edit(el('div','wr-review-header'),'review','编辑第 '+(index+1)+' 条书评的头像和名称',review.id);
+ header.dataset.reviewProfile=review.id;
  const avatar=el('span','wr-avatar'+(index%2?' pink':''));
  if(review.avatar)avatar.append(img(review.avatar));else avatar.textContent=Array.from(review.name.trim())[0]||'';
  const name=el('span','wr-review-name',review.name);
+ name.dataset.reviewName=review.id;
+ if(!review.name.trim())name.classList.add('wr-name-empty');
  const status=el('span','wr-review-status');status.innerHTML=smile;status.append(el('span','',review.status.trim()||'读完推荐'));
  header.append(avatar,name,status);
  const body=el('div','wr-body');body.dataset.edit='body';body.dataset.richKey=review.id;body.dataset.field=review.id;
@@ -202,6 +205,7 @@ export function tick(root,d){
 export async function prepareExport(page){
  if(!page)return;
  const bookPage=page.matches?.('.wr-page')?page:page.querySelector('.wr-page');
+ for(const node of page.querySelectorAll('.wr-name-empty'))node.classList.remove('wr-name-empty');
  if(bookPage?.classList.contains('wr-original-book')){
   try{await ensureBookFont(bookPage);}
   catch(error){throw new Error('书名宋体加载失败：'+error.message+'。请稍后重试，或在排版中将书名与作者改为跟随页面。');}

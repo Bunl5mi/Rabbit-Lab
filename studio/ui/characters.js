@@ -199,7 +199,10 @@ export function openCharacters({pick=null,selected='',toast=()=>{},onClose=null,
  dialog.addEventListener('focusin',()=>requestAnimationFrame(viewport));
  dialog.oncancel=e=>{e.preventDefault();back();};dialog.onclose=cleanup;
  dialog.onclick=e=>{if(e.target===dialog&&!busy)back();};
+ head.tabIndex=-1;head.setAttribute('aria-label',pick?'选择角色':'角色库');
+ head.setAttribute('autofocus','');
  try{dialog.showModal();}catch{cleanup();toast('当前浏览器无法打开角色库');return;}
+ try{head.focus({preventScroll:true});}catch{head.focus();}
  window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);window.addEventListener('resize',viewport);viewport();
  head.append(symbol('close','关闭',()=>close()),el('strong','','角色库'),el('span'));
  task(async()=>{

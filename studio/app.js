@@ -1,6 +1,6 @@
-import {renderTypography,bindGrip} from './ui/typography.js';
+import {renderTypography,bindGrip} from './ui/typography.js?v=review-b75ddcf';
 import {createRichEditor} from './ui/rich-editor.js';
-import {templates} from './registry.js?v=138-roles-cf4faad';
+import {templates} from './registry.js?v=138-review-b75ddcf';
 import {createState} from './core/state.js';
 import {renderFields} from './ui/fields.js';
 import {icon} from './icons.js';
@@ -9,7 +9,7 @@ import {dollIcon} from './ui/doll-icons.js';
 import {lastTemplate,rememberTemplate,readView,rememberView} from './core/preferences.js';
 import {readSession,readDraft,selectDocument,writeDocument,storageMessage} from './core/library.js?v=backup-d306303';
 import {openLibrary} from './ui/library.js?v=roles-cf4faad';
-import {openCharacters} from './ui/characters.js?v=roles-cf4faad';
+import {openCharacters} from './ui/characters.js?v=review-b75ddcf';
 const $=id=>document.getElementById(id);
 const studio=$('studio'),stage=$('stage'),paper=$('paper'),wrap=$('paper-wrap'),sheet=$('sheet'),content=$('sheet-content'),dock=$('dock');
 let template,state,panel='',trail=[],zoom=1,immersive=false,exitTimer,layoutFrame=0,toastTimer;
@@ -317,17 +317,30 @@ function fitSheet(){
   const available=studio.clientHeight;
   const fixed=studio.querySelector('.topbar').offsetHeight+studio.querySelector('.workspace-label').offsetHeight+dock.offsetHeight;
   const reserve=typing?38:Math.min(105,Math.round(available*.15));
-  const limit=Math.max(120,Math.floor(Math.min(available*(typing?.78:.68),available-fixed-reserve)));
+  const limit=Math.max(120,Math.floor(Math.min(available*(typing ? .78 : .70),available-fixed-reserve)));
   const height=limit+'px';
   if(sheet.style.getPropertyValue('--fit-limit')!==height)sheet.style.setProperty('--fit-limit',height);
   sheet.classList.add('fit-content-sheet');
- }else sheet.classList.remove('fit-content-sheet');
+  const chrome=sheetGrip.offsetHeight+sheet.querySelector('.sheet-head').offsetHeight;
+  const children=Array.from(content.children).filter(node=>!node.hidden&&node.getClientRects().length);
+  if(children.length){
+   const styles=getComputedStyle(content);
+   const first=children[0].getBoundingClientRect();
+   const last=children[children.length-1].getBoundingClientRect();
+   const before=parseFloat(getComputedStyle(children[0]).marginTop)||0;
+   const after=parseFloat(getComputedStyle(children[children.length-1]).marginBottom)||0;
+   const padding=(parseFloat(styles.paddingTop)||0)+(parseFloat(styles.paddingBottom)||0);
+   const measured=Math.ceil(last.bottom-first.top+before+after+padding+chrome+2);
+   const wanted=Math.min(limit,Math.max(chrome+44,measured))+'px';
+   if(sheet.style.getPropertyValue('--fit-height')!==wanted)sheet.style.setProperty('--fit-height',wanted);
+  }else sheet.style.removeProperty('--fit-height');
+ }else if(!gripPending)sheet.classList.remove('fit-content-sheet');
  updateSheetHint();requestLayout();
 }
 function queueSheetFit(){if(!fitFrame&&panel&&!sheet.hidden)fitFrame=requestAnimationFrame(fitSheet);}
 function resetSheetFit(){
  if(fitFrame)cancelAnimationFrame(fitFrame);fitFrame=0;manualSheet=false;gripPending=false;gripMoved=false;
- sheet.classList.remove('fit-content-sheet');sheet.style.removeProperty('--fit-limit');sheetHint.hidden=true;
+ sheet.classList.remove('fit-content-sheet');sheet.style.removeProperty('--fit-limit');sheet.style.removeProperty('--fit-height');sheet.style.removeProperty('--editor-height');sheetHint.hidden=true;
 }
 sheetHint.onclick=()=>{
  content.scrollBy({top:Math.max(90,content.clientHeight*.7),behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
@@ -654,6 +667,21 @@ stage.addEventListener('click',e=>{
  if(e.detail&&startPoint&&Math.hypot(e.clientX-startPoint.x,e.clientY-startPoint.y)>12)return;
  if(immersive){if($('preview-tools').hidden)revealExit();else hidePreviewTools();return;}
  const target=e.target.closest('[data-edit]');if(!target){if(rich.active)rich.finish();closeSheet();return;}
+ const reviewHeader=template?.id==='weread'?e.target.closest('[data-review-profile]'):null;
+ if(reviewHeader){
+  const id=reviewHeader.dataset.reviewProfile;
+  if(!id||!state.data.reviews.some(entry=>entry.id===id))return;
+  const focusName=!!e.target.closest('[data-review-name]');
+  openPanel('review',false,id);
+  if(panel==='review'&&panelDetail===id){
+   const input=content.querySelector('#field-name');
+   if(input){
+    content.scrollTop=0;
+    if(focusName){try{input.focus({preventScroll:true});}catch{input.focus();}revealFocusedField();}
+   }
+  }
+  return;
+ }
  openPanel(target.dataset.edit,false,target.dataset.field||'');
 });
 function viewport(){

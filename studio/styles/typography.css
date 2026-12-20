@@ -1,5 +1,6 @@
 #sheet-grip{display:none}
 #sheet.type-open{height:var(--type-height,clamp(220px,40%,310px));max-height:min(68%,max(120px,100% - 185px));flex:0 1 auto;overflow:hidden}
+#sheet.type-open:not([data-panel=typography]):not([data-panel=components]){height:var(--editor-height,auto)}
 #sheet.type-open #sheet-grip{display:grid;place-items:center;flex:0 0 23px;width:100%;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
 #sheet.type-open[data-panel=components]{height:var(--components-height,auto);max-height:min(72%,max(150px,100% - 155px));flex:0 1 auto}
 #sheet.type-open[data-panel=components] #sheet-content{flex:1 1 auto;padding:0 20px 14px;min-height:0;overflow-y:auto}
