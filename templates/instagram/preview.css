@@ -1,0 +1,10 @@
+.lab-instagram,.lab-instagram *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+.lab-instagram{--ig-bg:#fff;--ig-text:#000;--ig-soft:#737373;--ig-border:#dbdbdb;--ig-btn:#eff2f5;--ig-red:#ff3040;--ig-blue:#2c44eb;--ig-more:#666e79;--ig-placeholder:#eff0f2;width:100%;min-width:0;background:var(--ig-bg);color:var(--ig-text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Hiragino Sans GB',Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;position:relative;line-height:normal;text-align:left;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.lab-instagram.dark{--ig-bg:#0b0f14;--ig-text:#f7f8f9;--ig-soft:#9ba1ac;--ig-border:#2a2f36;--ig-btn:#2a2f36;--ig-blue:#7da1fd;--ig-more:#9ba1ac;--ig-placeholder:#1a2028}
+.lab-instagram button{appearance:none;-webkit-appearance:none;background:none;border:0;outline:none;font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;min-width:0}
+.lab-instagram button:focus-visible{outline:1px solid var(--ig-blue);outline-offset:2px}
+.lab-instagram img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.lab-instagram svg{width:100%;height:100%;display:block;flex-shrink:0;overflow:visible}
+.lab-instagram [hidden]{display:none!important}
+.lab-instagram .ig-svg{display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}
+.lab-instagram .ig-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;background:var(--ig-placeholder);color:var(--ig-soft);font-weight:500;font-size:15px;overflow:hidden}
