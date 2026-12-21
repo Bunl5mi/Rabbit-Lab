@@ -1,6 +1,7 @@
 import {sampleAvatar,samplePost,defaultStories} from './assets.js';
 export function createInstagramData(){
  return {
+  edition:'classic',
   dark:false,
   gradient:'silk',
   repostStyle:'classic',

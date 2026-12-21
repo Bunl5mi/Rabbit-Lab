@@ -140,6 +140,8 @@ function contentPanel(){
  });
 }
 function visualPanel(){
+ section('界面版本');
+ segments([['classic','经典版'],['modern','新版']],d.edition||'classic',v=>{d.edition=v;draw();});
  section('01　快拍彩虹圈');
  segments([['original','兔兔原版'],['silk','环形渐变'],['diagonal','斜向渐变']],d.gradient,v=>{d.gradient=v;draw();});
  hint('当前外径 90px、彩虹圈 2.9px、内侧间隔 3px。');
@@ -151,7 +153,7 @@ function visualPanel(){
  segments([['classic','经典'],['slim','纤细'],['round','圆润']],d.repostStyle,v=>{d.repostStyle=v;draw();});
  hint('三个版本均为重新绘制的中心旋转对称 SVG。');
  section('04　Instagram 原版字标');
- hint('已永久内置兔兔原版 Instagram SVG 字标，无需手动导入。');
+ hint('经典版与新版均使用独立内置的原始 SVG 字标，自动适配深浅色。');
  command('恢复本轮精修参数',()=>{Object.assign(d,{gradient:'silk',radius:8,smoothing:.9,repostStyle:'classic'});draw();openPanel('visual');});
 }
 function layoutPanel(){
@@ -263,4 +265,4 @@ if('ResizeObserver' in window)new ResizeObserver(layout).observe(paper);
 if(document.fonts)document.fonts.ready.then(()=>{prepareInstagram(paper,d);layout();});
 paper.addEventListener('load',layout,true);
 draw();
-status('经典版推荐页 · 本轮测试内容不会写入工作室草稿。');
+status('Instagram 推荐页 · 可在精修面板切换经典版与新版。');

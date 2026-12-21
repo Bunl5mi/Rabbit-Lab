@@ -1,5 +1,6 @@
 import {heart,plus,smallPlus,down,more,repost,comment,share,bookmark,music,mute,sound,picture} from './icons.js';
 import {instagramWordmark} from './wordmark.js';
+import {modernWordmark,modernMore,modernBookmark} from './modern.js';
 import {isSampleImage} from './assets.js';
 function el(tag,cls,text){
  const n=document.createElement(tag);n.className=cls;
@@ -30,7 +31,11 @@ function navigation(page,d){
  const nav=el('div','ig-nav');
  nav.append(icon('ig-nav-plus',plus));
  const brand=el('div','ig-brand');
- brand.innerHTML=instagramWordmark;
+ if(d.edition==='modern'){
+  const wordmark=el('span','ig-modern-wordmark');
+  wordmark.innerHTML=modernWordmark;
+  brand.append(wordmark);
+ }else brand.innerHTML=instagramWordmark;
  brand.append(icon('ig-nav-down',down));
  const fav=icon('ig-nav-heart',heart(false,true));
  if(d.notification)fav.append(el('span','ig-nav-dot'));
@@ -66,7 +71,7 @@ function account(post,d){
   info.append(el('span','ig-post-sub',d.subtitle));
  }
  const follow=action('ig-post-follow','follow','切换关注状态');follow.textContent=d.followed?'已关注':'关注';follow.style.borderRadius=d.radius+'px';
- row.append(av,info,follow,icon('ig-post-more',more));post.append(row);
+ row.append(av,info,follow,icon('ig-post-more',d.edition==='modern'?modernMore:more));post.append(row);
 }
 function media(post,d){
  if(!d.images.length)return;
@@ -118,7 +123,7 @@ function actions(post,d){
   g.append(icon('ig-action-'+key+(key==='like'&&d.liked?' liked':''),art));
   if(d.metricVisible[i]&&d.metrics[i]!=='')g.append(el('span','ig-count',i===0?likeCount(d.metrics[i],d.liked):d.metrics[i]));left.append(g);
  });
- const save=action('ig-save','bookmark','收藏');save.append(icon('ig-action-save',bookmark(d.saved)));row.append(left,save);post.append(row);
+ const save=action('ig-save','bookmark','收藏');save.append(icon('ig-action-save',d.edition==='modern'?modernBookmark(d.saved):bookmark(d.saved)));row.append(left,save);post.append(row);
 }
 function fillTags(node,text){
  const re=/(#[\p{L}\p{N}\p{M}_]+|@[A-Za-z0-9_.]+)/gu;

@@ -2,6 +2,8 @@
 .lab-instagram .ig-nav-plus{width:30px;height:30px}
 .lab-instagram .ig-brand{display:flex;align-items:center;gap:6px;margin-top:4px}
 .lab-instagram .ig-brand .ig-logo{height:36px;width:auto;aspect-ratio:512 / 146;display:block;flex-shrink:0}
+.lab-instagram .ig-modern-wordmark{display:flex;align-items:center;justify-content:center;width:126.25px;height:36px;flex:0 0 126.25px;color:var(--ig-text);line-height:0}
+.lab-instagram .ig-modern-wordmark .ig-modern-logo{display:block;width:126.25px;height:auto;aspect-ratio:826 / 184;flex-shrink:0;fill:currentColor}
 .lab-instagram .ig-nav-down{width:16px;height:16px}
 .lab-instagram .ig-nav-heart{width:32px;height:32px;position:relative}
 .lab-instagram .ig-nav-dot{position:absolute;top:3.5px;right:2px;width:8.8px;height:8.8px;background:var(--ig-red);border-radius:50%;box-shadow:0 0 0 1.7px var(--ig-bg)}
