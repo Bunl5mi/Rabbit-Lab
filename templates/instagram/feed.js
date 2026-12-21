@@ -139,7 +139,7 @@ function caption(post,d){
  if(d.translationPrompt!=='hidden'){
   const t=action('ig-translate','translate','切换翻译提示文字');
   t.textContent=d.translationPrompt==='original'?'查看原文':'查看翻译';
-  if(time.textContent)meta.append(el('span','ig-meta-dot','·'));
+  if(time.textContent)meta.append(el('span','ig-meta-dot'));
   meta.append(t);
  }
  if(meta.childElementCount)post.append(meta);
