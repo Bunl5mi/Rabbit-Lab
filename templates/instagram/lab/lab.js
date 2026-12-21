@@ -57,7 +57,10 @@ function jump(index){
  slider.style.transform=`translateX(-${d.imageIndex*100}%)`;
  paper.querySelectorAll('.ig-post-dot').forEach((dot,i)=>dot.classList.toggle('active',i===d.imageIndex));
  const counter=paper.querySelector('.ig-post-counter');
- if(counter)counter.textContent=`${d.imageIndex+1}/${d.images.length}`;
+ if(counter){
+  counter.textContent=`${d.imageIndex+1}/${d.images.length}`;
+  prepareInstagram(paper,d);
+ }
 }
 function clearSamples(){
  if(isSampleImage(d.avatar))d.avatar='';
