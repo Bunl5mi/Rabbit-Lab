@@ -1,10 +1,12 @@
 import {renderFeed} from './feed.js';
-import {applySquircle} from '../../studio/core/squircle.js';
+import {applySquircle,applyCapsule} from '../../studio/core/squircle.js';
 export function prepareInstagram(root,d){
  root.querySelectorAll('.ig-post-follow').forEach(node=>{
   if(node.offsetWidth&&node.offsetHeight)applySquircle(node,Number(d.radius),Number(d.smoothing));
  });
-
+ root.querySelectorAll('.ig-post-counter').forEach(node=>{
+  if(node.offsetWidth&&node.offsetHeight)applyCapsule(node,.7);
+ });
 }
 export function render(root,d){
  const page=document.createElement('article');
