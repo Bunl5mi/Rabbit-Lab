@@ -4,9 +4,7 @@ export function prepareInstagram(root,d){
  root.querySelectorAll('.ig-post-follow').forEach(node=>{
   if(node.offsetWidth&&node.offsetHeight)applySquircle(node,Number(d.radius),Number(d.smoothing));
  });
- root.querySelectorAll('.ig-post-counter').forEach(node=>{
-  if(node.offsetWidth&&node.offsetHeight)applySquircle(node,10,.3);
- });
+
 }
 export function render(root,d){
  const page=document.createElement('article');
