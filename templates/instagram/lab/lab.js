@@ -199,7 +199,7 @@ $('exitClean').onclick=()=>{document.body.classList.remove('clean');$('exitClean
 paper.addEventListener('click',e=>{
  const t=e.target.closest('[data-edit]');if(!t)return;
  const key=t.dataset.edit;
- if(key==='media'&&performance.now()<ignoreClickUntil)return;
+ if(key==='media'&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopPropagation();return;}
  if(key==='avatar')chooseAvatar();
  else if(key==='story')chooseStory(Number(t.dataset.index));
  else if(key==='media')chooseMedia();
@@ -226,43 +226,57 @@ paper.addEventListener('pointerdown',e=>{
  const target=e.target.closest('.ig-post-image');
  if(!target||d.images.length<=1||swipe||!e.isPrimary)return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
- const slider=target.querySelector('.ig-post-slider');if(!slider)return;
- const scale=slider.offsetWidth?slider.getBoundingClientRect().width/slider.offsetWidth:1;
- swipe={id:e.pointerId,target,slider,startX:e.clientX,startY:e.clientY,dx:0,axis:null,scale:scale||1};
+ const slider=target.querySelector('.ig-post-slider');
+ if(!slider)return;
+ const width=target.getBoundingClientRect().width;
+ const scale=target.offsetWidth?width/target.offsetWidth:1;
+ swipe={id:e.pointerId,target,slider,startX:e.clientX,startY:e.clientY,dx:0,axis:null,scale:scale||1,width,startTime:performance.now(),index:d.imageIndex};
 });
 function finishSwipe(allow){
  if(!swipe)return;
- const state=swipe;swipe=null;
- let next=d.imageIndex;
- if(state.axis==='x'){
-  ignoreClickUntil=performance.now()+400;
-  const threshold=Math.max(30,Math.min(50,state.slider.getBoundingClientRect().width*.12));
-  if(allow&&Math.abs(state.dx)>=threshold)next+=state.dx<0?1:-1;
-  jump(next);
- }
- try{if(state.target.hasPointerCapture(state.id))state.target.releasePointerCapture(state.id);}catch{}
+ const state=swipe;
+ swipe=null;
+ if(state.axis!=='x')return;
+ ignoreClickUntil=performance.now()+400;
+ let next=state.index;
+ const distance=Math.abs(state.dx);
+ const elapsed=Math.max(1,performance.now()-state.startTime);
+ const speed=distance/elapsed;
+ const threshold=Math.max(28,Math.min(48,state.width*.11));
+ const quickSwipe=distance>=18&&speed>=.32;
+ if(allow&&(distance>=threshold||quickSwipe))next+=state.dx<0?1:-1;
+ if(state.slider.isConnected)jump(next);
 }
 window.addEventListener('pointermove',e=>{
  if(!swipe||e.pointerId!==swipe.id)return;
- const dx=e.clientX-swipe.startX,dy=e.clientY-swipe.startY;
+ const dx=e.clientX-swipe.startX;
+ const dy=e.clientY-swipe.startY;
  const ax=Math.abs(dx),ay=Math.abs(dy);
  if(!swipe.axis){
-  if(Math.max(ax,ay)<10)return;
-  if(ay>ax*1.2){finishSwipe(false);return;}
-  if(ax<=ay*1.2)return;
-  swipe.axis='x';swipe.slider.style.transition='none';
-  try{swipe.target.setPointerCapture(e.pointerId);}catch{}
+  if(Math.max(ax,ay)<7)return;
+  if(ay>ax*1.15){swipe=null;return;}
+  if(ax<=ay*1.15)return;
+  swipe.axis='x';
+  swipe.slider.style.transition='none';
  }
  if(e.cancelable)e.preventDefault();
  swipe.dx=dx;
  let drag=dx/swipe.scale;
- if((d.imageIndex===0&&dx>0)||(d.imageIndex===d.images.length-1&&dx<0))drag*=.25;
- swipe.slider.style.transform=`translateX(calc(${-d.imageIndex*100}% + ${drag}px))`;
+ if((swipe.index===0&&dx>0)||(swipe.index===d.images.length-1&&dx<0))drag*=.25;
+ const position=-swipe.index*swipe.slider.offsetWidth+drag;
+ swipe.slider.style.transform=`translate3d(${position}px,0,0)`;
 },{passive:false});
-window.addEventListener('pointerup',e=>{if(swipe&&e.pointerId===swipe.id)finishSwipe(true);});
-window.addEventListener('pointercancel',e=>{if(swipe&&e.pointerId===swipe.id)finishSwipe(false);});
-paper.addEventListener('lostpointercapture',e=>{if(swipe&&e.pointerId===swipe.id)finishSwipe(false);});
+window.addEventListener('pointerup',e=>{
+ if(!swipe||e.pointerId!==swipe.id)return;
+ if(swipe.axis==='x')swipe.dx=e.clientX-swipe.startX;
+ finishSwipe(true);
+});
+window.addEventListener('pointercancel',e=>{
+ if(!swipe||e.pointerId!==swipe.id)return;
+ finishSwipe(false);
+});
 window.addEventListener('blur',()=>finishSwipe(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishSwipe(false);});
 window.addEventListener('resize',layout);
 if('ResizeObserver' in window)new ResizeObserver(layout).observe(paper);
 if(document.fonts)document.fonts.ready.then(()=>{prepareInstagram(paper,d);layout();});

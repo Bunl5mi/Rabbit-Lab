@@ -35,8 +35,10 @@ function navigation(page,d){
   const wordmark=el('span','ig-modern-wordmark');
   wordmark.innerHTML=modernWordmark;
   brand.append(wordmark);
- }else brand.innerHTML=instagramWordmark;
- brand.append(icon('ig-nav-down',down));
+ }else{
+  brand.innerHTML=instagramWordmark;
+  brand.append(icon('ig-nav-down',down));
+ }
  const fav=icon('ig-nav-heart',heart(false,true));
  if(d.notification)fav.append(el('span','ig-nav-dot'));
  nav.append(brand,fav);page.append(nav);

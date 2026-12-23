@@ -36,8 +36,9 @@
 .lab-instagram .ig-post-more{width:22px;height:22px}
 .lab-instagram .ig-media-wrap{display:block;position:relative;width:100%;min-width:0;overflow:hidden}
 .lab-instagram .ig-post-image{position:relative;display:block;width:100%;overflow:hidden;background:var(--ig-bg);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.lab-instagram .ig-post-slider{display:flex;width:100%;align-items:stretch;transition:transform .32s cubic-bezier(.4,0,.2,1);will-change:transform;cursor:grab}
-.lab-instagram .ig-post-slider:active{cursor:grabbing}
+.lab-instagram .ig-post-slider{display:flex;width:100%;align-items:stretch;transition:transform .32s cubic-bezier(.4,0,.2,1);will-change:transform;pointer-events:none;-webkit-user-select:none;user-select:none}
+.lab-instagram .ig-post-image{cursor:grab}
+.lab-instagram .ig-post-image:active{cursor:grabbing}
 .lab-instagram .ig-post-slide{position:relative;display:flex;flex:0 0 100%;width:100%;min-width:0;align-items:center;justify-content:center;overflow:hidden;background:var(--ig-bg)}
 .lab-instagram .ig-post-slide>img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 .lab-instagram .ig-post-image:not(.ig-original) .ig-post-slide>img{position:absolute;inset:0}

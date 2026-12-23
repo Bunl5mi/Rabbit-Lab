@@ -41,7 +41,8 @@
 - studio/styles/characters.css：角色库抽屉、头像、人物列表、角色选择器、顶部入口及手机端适配。
 - studio/core/images.js：图片压缩、方形裁剪、图片校验。
 - studio/core/fonts.js：字体配置、按需加载、字重匹配。
-- studio/core/squircle.js：连续圆角。
+- studio/core/squircle.js：公共连续轮廓算法。squirclePath、applySquircle 用于矩形连续圆角；capsulePath、applyCapsule 用于连续曲率胶囊。两者独立保留，不自动替换。
+- studio/core/GRAPHICS-GUIDE.md：公共图形、连续圆角、连续胶囊、固定素材与高清导出规范。
 - studio/ui/fields.js：公共表单、开关、滑块、条件显示、导航行。
 - studio/ui/profile.js：推文账号资料、公共角色调用、手机本地头像上传与移除。
 - studio/ui/rich-editor.js：正文编辑、选区、粗斜体、粘贴、段落、专注模式。
@@ -65,6 +66,32 @@
 - comments.css：评论编辑和成品样式、互动数字定位。
 - media.js：图片上传、单图双图、拖动构图、缩放、交换及删除。
 - social.js：主推文与评论 ROLL 算法、发布时间、自动同步、互动编辑面板。
+
+## Instagram 独立视觉实验室 templates/instagram/
+- 当前独立开发，尚未注册到 Bunny Doll 工作室，不计入已有七款正式模板。
+- 推荐帖子支持经典版与新版切换，共享图片及内容。个人主页尚未迁入。不迁移旧版私信与通知横幅。
+- VISUAL-GUIDE.md：原版视觉保护原则、已确认参数、版本差异及后续开发交接。
+- model.js：测试数据、页面版本、音乐、声音、互动状态和图片配置。
+- preview.js：430px 成品渲染入口与连续轮廓应用。
+- preview.css：成品基础样式、深浅色变量及独立作用域。
+- feed.js：导航、快拍、发帖账号、音乐、轮播、互动及正文结构。经典版保留下拉箭头，新版不显示。
+- feed.css：推荐页视觉尺寸、字体、渐变、图片及互动样式。
+- icons.js：专属 SVG、音乐、静音、有声及经典版图标。
+- wordmark.js：经典版手写字标完整 SVG，非字标修改无需重复导出。
+- modern.js：新版字标、圆角收藏及双横线菜单，非相关修改无需重复导出。
+- assets.js：原版头像、快拍及帖子示例图片地址。
+- lab/index.html：独立手机视觉实验室入口。
+- lab/lab.js：测试面板、手机图片选择、轮播手势、参考截图叠加、放大校准。
+- lab/lab.css：独立实验室样式，不进入正式模板导出。
+- 关注按钮使用 Squircle，半径 8px、平滑度 0.9。轮播页码使用 Capsule，平滑度 0.7，用户反馈轮廓满意。
+- 视觉实验室使用临时测试数据，正式接入前需完成公共编辑器、角色同步、草稿、作品库和高清导出适配。
+
+## Shape Lab 独立圆角实验室 tools/shape-lab/
+- index.html：手机连续轮廓实验室入口。
+- app.js：普通圆角、Squircle、Capsule 算法对比、参数调节、预设、参考截图及参数复制。
+- style.css：实验室界面、局部放大与对照布局。
+- 公共算法位于 studio/core/squircle.js。实验室仅供开发校准，正式模板不依赖实验室页面。
+- 选择算法时以目标轮廓为准：正圆用 50%，矩形按钮用 Squircle，胶囊页码及角标用 Capsule。
 
 ## 主要接口
 模板通过 registry.js 注册，包含 id、name、width、defaults、tools、panels、render，可选 normalize、tick。
