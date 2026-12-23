@@ -1,6 +1,7 @@
 import {createInstagramData} from '../model.js';
 import {sampleAvatar,samplePost,sampleStories,isSampleImage} from '../assets.js';
 import {render,prepareInstagram} from '../preview.js';
+import {createProfilePanels} from './profile-panel.js';
 const $=id=>document.getElementById(id);
 const paper=$('paper'),canvas=$('canvas'),space=$('space'),work=$('work');
 const drawer=$('drawer'),panelBody=$('panelBody'),picker=$('picker'),ref=$('reference');
@@ -8,6 +9,20 @@ const d=createInstagramData();
 const compare={visible:true,opacity:50,x:0,y:0,scale:100,zoom:1};
 const urls=new Set();
 let activePanel='',pickCallback=null,swipe=null,ignoreClickUntil=0;
+const pageScroll={feed:0,profile:0};
+const profileUI=createProfilePanels({p:d.profile,draw,choose,release,section,hint,command,textField,toggle,select,range,segments,openPanel,closePanel,status,body:panelBody,current:()=>activePanel});
+function switchPage(page){
+ if(page!=='profile'&&page!=='feed')return;
+ if(d.page===page)return;
+ const oldBar=paper.querySelector(d.page==='profile'?'.igp-highlights':'.ig-stories');
+ if(oldBar)pageScroll[d.page]=oldBar.scrollLeft;
+ closePanel();swipe=null;ignoreClickUntil=0;d.page=page;
+ document.querySelectorAll('[data-page]').forEach(b=>{const active=b.dataset.page===page;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ $('pageHint').textContent=page==='profile'?'点击头像、简介、精选或照片编辑 · 点击关注切换状态':'点击头像、快拍和图片即可更换 · 左右滑动切换图片';
+ status(page==='profile'?'个人主页 · 经典视觉首轮校准':'Instagram 推荐页 · 可在精修面板切换经典版与新版。');
+ draw();work.scrollLeft=0;window.scrollTo(0,0);
+}
+$('pageSwitch').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
 function status(text){$('status').textContent=text;}
 function layout(){
  const scale=Math.min(1,work.clientWidth/430)*compare.zoom;
@@ -17,9 +32,11 @@ function layout(){
 }
 function draw(){
  swipe=null;
- const scroll=paper.querySelector('.ig-stories')?.scrollLeft||0;
+ const selector=d.page==='profile'?'.igp-highlights':'.ig-stories';
+ const oldBar=paper.querySelector(selector);
+ if(oldBar)pageScroll[d.page]=oldBar.scrollLeft;
  render(paper,d);
- const bar=paper.querySelector('.ig-stories');if(bar)bar.scrollLeft=scroll;
+ const bar=paper.querySelector(selector);if(bar)bar.scrollLeft=pageScroll[d.page]||0;
  $('theme').textContent=d.dark?'浅色':'深色';
  layout();requestAnimationFrame(layout);
 }
@@ -186,7 +203,7 @@ function comparePanel(){
  command('移除参考截图',()=>{release(ref.getAttribute('src'));ref.removeAttribute('src');compare.zoom=1;updateRef();openPanel('compare');});
 }
 function openPanel(key){
- const panels={content:['测试内容',contentPanel],visual:['视觉精修',visualPanel],layout:['构图与状态',layoutPanel],compare:['参考图对照',comparePanel]};
+ const panels=d.page==='profile'?{...profileUI.panels,compare:['参考图对照',comparePanel]}:{content:['测试内容',contentPanel],visual:['视觉精修',visualPanel],layout:['构图与状态',layoutPanel],compare:['参考图对照',comparePanel]};
  if(!panels[key])return;
  activePanel=key;$('panelTitle').textContent=panels[key][0];panelBody.replaceChildren();panels[key][1]();drawer.hidden=false;document.body.classList.add('drawer-open');panelBody.scrollTop=0;
 }
@@ -199,6 +216,9 @@ $('exitClean').onclick=()=>{document.body.classList.remove('clean');$('exitClean
 paper.addEventListener('click',e=>{
  const t=e.target.closest('[data-edit]');if(!t)return;
  const key=t.dataset.edit;
+ if(d.page==='profile'){
+  profileUI.click(key,Number(t.dataset.index));return;
+ }
  if(key==='media'&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopPropagation();return;}
  if(key==='avatar')chooseAvatar();
  else if(key==='story')chooseStory(Number(t.dataset.index));
@@ -283,3 +303,4 @@ if(document.fonts)document.fonts.ready.then(()=>{prepareInstagram(paper,d);layou
 paper.addEventListener('load',layout,true);
 draw();
 status('Instagram 推荐页 · 可在精修面板切换经典版与新版。');
+if(new URLSearchParams(location.search).get('page')==='profile')switchPage('profile');

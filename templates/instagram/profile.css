@@ -1,0 +1,56 @@
+.lab-instagram .igp-profile{--igp-muted:#69707c;--igp-ring:#dee1e6;--igp-btn:#ecf0f4;--igp-link:#304ac7;--igp-ink:#0c1014;width:100%;background:var(--ig-bg);color:var(--igp-ink);position:relative;overflow:hidden}
+.lab-instagram.dark .igp-profile{--igp-muted:#55606c;--igp-ring:#55606c;--igp-btn:#2a2f36;--igp-link:#7da1ff;--igp-ink:#f7f8f9}
+.igp-profile .igp-icon{display:flex;justify-content:center;align-items:center;flex-shrink:0;line-height:0;pointer-events:none}
+.igp-profile .igp-icon svg{display:block;width:100%;height:100%}
+.igp-profile .igp-fallback{display:grid;width:100%;height:100%;place-items:center;background:var(--ig-placeholder);color:var(--ig-soft);font-size:22px;font-weight:500}
+.igp-profile .igp-nav{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 16px;gap:12px}
+.igp-profile .igp-nav-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.igp-profile .igp-back{width:28px;height:28px;margin-left:-2px}
+.igp-profile .igp-username{display:block;font-size:18px;line-height:1.2;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.3px}
+.igp-profile .igp-nav-right{display:flex;align-items:center;gap:25px;flex-shrink:0}
+.igp-profile .igp-bell{width:24px;height:24px}
+.igp-profile .igp-menu{width:21px;height:21px;margin-right:1px}
+.igp-profile .igp-account{display:flex;align-items:center;gap:22px;margin:10.5px 16px 10px}
+.igp-profile .igp-avatar{display:block;width:86px;height:86px;flex:0 0 86px;border-radius:50%;overflow:hidden}
+.igp-profile .igp-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.igp-profile .igp-info{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;position:relative;top:-4px}
+.igp-profile .igp-name{display:block;font-size:12px;font-weight:600;line-height:1.3;text-align:left;overflow-wrap:anywhere;margin-bottom:10px}
+.igp-profile .igp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;align-items:start}
+.igp-profile .igp-stat{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;min-width:0}
+.igp-profile .igp-stat-num{display:block;font-size:14px;line-height:1.18;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.igp-profile .igp-stat-label{display:block;font-size:12px;line-height:1.3;font-weight:450}
+.igp-profile .igp-bio{padding:0 16px 12px}
+.igp-profile .igp-bio-text{display:block;width:100%;text-align:left;font-size:12px;font-weight:550;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.igp-profile .igp-link,.igp-profile .igp-threads{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0;text-align:left;line-height:1.3}
+.igp-profile .igp-link{color:var(--igp-link);font-size:12px;font-weight:550}
+.igp-profile .igp-bio-text+.igp-link{margin-top:4px}
+.igp-profile .igp-link-icon{width:18px;height:18px}
+.igp-profile .igp-threads{font-size:13px;font-weight:600;color:var(--igp-ink)}
+.igp-profile .igp-threads:not(:first-child){margin-top:6px}
+.igp-profile .igp-threads-icon{width:15px;height:15px}
+.igp-profile .igp-link-text{overflow-wrap:anywhere;min-width:0}
+.igp-profile .igp-actions{display:flex;align-items:center;gap:5px;padding:0 16px 18px}
+.igp-profile .igp-action,.igp-profile .igp-add{display:flex;align-items:center;justify-content:center;gap:4px;height:32px;background:var(--igp-btn);border-radius:8px;color:var(--igp-ink);font-size:12px;line-height:1;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden}
+.igp-profile .igp-action{flex:1 1 0;min-width:0}
+.igp-profile .igp-follow:not(.followed){background:#455eff;color:#fff}
+.igp-profile .igp-follow-arrow{width:14px;height:14px}
+.igp-profile .igp-follow-label{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.igp-profile .igp-add{width:32px;flex:0 0 32px}
+.igp-profile .igp-add-icon{width:18px;height:18px}
+.igp-profile .igp-highlights{display:flex;align-items:flex-start;gap:18px;padding:0 14px 14px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.igp-profile .igp-highlights::-webkit-scrollbar{display:none}
+.igp-profile .igp-highlight{display:flex;flex:0 0 64px;width:64px;align-items:center;flex-direction:column;gap:5px;text-align:center}
+.igp-profile .igp-highlight-ring{display:block;width:64px;height:64px;border:3px solid var(--igp-ring);border-radius:50%;padding:3.5px}
+.igp-profile .igp-highlight-circle{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--ig-placeholder)}
+.igp-profile .igp-highlight-circle img{border-radius:50%;object-fit:cover}
+.igp-profile .igp-highlight-label{font-size:10px;font-weight:400;line-height:1.25;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:76px;max-width:76px}
+.igp-profile .igp-tabs{display:flex;width:100%;height:48px;position:relative}
+.igp-profile .igp-tab{position:relative;display:flex;align-items:center;justify-content:center;flex:1;height:48px;color:var(--igp-muted)}
+.igp-profile .igp-tab.active{color:var(--igp-ink)}
+.igp-profile .igp-tab.active:after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:64px;height:2px;background:currentColor}
+.igp-profile .igp-tab-icon{width:24px;height:24px}
+.igp-profile .igp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:100%}
+.igp-profile .igp-grid-cell{position:relative;display:block;min-width:0;width:100%;aspect-ratio:var(--igp-grid-ratio,5 / 7);overflow:hidden;background:transparent}
+.igp-profile .igp-grid-cell>img,.igp-profile .igp-grid-cell>.igp-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.igp-profile .igp-corner{position:absolute;top:7px;right:7px;width:15px;height:15px;color:white;pointer-events:none}
+.igp-profile .igp-corner.album{width:19.5px;height:19.5px;top:6px;right:6px;transform:scaleX(-1)}

@@ -1,7 +1,10 @@
 import {sampleAvatar,samplePost,defaultStories} from './assets.js';
+import {createProfileData} from './profile-model.js';
 export function createInstagramData(){
  return {
   edition:'classic',
+  page:'feed',
+  profile:createProfileData(),
   dark:false,
   gradient:'silk',
   repostStyle:'classic',
